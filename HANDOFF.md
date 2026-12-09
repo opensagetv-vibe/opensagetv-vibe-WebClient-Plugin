@@ -1,6 +1,6 @@
 # Handoff — OpenSageTV Vibe Web Client 3.4.0
 
-## PUBLISH-002 — release preparation2026-12-09
+## PUBLISH-002 — publication complete2026-12-09
 
 User authorizes source/plugin/client publication and the existing upstream GPU
 Docker PR update; Ken retains Docker Hub publication. Fresh Java8 build and
@@ -9,8 +9,13 @@ default transport, runtime-rate settings, PWA and five-viewport settings gates
 pass. FFmpeg provider0.1.42 is the minimum matching dependency. Existing physical
 results remain scoped to their recorded revisions, not a new phone/GPU matrix.
 Stock Core/FFmpeg remain unchanged. STOCK-016/017 WSL investigations stay on hold.
-The publication receipt and catalog references will be recorded under
-`artifacts/results/PUBLISH-002/RESULT.md` when the batch completes.
+Published Android0.5.117, Web3.4.0 beta, FFmpeg Plugin0.1.42/MIM0.4.40,
+Core MCP0.1.29 and Client Extension0.1.31. Catalog PR133 is merged9bc782ae;
+the official355-entry aggregate/checksum, eight descriptors and nine unique
+public package hashes verify. XMLTV source-only, private SageMC and reviewed
+container source updates are pushed. Docker PR1 head9d42775/source CI passes;
+Ken retains registry publication. No server deployment or WSL resume occurred.
+Compact publication/validation receipts: `artifacts/results/PUBLISH-002/RESULT.md`.
 
 ## WEB-169 — scoped complete2026-12-09
 

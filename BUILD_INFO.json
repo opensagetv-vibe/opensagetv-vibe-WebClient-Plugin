@@ -1,6 +1,6 @@
 {
     "version":  "3.4.0",
-    "phase":  "UNRELEASED-SCOPED-HOST-QUALIFIED",
+    "phase":  "STOCK-SERVER-BETA-QUALIFIED-SCOPES-RELEASED",
     "browser_seek_ordering_boundary":  "WEB-146 final184701/WARbff57d0e: optional per-UI monotonic request sequence refuses an older overlapping HTTP request delivered after newer acceptance. All four Chrome/WebKit HLS/HTTP-TS rows pass12 completed seeks/four older requests refused, actual target/full GPU/file clocks. Current66 custody/order,120 playback,22 experience and affected locals/package/PWA/10served/20stock/nine non-Web hashes/finalidle0 pass. Prior182109 delayed-ACK/native STV scope remains separately attributed; no unchanged full matrix repeated. No phone/Pro/Core/publication change.",
     "development_snapshot":  "3.4.0",
     "native_unfetched_lead_boundary":  "WEB-168 candidate: native HLS rate updates cannot rewrite server-queued old-rate segments. Source-owned existing bufferedAhead feedback bounds only extra producer lead; client30s target and min/max/cooldowns remain unchanged. Legacy/missing-feedback pacing is preserved. Unit/build and affected installed native-pressure/rate/LAN-buffer gates must pass; no Core change or automatic Android implementation is inferred.",
@@ -121,7 +121,7 @@
     "p14_field_gates":  [
 
                         ],
-    "next_task":  "PUBLISH-001 complete2026-11-26: public3.3.0 beta/verified assets, catalog PR132 mergedee824fbb and official355-entry aggregate/checksum refreshedcf367959 on explicit admin approval, Android issue4 release reply posted and issue OPEN. WEB-123 receiver qualification remains separate; iOS Google Web Sender and Fire TV Matter are not supported by merely invoking AirPlay. WEB-121 latest tuner collision corrected/150s phone-qualified; older pipe origin and prior stars remain unproven. Native-Safari adaptation and platform limits remain explicit.",
+    "next_task":  "PUBLISH-002 complete2026-12-09: Android0.5.117, Web3.4.0 beta, FFmpeg0.1.42/MIM0.4.40, MCP0.1.29 and Client Extension0.1.31 published with exact-head CI/assets. Catalog PR133 merged9bc782ae; official355-entry checksum/eight descriptors/nine package hashes verify. Docker PR1 head9d42775/source CI passes; Ken retains Docker Hub publication. WSL STOCK-016/017 stay ON HOLD. Existing WEB-121/123 and starred field observations remain separate, not universal recovery/receiver certification.",
     "historical_validation_counts_3_2_30":  {
                                                 "p02_architecture":  34,
                                                 "p13_gfx_lifecycle_java":  8,

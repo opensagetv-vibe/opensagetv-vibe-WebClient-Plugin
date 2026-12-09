@@ -7,18 +7,6 @@
 
 Last updated: 2026-12-09 UTC
 
-- [ ] **PUBLISH-002 - Coordinated tested client/plugin and GPU source publication.**
-  User2026-12-09 authorizes updating repositories, public client/plugin releases
-  and SageTV catalog entries, plus the existing Java11 GPU Docker contribution.
-  Review all source including previously untracked files; exclude credentials,
-  emails, media/appdata and raw private diagnostics. Keep STOCK-016/017 paused
-  and experimental/default-off, with no production Mesa capability claims.
-  Reconcile versions/dependencies, manifests/task mirrors, build/affected tests,
-  exact package hashes and scoped prior physical evidence. Serial pilot/head CI
-  gate, immutable GitHub assets and catalog/download checks are required.
-  SageMC remains private-source only pending licensing/user acceptance; do not
-  publish its historical material. No production install/restart is implied.
-
 WEB-169 is scoped complete2026-12-09; see artifacts/results/WEB-169/RESULT.md
 and parent STOCK-015 for exact acceptance, builds, final preservation and limits.
 
@@ -941,6 +929,21 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **PUBLISH-002 - Coordinated tested publication (2026-12-09).**
+  Published Android0.5.117, Web3.4.0 beta, FFmpeg Plugin0.1.42/MIM0.4.40,
+  Core MCP0.1.29 and optional Client Extension0.1.31. Exact-head source CI,
+  local affected suites, fresh APK/WAR/packages and public asset digests pass.
+  Catalog PR133 merged9bc782ae; official355-entry XML/checksum and eight
+  descriptors byte-verify, nine unique public packages independently hash.
+  XMLTV source-only/private SageMC/container source updates pushed. Docker
+  PR1 head9d42775/source CI passes: ordinary stock image8 runtime gates,
+  PNG/group tests,26 source contracts/18 checker tests. All129 inherited
+  files unchanged; Ken retains Docker Hub publication. No production install,
+  physical matrix replay or WSL resume. STOCK-016/017 remain ON HOLD; existing
+  unsupported/failed GPU and unresolved field rows are not changed to PASS.
+  Private email audit passes. Compact receipts: artifacts/results/PUBLISH-002.
+  Raw completed-run logs/staging retire recoverably to root deleteme.
 
 - [x] **WEB-169 — RTX2060 Windows172 affected current-runtime consumers.**
   Parent MIM-WIN-004/providerWIN004/STOCK-015: native-first, then dedicated WSL

@@ -2,6 +2,8 @@
 
 ## 3.4.0 (2026-12-09)
 
+- Published beta with verified public assets; SageTV catalog PR133 merged with
+  all355 entries retained. Publication does not repeat unrelated physical matrices.
 - Faster continuous HTTP MPEG-TS and HLS startup, bounded read-ahead and
   source-owned buffered/replacement seeking; preserve safe compatibility paths.
 - Optional shared MIM buffer-based bitrate control, audio-selection continuity,
