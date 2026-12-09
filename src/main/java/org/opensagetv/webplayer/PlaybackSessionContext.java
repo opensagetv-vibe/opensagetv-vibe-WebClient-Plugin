@@ -18,6 +18,8 @@ final class PlaybackSessionContext {
     }
 
     private final String sessionId;
+    private EncoderProbeLease encoderProbes=new EncoderProbeLease();
+    EncoderProbeLease encoderProbes(){return encoderProbes;}
     private long sourceGeneration,seekGeneration,flushGeneration;
     private long captionGeneration;
     private boolean sourceActive;
@@ -35,6 +37,7 @@ final class PlaybackSessionContext {
      * inject captions into the still-playing original before a handoff. */
     synchronized PlaybackSessionContext forkQuality(){
         PlaybackSessionContext next=new PlaybackSessionContext(sessionId);
+        next.encoderProbes=encoderProbes;
         next.sourceGeneration=sourceGeneration;next.seekGeneration=seekGeneration;
         next.flushGeneration=flushGeneration;next.captionGeneration=captionGeneration;
         next.sourceActive=sourceActive;next.selectedAudio=selectedAudio;
@@ -53,6 +56,7 @@ final class PlaybackSessionContext {
     synchronized boolean isCurrentCaption(Token t){return isCurrent(t)&&t.captionGeneration==captionGeneration;}
     synchronized void selectAudio(int index){selectedAudio=index;}
     synchronized void selectSubtitle(int index){selectedSubtitle=index;}
+    synchronized boolean captionsOff(){return selectedSubtitle<0&&"off".equals(selectedCaption);}
     synchronized void selectCaption(String caption){selectedCaption=caption==null?"off":caption;}
     synchronized String selectionJson(){return "{\"audioTrack\":"+selectedAudio+",\"subtitleTrack\":"+selectedSubtitle+",\"caption\":\""+HttpUtil.json(selectedCaption)+"\"}";}
     SubtitleCueQueue cues(){return cues;}

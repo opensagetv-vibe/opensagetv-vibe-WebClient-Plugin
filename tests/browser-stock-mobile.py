@@ -69,7 +69,7 @@ try:
     contexts=mcp('ui.list').get('contexts',[])
     assert before.get('recordingCount')==0 and before.get('connectedClientCount')==0
     assert not contexts or contexts==[identity],contexts
-    assert C.request(cfg,'/SageTVWebPlayer/api/health')['version']=='3.3.0'
+    assert C.request(cfg,'/SageTVWebPlayer/api/health')['version']=='3.4.0'
     fixture=mcp('media.resolve_exact_path',path='/var/media/OpenSageTV_Vibe_Tests/VibeCaptionTest-1080i-CEA608-90s-2s.ts')
     media_id=fixture.get('mediaFileId')
     assert media_id,fixture
@@ -163,5 +163,5 @@ finally:
     if owned:
         try:mini('stop')
         except Exception:pass
-    report={'passed':complete,'realStockServer':'.232','physicalIPhone':False,'version':'3.3.0','fixture':'canonical90s/2s CEA608','results':results,'pageErrors':errors,'lastHlsStates':hls_states[-3:],'captionReads':caption_reads[-40:]}
+    report={'passed':complete,'realStockServer':'.232','physicalIPhone':False,'version':'3.4.0','fixture':'canonical90s/2s CEA608','results':results,'pageErrors':errors,'lastHlsStates':hls_states[-3:],'captionReads':caption_reads[-40:]}
     (OUT/(stamp+'-stock-mobile.json')).write_text(json.dumps(report,indent=2)+'\n')

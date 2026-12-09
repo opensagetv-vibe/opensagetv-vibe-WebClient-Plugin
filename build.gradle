@@ -15,8 +15,25 @@ repositories {
 
 dependencies {
     compileOnly 'javax.servlet:javax.servlet-api:3.1.0'
+    // Keep host Jetty/Core untouched. Only missing WebSocket/client modules
+    // belong in this WAR; HTTP/server/util/io/servlet are host-provided.
+    ['websocket-api','websocket-common','websocket-servlet','websocket-server','websocket-client'].each { module ->
+        implementation("org.eclipse.jetty.websocket:${module}:9.4.58.v20250814") { transitive = false }
+    }
+    implementation('org.eclipse.jetty:jetty-client:9.4.58.v20250814') { transitive = false }
+    ['jetty-util','jetty-io','jetty-http','jetty-server','jetty-servlet'].each { module ->
+        compileOnly("org.eclipse.jetty:${module}:9.4.58.v20250814") { transitive = false }
+    }
 }
 
+tasks.register('prepareWebSocketLibraries', Exec) {
+    commandLine 'python3', 'scripts/prepare-websocket.py', 'build/pinned-websocket'
+}
 war {
+    dependsOn 'prepareWebSocketLibraries'
+    // Same pinned/SCI-filtered libraries as the supported manual build, not
+    // Gradle's unfiltered initializer copy. Host Jetty remains compile-only.
+    classpath = files()
+    from('build/pinned-websocket') { into 'WEB-INF/lib' }
     archiveFileName = 'SageTVWebPlayer.war'
 }

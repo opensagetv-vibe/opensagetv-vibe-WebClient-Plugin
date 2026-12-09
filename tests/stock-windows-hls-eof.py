@@ -14,20 +14,29 @@ from bounded_browser_rpc import bounded
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--run-stock185',action='store_true')
+p.add_argument('--run-stock176',action='store_true')
 p.add_argument('--engine',choices=('chromium','webkit'),required=True)
-p.add_argument('--encoder',choices=('auto','software'),default='software',help='Explicit software tail baseline; auto is an independent hardware comparison')
+p.add_argument('--encoder',choices=('auto','software','qsv','amf'),default='software',help='Explicit hardware backend requires exact commissioned native scope')
+p.add_argument('--task',choices=('MIM-WIN-001','WEB-163','WEB-164'),default='MIM-WIN-001')
 p.add_argument('--decoder-log',action='store_true',help='Bounded WebKit GStreamer diagnostic for this owned decoder')
 p.add_argument('--candidate-playback',action='store_true',help='Explicit local production JS candidate; not installed-build acceptance')
 a=p.parse_args()
-if not a.run_stock185:raise SystemExit('Explicit Windows185 authorization required')
-data=tomllib.loads((ROOT.parent/'android-client/config/firetv.toml').read_text())
-cfg=data['servers']['windows_fixed']
-assert cfg['address']=='192.168.10.185' and cfg['stock'] is True
-base='http://192.168.10.185:8080/SageTVWebPlayer/'
+assert sum((a.run_stock185,a.run_stock176))==1,'Explicit exact native Windows scope required'
+assert a.encoder!='qsv' or a.task=='WEB-163','Exact Intel qualification scope required'
+assert not a.run_stock176 or a.task=='WEB-164' and a.encoder=='amf','Exact native AMD qualification required'
+assert a.encoder!='amf' or a.run_stock176,'AMF cannot silently retarget Intel'
+assert a.task!='WEB-164' or a.run_stock176,'AMD task cannot retarget Intel'
+assert a.task not in ('WEB-163','WEB-164') or not a.candidate_playback,'Installed hardware acceptance must not inject a candidate'
+android=ROOT.parent/'opensagetv-vibe-android-client'
+if not android.is_dir():android=ROOT.parent/'android-client'
+data=tomllib.loads((android/'config/firetv.toml').read_text())
+cfg=data['servers']['windows_amd' if a.run_stock176 else 'windows_fixed']
+assert cfg['address']==('192.168.10.176' if a.run_stock176 else '192.168.10.185') and cfg['stock'] is True
+base='http://'+cfg['address']+':8080/SageTVWebPlayer/'
 user=cfg.get('web_username') or data['servers']['vibe']['web_username']
 password=cfg.get('web_password') or data['servers']['vibe']['web_password']
 owned=None;page=None;cleanup=[];rows=[];failure=None;stage='idle-preflight';completed=False;vendor_sha=None
-out=ROOT/'artifacts/active/MIM-WIN-001';out.mkdir(parents=True,exist_ok=True)
+out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 
 def request(path,values=None,mcp=False):
@@ -61,16 +70,19 @@ try:
         if a.engine=='webkit':subprocess.run(['bash','/workspace/release-manifest/scripts/prepare-headless-audio.sh'],check=True,timeout=15)
         decoder_env=dict(os.environ,GST_DEBUG='2',GST_DEBUG_NO_COLOR='1',GST_DEBUG_FILE=str(out/(stamp+'-webkit-decoder.log'))) if a.decoder_log and a.engine=='webkit' else None
         browser=pw.webkit.launch(headless=True,env=decoder_env) if a.engine=='webkit' else pw.chromium.launch(headless=True,executable_path='/usr/local/bin/vibe-chromium',args=['--no-sandbox'])
-        context=browser.new_context(http_credentials={'username':user,'password':password},service_workers='block')
+        # The explicit test DOM bypasses the normal shell's Basic-auth
+        # challenge. Authenticate its real same-origin script requests too.
+        context=browser.new_context(http_credentials={'username':user,'password':password},extra_http_headers={'Authorization':'Basic '+base64.b64encode((user+':'+password).encode()).decode()},service_workers='block')
         stage='browser-page';print('STAGE '+stage,flush=True)
         page=context.new_page();original=page.evaluate
         page.on('requestfailed',lambda r:print('RESOURCE_FAILURE '+r.url.split('?')[0]+' '+str(r.failure),flush=True))
         page.evaluate=lambda *args,**kw:bounded(original,*args,**kw)
-        # Isolate the DOM harness, not media/network/decoder behavior. Load the
-        # actual authenticated shell but omit its unrelated legacy library /
-        # artwork / Wasm startup. Production MiniPlayback/caption JS is unchanged.
-        page.route(base+'js/app.js',lambda route:route.fulfill(status=200,content_type='application/javascript',body='/* isolated EOF harness */'))
-        page.goto(base+'index.html',wait_until='domcontentloaded')
+        # Use the real authenticated network document, not the obsolete landing
+        # page's redirect or a synthetic document with different browser network
+        # security state. Stub only UI bootstrap so no second MiniClient opens.
+        for bootstrap in ('miniclient.js','miniclient-app.js'):
+            page.route(base+'js/'+bootstrap+'*',lambda route:route.fulfill(status=200,content_type='application/javascript',body='/* isolated decoder EOF harness */'))
+        page.goto(base+'miniclient.html',wait_until='domcontentloaded')
         print('PAGE '+page.url,flush=True)
         for asset in ('js/miniclient-core.js','js/miniclient-streaming.js','js/miniclient-playback.js','js/miniclient-captions.js','js/atsc-captions.js','vendor/hlsjs/hls.min.js'):
             print('ASSET '+asset,flush=True)
@@ -109,15 +121,16 @@ try:
  function frame(){v.requestVideoFrameCallback(()=>{s.frames++;frame()})}frame();return true;
 }''')
         stage='fixture-and-owned-producer';print('STAGE '+stage,flush=True)
-        media=request('api/media?id=21314')
+        resolved=request('v1/control',dict(action='media.resolve_exact_path',path=r'V:\OpenSageTV_Vibe_Tests\VibeCaptionTest-1080i-CEA608-90s-2s.ts'),True)
+        media_id=resolved['mediaFileId'];media=request('api/media?id='+str(media_id))
         if 'VibeCaptionTest' not in str(media):raise RuntimeError('Canonical caption fixture mismatch')
-        produced=hls('start',id=21314,segment=0,audio=0,start=78,
+        produced=hls('start',id=media_id,segment=0,audio=0,start=78,
             stream_profileSchemaVersion=8,stream_player='hls',stream_videoMode='transcode',
             stream_videoKbps=1500,stream_resolution='480',stream_encoder=a.encoder,
             stream_deinterlace='on',stream_captions='608',stream_captionService=1,
             stream_captionAuthority='cc1',stream_browserCaptionRendering='true')
         owned=produced.get('session')
-        if not owned or produced.get('mediaId')!=21314:raise RuntimeError('Wrong HLS owner')
+        if not owned or produced.get('mediaId')!=media_id:raise RuntimeError('Wrong HLS owner')
         event=dict(hlsSession=owned,playlistUrl=produced['playlistUrl'],startSeconds=78,
             durationMs=produced['durationMs'],transport='hls',streamSettings=produced.get('streamSettings'))
         stage='production-controller-start';print('STAGE '+stage,flush=True)
@@ -129,6 +142,8 @@ try:
         ended=wait(lambda v:v['ended'] and v['presentationEnded'] and not v['caption'].strip(),'actual decoder EOF and cleared captions',35)
         if ended['frames']<=first['frames']+15 or ended['captionError']:raise RuntimeError('Tail output/caption progression failed')
         state=hls('status',session=owned)
+        if a.encoder=='qsv' and state.get('encoder')!='h264_qsv':raise RuntimeError('Explicit Intel hardware encoder changed')
+        if a.encoder=='amf' and state.get('encoder')!='h264_amf':raise RuntimeError('Explicit AMD hardware encoder changed')
         rows.append(dict(gate='actual-HLS-decoder-EOF-and-caption-clear',passed=True,first=first,caption=caption,last=ended,
             producer={k:state.get(k) for k in ('running','exitCode','encoder','segments','hlsSeconds','error')}))
         page.evaluate('()=>{WIN_TAIL.captions.stop();WIN_TAIL.player.stop();return true}')
@@ -155,7 +170,7 @@ finally:
         try:
             if not hls('stop',session=owned).get('stopped'):cleanup.append('Owned HLS Stop refused')
         except Exception:cleanup.append('Owned HLS cleanup unknown')
-    report=dict(task='MIM-WIN-001',engine=a.engine,encoderPreference=a.encoder,server='Windows185 stock/Java8',
+    report=dict(task=a.task,engine=a.engine,encoderPreference=a.encoder,server=cfg['address']+' stock native Windows',
         nativeSTV=False,physicalIPhone=False,isolatedDomHarness=True,candidatePlayback=a.candidate_playback,rows=rows,failure=failure,cleanup=cleanup,
         vendorAssetSha256=vendor_sha,passed=completed and failure is None and not cleanup,finalActivity=activity())
     (out/(stamp+'-'+a.engine+'-hls-eof.json')).write_text(json.dumps(report,indent=2)+'\n')

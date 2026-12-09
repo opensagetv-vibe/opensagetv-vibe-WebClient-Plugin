@@ -1,5 +1,41 @@
 # Browser settings and playback statistics
 
+WEB-150 defaults: Browser Buffer Target is30s, Startup Segments is Auto and
+Unified Graphics is On (experimental; reconnect). Explicit saved values,
+including Unified Off and older180s targets, are preserved. Choices30/50/60/
+90/180/300/600 match Android SETTINGS-006; profile names map Auto/Balanced,
+Low delay/Low latency, Stable/Resilient. Startup is separate from reserve;
+native Safari still owns its decoder buffer and cannot be forced to fill30s.
+
+WEB-149: Browser buffer size also controls read-ahead for ordinary transcoded
+file producers. They fill promptly, then slow as the configured reserve fills,
+without a new checkbox or bitrate change. Startup remains burst-capable.
+Missing/old feedback retains a conservative progress budget; paused sessions
+keep filling their reserve but do not encode an entire file in the background.
+Copy, DVD, pipe and concat sources retain their existing production policies.
+Server diagnostics expose producerBuffer separately from playable browser health.
+
+WEB-147: new/reset delivery defaults to Continuous HTTP MPEG-TS / MSE. Saved
+Auto/HLS/Native/WebSocket/MPEG-TS selections are not migrated or overwritten.
+Automatic bitrate adjustment still selects qualified HLS; DVD and unsupported
+MSE keep the existing HLS path/fallback, respecting strict no-fallback settings.
+This is Web-only. Load defaults remains a draft until explicitly saved/applied.
+
+WEB-134: the adjacent graph and information icons are independent and leave
+the long-press controls open. Graph only, information only, both, or neither
+reuse the existing saved preferences. Graphs now use monospace fixed columns
+and compact Health (` 9.9/20.0s`), Bitrate (`3750/4000kbps`) and Server reserve.
+Units share one scale per pair and bars remain small. Bitrate means applied
+encoder target / maximum, not measured output; it is omitted for Copy/idle.
+Server published reserve is distinct from the browser's playable reserve.
+Native Safari's unobservable target stays `—`, never its configured maximum.
+
+Information adds **Buffer Rate**, the signed net change in playable reserve
+per wall second: positive filling, negative draining, zero steady. It samples
+existing visible diagnostics only, resets after source/seek/recovery/clock
+discontinuities and does not control adaptation or add a player poller.
+Browser CPU/hardware-decoder identity remains unavailable rather than guessed.
+
 The Web Client uses compact General, Playback, Transport, Input, Diagnostics
 and Recovery tabs. The tab strip scrolls horizontally on narrow screens;
 titles stay on one row. Existing
@@ -18,7 +54,8 @@ Playback Settings
   Audio track, language, delay and A/V sync
   Broadcast CC / File and DVD subtitles / Optional DVD navigator
 Transport Settings
-  Browser delivery: Auto, MPEG-TS/MSE, HLS/MSE, Native HLS
+  Browser delivery: Continuous HTTP MPEG-TS/MSE (default), Auto, HLS/MSE, Native HLS,
+                    WebSocket/MPEG-TS (Fixed, Experimental)
   Fixed Transcoding Settings
     Processing, Hardware Encoder, Maximum and Minimum video bitrate
     Automatic Bitrate Adjustment: Off / Stream Switching / Prefer In-place
@@ -42,12 +79,29 @@ Hardware names remain shared, but browser decoding is browser-managed; absence
 of a hardware/software decoder observation remains Unknown. Optional Client
 Extension features remain explicitly negotiated and are not required for menus.
 
+Optional WebSocket delivery reuses one MPEG-TS producer with bounded byte-resume
+and normal HLS fallback. It is fixed-rate initially; automatic adjustment uses
+HLS visibly, or refuses under strict no-fallback. Existing defaults remain.
+See [transport details](WEBSOCKET_TRANSPORT.md) for capability/authentication,
+worker, reverse-proxy and physical-Safari limits.
+
 The single adjustment selector maps to the existing adaptiveQuality and
 runtimeBitrateControl values. No extra competing saved flag is introduced.
 Minimum/Maximum and shared MIM's buffer-report controller remain unchanged.
 Off uses Fixed Maximum; Prefer In-place falls back only through the established
 qualified handoff policy when in-place control is unavailable. Test actions are
 under Diagnostics rather than ordinary transport configuration.
+
+WEB-138 adds remote-first startup when adjustment is enabled and the optional
+ADAPT-002 provider is loaded. Initial video bitrate is one quarter of Maximum,
+rounded down to 50kbps, bounded to 1000..2000kbps and the configured range.
+For example, Minimum500/Maximum4000 starts at1000kbps. Maximum remains the
+recovery ceiling, not the initial target. Same-source seeks reuse a recent
+healthy rate (three eligible samples, up to two minutes old), but never raise
+an already reduced rate merely to seek. Buffer pressure invalidates the safe
+memory. This is a conservative seed, not a bandwidth measurement. Fixed Off,
+explicit Copy, DVD and old providers retain their previous behavior; compatible
+Auto-copy video is not forced to transcode. No new saved setting is required.
 
 Display and browser-buffer choices retain their immediate behavior. Save keeps
 next-playback defaults; Apply now restarts only this media stream with its

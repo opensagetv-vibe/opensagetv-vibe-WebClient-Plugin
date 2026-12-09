@@ -19,11 +19,11 @@
     return ios||!environment.ReadableStream||!environment.TextDecoder?'long-poll':'stream';
   }
   const DEFAULTS = Object.freeze({
-    bufferPreset: 'auto', startSegments: 0, maxBufferSeconds: 180, uiResolution: 'window',
+    bufferPreset: 'auto', startSegments: 0, maxBufferSeconds: 30, uiResolution: 'window',
     osdTrigger: 'left_long', clickMode: 'native', guideAssist: true,
     mouseBack: true, showStats: false, showStatsInfo: false, adaptiveQuality: false, adaptiveMinimumKbps: 250, scrubPreviews: false, renderOnly: false, videoMaskAssist: true,
     videoFit: 'cover', videoViewport: 'browser', displayPolicyVersion: 2, mute: false, fullscreenOnConnect: false,
-    inputMode: 'remote', unifiedGraphics: false, autoDiagnosticCapture: false, saveDiagnosticsToServer: false
+    inputMode: 'remote', unifiedGraphics: true, autoDiagnosticCapture: false, saveDiagnosticsToServer: false
   });
   const ENUMS = {
     bufferPreset: ['auto', 'lowdelay', 'stable'],
@@ -48,7 +48,7 @@
       }
     });
     result.startSegments = Math.round(Math.max(0, Math.min(10, finite(source.startSegments, 0))));
-    result.maxBufferSeconds = Math.round(Math.max(30, Math.min(600, finite(source.maxBufferSeconds, 180))));
+    result.maxBufferSeconds = Math.round(Math.max(30, Math.min(600, finite(source.maxBufferSeconds, DEFAULTS.maxBufferSeconds))));
     result.adaptiveMinimumKbps = Math.round(Math.max(250,Math.min(50000,finite(source.adaptiveMinimumKbps,250))));
     // Legacy showStats enabled both text and graphs. Preserve that on upgrade;
     // subsequent independent choices retain explicit false values.
@@ -380,6 +380,108 @@
       this.o.click(point, 1);
     }
   }
-  return {DEFAULTS, fitRect, logicalSize, stageRect, videoPresentation, videoLayerRect, canvasPoint, mediaContentRect, fullscreenMatte, normalizeSettings, requiredStartSegments, startupReady, hlsConfig,
+  // Visible diagnostics only. Never feeds the provider bitrate policy or polls
+  // a player: callers supply their existing snapshot and monotonic clock.
+  class BufferFillRate {
+    constructor(){this.reset();}
+    reset(){this.owner=null;this.at=null;this.last=null;}
+    sample(owner,now,position,ahead,discontinuity,playbackRate){
+      if(!owner||![now,position,ahead].every(Number.isFinite)||now<0||position<0||ahead<0||discontinuity){this.reset();return null;}
+      const edge=position+ahead,elapsed=now-this.at,delta=position-this.position;
+      if(this.owner!==owner||this.at===null||elapsed<=0||elapsed>6000||delta<-.25||
+          delta>elapsed/1000*Math.max(1,Math.abs(playbackRate)||1)*2+1||edge<this.edge-.001){
+        this.owner=owner;this.at=now;this.position=position;this.edge=edge;this.last=null;return null;
+      }
+      if(elapsed<2000)return this.last;
+      this.last=((edge-this.edge)-(position-this.position))/(elapsed/1000);
+      this.at=now;this.position=position;this.edge=edge;return this.last;
+    }
+  }
+  // Display-only recent transfer observations. Never used by adaptation. Byte
+  // counters give interval activity; library rates remain explicitly identified.
+  class NetworkRate {
+    constructor(){this.reset();}
+    reset(){this.owner=null;this.at=null;this.bytes=null;this.samples=[];this.peak=0;this.last=null;}
+    sample(owner,now,observation,discontinuity){
+      const o=observation||{},bytes=o.kind==='bytes'?o.bytes:null;
+      const valid=o.kind==='bytes'?Number.isSafeInteger(bytes)&&bytes>=0:
+        o.kind==='rate'&&Number.isFinite(o.kbps)&&o.kbps>=0;
+      if(!owner||!Number.isFinite(now)||now<0||discontinuity){this.reset();return null;}
+      if(!valid){
+        if(this.owner!==owner||(this.at!==null&&(now<=this.at||now-this.at>6000)))this.reset();
+        this.owner=owner;this.at=null;this.bytes=null;this.samples=[];
+        return this.last=this.peak>0?{act:null,avg:null,peak:this.peak,method:o.method,windowMs:0}:null;
+      }
+      const elapsed=this.at===null?0:now-this.at;
+      if(this.owner!==owner||this.kind!==o.kind||this.method!==o.method||this.at===null||elapsed<=0||elapsed>6000||
+          (o.kind==='bytes'&&bytes<this.bytes)){
+        const peak=this.owner===owner&&this.at===null&&this.kind===o.kind&&this.method===o.method?this.peak:0;
+        this.reset();this.peak=peak;this.owner=owner;this.kind=o.kind;this.method=o.method;this.at=now;this.bytes=bytes;return null;
+      }
+      if(elapsed<250)return this.last;
+      const act=o.kind==='bytes'?(bytes-this.bytes)*8/elapsed:o.kbps;
+      this.samples.push({start:this.at,end:now,kbps:act});this.at=now;this.bytes=bytes;
+      const cutoff=now-10000;
+      this.samples=this.samples.filter(s=>s.end>cutoff);
+      let total=0,time=0;
+      for(const s of this.samples){const duration=s.end-Math.max(cutoff,s.start);total+=s.kbps*duration;time+=duration;}
+      this.peak=Math.max(this.peak,act);
+      return this.last={act,avg:time?total/time:null,peak:this.peak,method:o.method,windowMs:time};
+    }
+  }
+  function compactNetworkRate(value){
+    const scale=Number.isFinite(value)&&value>9999?1000:1;
+    return compactNumber(Number.isFinite(value)?value/scale:NaN)+(scale===1000?'M':'k');
+  }
+  function networkRateText(value){
+    const v=value||{};
+    return 'ACT:'+compactNetworkRate(v.act)+' • AVG:'+compactNetworkRate(v.avg)+' • PEAK:'+compactNetworkRate(v.peak);
+  }
+  // MIM accepts policy samples at least3000ms apart on its own receipt clock.
+  // Leave ordinary scheduling/RTT jitter headroom instead of repeatedly sending
+  // just-under3000ms reports that consume an ID but cannot advance the policy.
+  // This is transport cadence only, not another bitrate policy or timer.
+  function bufferReportDue(now,last){
+    return Number.isFinite(now)&&now>=0&&Number.isFinite(last)&&(last<0||now-last>=3500);
+  }
+  // Telemetry sampling only: retain a real short underrun between report ticks.
+  // No bitrate recommendation, bandwidth estimate or replay lives here.
+  class BufferPressureWindow {
+    constructor(){this.owner='';this.seen=0;}
+    report(owner,count,buffering,eligible){
+      count=Number.isSafeInteger(count)&&count>=0?count:0;
+      if(owner!==this.owner){this.owner=owner;this.seen=0;}
+      const observed=count>this.seen;this.seen=count;
+      return !!eligible&&!!(buffering||observed);
+    }
+  }
+  function compactNumber(value){
+    if(!Number.isFinite(value))return '   —';
+    const text=Math.abs(value)<100?value.toFixed(1):Math.round(value).toString();
+    return text.padStart(4,' ');
+  }
+  function compactPair(value,target,kind){
+    const scale=kind==='time'?(Math.max(value||0,target||0)>99.9?60:1):
+      (Math.max(value||0,target||0)>9999?1000:1);
+    const unit=kind==='time'?(scale===60?'m':'s'):(scale===1000?'Mbps':'kbps');
+    return compactNumber(Number.isFinite(value)?value/scale:NaN)+'/'+
+      compactNumber(Number.isFinite(target)?target/scale:NaN)+unit;
+  }
+  function diagnosticGaugeRows(snap,options){
+    const st=snap.status||{},effective=st.streamSettings&&st.streamSettings.effective||{};
+    const runtime=options.runtime,known=!!snap.id&&snap.firstFrameMs!=null;
+    const buffer=known&&Number.isFinite(snap.ahead)?Math.max(0,snap.ahead):NaN;
+    // Native Safari's configured maximum is not an observable player target.
+    const target=Number(snap.bufferTargetSeconds)>0?Number(snap.bufferTargetSeconds):NaN;
+    const rate=Number(runtime&&runtime.available?runtime.appliedKbps:effective.videoTargetKbps);
+    const maximum=Number(options.maximum),minimum=options.adjusted?Math.min(Number(options.minimum),maximum):0;
+    const reserve=known&&snap.statusAgeMs!==null&&snap.statusAgeMs<=10000&&Number.isFinite(st.hlsSeconds)&&Number.isFinite(snap.localTimeSeconds)?Math.max(0,st.hlsSeconds-snap.localTimeSeconds):NaN;
+    const text=Number.isFinite(buffer)?compactPair(buffer,target,'time'):'   —/   —s';
+    const rows=[{name:'Health',value:buffer,min:0,max:target,text,description:'Browser playable reserve / observed target; — means unknown'}];
+    if(known&&Number.isFinite(rate)&&rate>0)rows.push({name:'Bitrate',value:rate,min:minimum,max:maximum,text:compactPair(rate,maximum,'bitrate'),description:'Applied encoder target / maximum; not measured encoded output'});
+    rows.push({name:'Server',value:reserve,min:0,max:Number.isFinite(target)?Math.max(30,target):30,text:compactPair(reserve,NaN,'time').split('/')[0]+(reserve>99.9?'m':'s'),description:'Published server reserve, not browser playable buffer'});
+    return rows;
+  }
+  return {bufferReportDue, BufferPressureWindow, BufferFillRate, NetworkRate, networkRateText, compactNetworkRate, compactNumber, compactPair, diagnosticGaugeRows, DEFAULTS, fitRect, logicalSize, stageRect, videoPresentation, videoLayerRect, canvasPoint, mediaContentRect, fullscreenMatte, normalizeSettings, requiredStartSegments, startupReady, hlsConfig,
     bufferedAhead, resumeTarget, incompleteEnd, menuIsGuide, rectIntersection, videoMask, timeText, RecoveryBudget, PointerGesture, UnifiedYuvImage, CommandRepeat, remoteCommand, spatialTarget, eventDelivery};
 });

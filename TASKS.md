@@ -5,7 +5,148 @@
 > `## Checklist change ledger`. Preserve IDs, evidence, and context; never
 > discard completion history. Active sections contain unchecked work only.
 
-Last updated: 2026-11-26 UTC
+Last updated: 2026-12-09 UTC
+
+- [ ] **PUBLISH-002 - Coordinated tested client/plugin and GPU source publication.**
+  User2026-12-09 authorizes updating repositories, public client/plugin releases
+  and SageTV catalog entries, plus the existing Java11 GPU Docker contribution.
+  Review all source including previously untracked files; exclude credentials,
+  emails, media/appdata and raw private diagnostics. Keep STOCK-016/017 paused
+  and experimental/default-off, with no production Mesa capability claims.
+  Reconcile versions/dependencies, manifests/task mirrors, build/affected tests,
+  exact package hashes and scoped prior physical evidence. Serial pilot/head CI
+  gate, immutable GitHub assets and catalog/download checks are required.
+  SageMC remains private-source only pending licensing/user acceptance; do not
+  publish its historical material. No production install/restart is implied.
+
+WEB-169 is scoped complete2026-12-09; see artifacts/results/WEB-169/RESULT.md
+and parent STOCK-015 for exact acceptance, builds, final preservation and limits.
+
+WEB-168 is scoped complete2026-12-08: see artifacts/results/WEB-168/RESULT.md
+and parent STOCK-013 for installed builds, actual affected consumer/output
+proof and final preservation. Explicit unsupported/unexplained observations
+remain non-PASS; no other-card/platform, Pro or publication inference.
+
+WEB-167 is scoped complete: Chromium/WebKit HLS same-encoder native output
+rates, A/V/CC/out-of-buffer seek/pause/clearing and final restoration pass.
+Cold discovery/provider failure is corrected, not relabeled fixed-fallback PASS.
+See its ledger/result; no physical phone or universal driver/backend inference.
+
+WEB-166 is scoped complete: Chromium/WebKit HLS actual in-place rates,
+same producer/encoder, A/V/CC/seek/pause and final preservation pass. No phone
+or newly advertised HTTP/WS native-AMF rate-control claim. See its ledger/result.
+
+WEB-164 is scoped complete: native AMD first and separate WSL38 recorded/six
+real growing browser rows, selected audio/CC/seek/pause/source/EOF/filter and
+actual800kbps adaptation/recovery pass. Final213141Z stock/runtime/settings/
+tuner/zero-owner proof verifies. Unsupported rate/driver paths and unclassified
+older observations remain explicit. No phone or publication claim; see result.
+
+WEB-163 is scoped complete; recorded/filter/audio/adaptive/protocol/EOF and
+real growing-recording checks are retained in its ledger/results. Chromium
+HTTP/HLS, native Windows Chrome158 WS and WebKit all three routes cross the
+previous write head with actual QSV decode/filter/encode. Older unified
+Chromium153 WS seek falls back to HTTP and remains a failed WS/environment
+observation, not a fixed TCP cause or universal PASS. Final stock/setup/power/
+owned-task/zero-owner restoration verifies. No phone, WSL or release inference.
+
+WEB-159/160 requested Windows226 scopes are complete in their ledgers/results.
+Existing field/native-phone/publication conditions below remain distinct.
+
+## Current physical iPhone qualification
+
+WEB-156 is scoped complete:54 strict selectable server-filter transport rows,
+36 actual output pixel cases and independent BWDIF software/motion references.
+CPU YADIF/BWDIF filtering is not GPU filtering; BWDIF's pathological ID-band
+artifact and control-inclusive timing outliers remain documented. Parent
+STOCK-009/Android TRANSPORT-032 physical gates remain open. See
+artifacts/results/WEB-156/RESULT.md and shared Intel/NVIDIA timing report.
+
+WEB-153 is now scoped complete: actual portrait ten-row gate011838Z passes
+alongside the earlier startup/seek/rate/live/EOF/DVD/caption/landscape evidence.
+Keyboard-first field tooling corrects unreliable pointer activation; production
+Info correctly rejects the test-owned Stopped dialog. Child-source playback
+and retained video search/view explain later test-only timeouts. No production
+patch or claim about the uncaptured original Info response. Final exact saved
+profiles/decoder/observers/stock20/zero encoders/keeper OFF verified again.
+Subsequent focused cellular/VPN work passes actual HDMI seek/pause/resume/live
+continuity; keeper OFF again. Historical pipe-origin/receiver rows stay separate.
+See artifacts/results/WEB-153/RESULT.md and completion ledger. No publication.
+
+## Shared buffer settings
+
+WEB-158 is scoped complete: actual loaded/concurrent owners, measured rates,
+delivery outage/reconnect/seek/CC and client-only loader fix pass. See ledger
+and results; generated growing/HEVC evidence remains externally scoped.
+
+WEB-157 is scoped complete: actual Chromium/WebKit HLS same-process NVENC
+down/up measured output and continuity/seek pass. See its ledger/results.
+
+WEB-152 is scoped complete on stock232065732/WAR93c85fc3 and shared provider
+063925/JAR39f7299c. Chrome actually confirms seven automatic steps to8000;
+WebKit confirms three past the old cap. Both retain actual clock/new frames,
+GPU output, pause/resume/42s seek and saved ceilings. WebKit constrained bodies
+reduce to750 then recover900. Results retain failed observer/extraction/startup
+attempts and physical-phone/WAN limits; no universal smooth/instant-switch claim.
+
+WEB-150 is scoped complete on the same065732 build: both-host defaults/saved
+choices/P13/settings/PWA/package and actual30s HLS/continuous HTTP start/seek
+gates pass. Android SETTINGS-006 independently qualifies its controls. Current
+native browser reserve, provider and RAM limits remain; no physical-phone claim.
+
+WEB-151 read-only historical adaptive-rate diagnosis: actual QSV3100kbps with
+8000kbps ceiling reports `handoff-budget`. The shared controller permits only
+two stream-switch changes (2000→2500→3100), not an inferred bandwidth failure.
+No live producer, preference or adaptation algorithm changed by diagnosis.
+
+## Current startup/seek implementation
+
+WEB-149 is scoped complete on stock232201139/WAR1bd08fa5: ordinary file
+transcodes fill reserve then apply per-producer pipe backpressure. Both host
+engines/HLS-HTTP show21.73–28.54% encoder-core CPU after fill; seven primary
+starts/20 labelled seeks, four EOF seeks and two outage rows pass. Captions-Off,
+adaptive smoke, actual45.3ms retained buffered seek and final audits pass.
+See artifacts/results/WEB-149/RESULT.md; no Android/Core/phone/publication change.
+
+WEB-148 read-only CPU investigation is complete: observed Web HLS uses full
+QSV video but encodes7.4x into files, FFmpeg145–165% of one-core CPU accounting.
+Push backpressure versus unpaced Web read-ahead is the dominant identified
+difference. No matched Android A/B or fix claimed; see
+artifacts/results/WEB-148/CPU_INVESTIGATION.md for evidence and bounded-lead proposal.
+
+WEB-147 is scoped complete: missing/reset defaults use continuous HTTP MPEG-TS,
+saved choices are preserved, HLS adjustment/DVD/fallback stay qualified. Local
+and actual host Chromium/WebKit default startup/six seeks pass on stock232
+snapshot192939/WAR9522377b, with package/18served/20stock/final-idle audits.
+See artifacts/results/WEB-147/RESULT.md; Android and physical Safari unchanged.
+
+WEB-145/146 are scoped complete on stock232. Final184701/WARbff57d0e adds
+optional monotonic request sequence and passes actual reordered HTTP delivery
+in both engines/transports, twelve completed seeks/four old requests refused,
+selected locals/package/PWA/stock/runtime/idle restoration. Prior182109
+qualifies a completed ordinary forward browser seek already in its decoder
+buffer, with exact source/clock/frame/caption custody. Native STV/backward/
+live/DVD/unknown/out-of-buffer/active captions retain replacement, not guessed
+clocks or a fake ACK. Both host engines/stock-SageMC controls and restoration
+pass. See artifacts/results/WEB-146/RESULT.md; physical Safari remains separate.
+
+WEB-144 is complete to investigation scope:20 successful serial Chromium/WebKit
+startup rows/48 seeks compare installed baseline with disposable overlap,
+progressive-HLS and selected-library preload trials. No reliable large startup
+win or production-default change. Cold hardware costs, measurement boundaries,
+modest seek differences and next methods are in artifacts/results/WEB-144/RESULT.md.
+
+Current user priority2026-12-01: finish authorized Android/Non-Pro work and
+shared Web parity, including selected-track-only audio encoding below.
+WEB-121/123 below retain external prerequisites; WEB-127/153 are scoped complete.
+Optional WP15-002 is now scoped complete in
+the ledger, and the existing starred observations retain their disposition. Missing phone/receiver access
+blocks its physical row only. Continue independent investigation/implementation
+and affected gates; publication remains unauthorized. Do not reopen a star or
+declare an old unexplained observation fixed solely to empty the list.
+The current physical Safari LAN rows and focused subsequent cellular/VPN
+playback/seek/continuity are qualified. Historical pipe origin and supported
+casting-receiver evidence remain unavailable, not a desktop or short-run PASS.
 
 PUBLISH-001 is complete to publication/submission scope. Related GitHub releases
 are public with verified assets; SageTV catalog PR132 is merged and generated
@@ -14,6 +155,43 @@ Android issue4 has a release/retest reply and remains OPEN. See the ledger and
 artifacts/results/PUBLISH-001/RESULT.md; no outstanding field gate is promoted.
 
 ## Settings and statistics parity
+
+WEB-143 is scoped complete: recent ACT/weighted10s AVG/visible PEAK, truthful
+HLS-byte/TS-recent-rate/native unknowns and compact fixed-width layout pass
+units/eight layouts/six actual Chrome/WebKit HLS/HTTP/WS/seek/hide-show rows.
+Normal-manager094153/WARf3c7857d/18served/20stock and restored opt-in/
+engines/INI/idle audit pass. See artifacts/results/WEB-143/RESULT.md; no phone
+or publication claim. Android DIAG-018 has its independent completed Non-Pro scope.
+
+WEB-142 is scoped complete to installed host Chromium/WebKit latency and
+controlled slow-link/actual encoded adaptation below. Native TRANSPORT-029 and
+ADAPT-005 Non-Pro acceptance remain independent; no physical-Safari or release
+claim. See artifacts/results/WEB-142/RESULT.md and the mechanism-by-mechanism
+Android disposition in docs/STREAMING_LATENCY.md.
+
+WEB-140 is ledger-complete to selected-audio implementation and installed
+Chromium/WebKit HLS/WS scope. Existing Web routing already encodes one chosen
+track; all16 actual output-count/selection/seek/quality stages pass. See
+artifacts/results/WEB-140/RESULT.md. No Web runtime change or physical iPhone claim.
+
+WEB-139 / ADAPT-003 and WEB-138 / ADAPT-002 are ledger-complete to their
+recorded constrained host-browser scopes. See artifacts/results/WEB-139 for
+connection caching, bounded retry, pressure recovery and the retained TCP/
+non-repeatable DVD-clock observations. This is not all-network or all-DVD
+certification. Android010/011/012 have their independent completed Non-Pro
+scopes in the owning list, not inherited browser evidence.
+
+WEB-134 compact independent statistics is ledger-complete; see
+artifacts/results/WEB-134/RESULT.md. New optional transport below is independent
+of its passing HLS/statistics scope.
+
+WEB-135/136/137 are ledger-complete to their explicit host-browser development
+scope. Repeated WS/HTTP TS/HLS, actual browser-timeline controls, native capability,
+fMP4/probe/segment/buffer alternatives and forced same-producer HTTP refill pass
+or have explicit measured non-adoption/host-limit dispositions. See compact
+results/WEB-136 and WEB-137; F01-F08 remain separately reconciled with Android
+TRANSPORT-006. HLS stays default/adaptive, WS fixed-rate experimental. No physical
+iPhone/VPN/Windows, underlying network-root-cause or publication claim.
 
 WEB-133 supersedes only WEB-132's navigation: six compact tabs, short labels,
 no verbose static explanations or duplicated dropdown-value rows. Local and
@@ -33,7 +211,7 @@ artifacts/results/WEB-131/RESULT.md. Independent WEB-127 remains unchanged.
 
 ## Current buffer-driven adaptation — WEB-127
 
-- [ ] **WEB-127 - Buffer-only automatic bitrate policy shared with Android HLS-005.**
+- **WEB-127 - Buffer-only automatic bitrate policy shared with Android HLS-005.**
   User selects shared MIM ADAPT-001 controller. Send Minimum/Maximum at start
   and buffer reports afterward; do not duplicate policy in JavaScript or use
   bandwidth estimates. Plain Fixed uses Maximum. Provider owns drain/rebuffer,
@@ -45,8 +223,8 @@ artifacts/results/WEB-131/RESULT.md. Independent WEB-127 remains unchanged.
   output measurement and all six negative rows; all four Non-Pro HLS delegates
   pass. Linux host-native stalls even without adaptation, so it is neither a
   Safari failure nor a substitute for actual native-Safari qualification.
-  Remaining: native-Safari row only. See artifacts/results/WEB-127/AUTOMATIC_TEST.md;
-  preserve completed unrelated rows, no publication.
+  Native-Safari scope now qualified by WEB-153; see completion ledger and
+  artifacts/results/WEB-127/AUTOMATIC_TEST.md. Historical limits remain.
 
 WEB-128 diagnostic bars and WEB-129 STV-only entry points are ledger-complete
 to the affected browser/package scope below; not a physical iPhone claim.
@@ -143,10 +321,38 @@ input, Core change, restart or publication in this batch.
   these implemented merely because a Cast icon exists. A universal iPhone
   path needs a native/receiver or server-side casting bridge integration, not Core
   changes or disabling Web authentication. Record supported/unavailable states.
+  Non-phone review2026-12-01: docs/VIDEO_CASTING.md records platform/API,
+  authenticated-media and MSE-URL boundaries against primary vendor sources.
+  Existing22 mocked-picker Chrome/WebKit assertions pass again. No new casting
+  runtime defect was demonstrated; actual receiver qualification and any new
+  native/receiver bridge are not a runnable desktop-only closure.
 
 ## Current buffering recovery — WEB-121
 
 - [ ] **WEB-121 - Preserve server-side evidence of unrecovered live buffering.**
+  Current2026-12-04: user resumes actual cellular/VPN after completed WEB-153
+  LAN/portrait scope. Actual VPN HDMI fixture seek/pause/resume/fullscreen and
+  isolated7.1 live output pass. Same QSV producer31 samples/150.047s advances
+  browser148,692ms/input40,084,984→176,261,656bytes, no recoveries/errors;
+  later20s observation and actual HDMI motion pass.10.11.0.2 exposes no paired
+  inspector endpoint, no network changes. Exact source/UI/revision/freshness,
+  signed source-ID and short-capture guards qualified;3+3+2 offline checks.
+  Final stock20/zero encoders-recordings/idle phone/keeper OFF and tuner3 free.
+  Saved settings unchanged; no forced-outage or adaptive VPN claim. Older pipe
+  origin did not recur, so remains open for evidence rather than invented fix.
+  See artifacts/results/WEB-121/CELLULAR_VPN_2026-12-04.md and final-state JSON.
+  Current2026-12-01 non-phone follow-up: retained210919Z proves source EOF wait,
+  not the precise pipe origin;223322Z lacks browser state/revision. Correct
+  stale hard-coded feedback revision to the actual playback asset, enforce a
+  source contract, and qualify an owned-browser HLS GET outage/recovery in
+  Chrome/WebKit. These checks cannot retroactively prove the historical cause.
+  Completed132025/WARc7aae17e: actual25s GET outage drains/refills on the SAME
+  producer in both engines; final fresh-frame deltas332/273, observed WebKit
+  counter reset handled honestly.111playback/7observer/26browser recovery/
+  22cast/8PWA/full non-browser/package/served/stock20/final0 pass. Available
+  non-phone engineering is complete; older pipe-origin/physical field evidence
+  remains pending, not another executable desktop replay. See
+  artifacts/results/WEB-121/NON_PHONE_2026-12-01.md.
   Latest2026-11-23: actual phone121.4 recurrence establishes a cross-server
   capture conflict:232 football5.1 and175 Marshals2.1 repeatedly take the same
   OpenDCT10703705-0. Source files stop; both servers log encoder-halt resets.
@@ -654,13 +860,13 @@ Bring over relevant troubleshooting and configuration behaviors with browser/ser
 
 **Phase exit gate:** Diagnostics and profiles are useful, bounded and secret-safe; any server/share mutation is explicit and independent of normal playback.
 
-## P15 — Optional extended-Core/provider integration
+## P15 — Optional stock-compatible provider integration
 
-**Phase status: FOUR STOCK-ALTERNATIVE GATES COMPLETE; ONE ORIGINAL FEATURE
-UNAVAILABLE.** User2026-11-20 requests completion of P15–P17. This authorizes
-public client/plugin equivalents, not Core patches or publication. Original
-private-Core goals remain recorded in the ledger and the open row below;
-qualified alternatives are not a claim that those private contracts exist.
+**Phase status: PUBLIC STOCK-PLUGIN ALTERNATIVES QUALIFIED.** User2026-12-01
+explicitly requested the missing optional DVD contract; WP15-002 now qualifies
+the separate public-plugin revision5 consumer. Private Core extensions remain
+unadvertised. Scope is stock232 Linux host Chrome/WebKit, not publication or
+physical iPhone/Windows/Android/all-disc certification.
 
 Track relevant upstream extension work without making it a requirement for the stock-server plugin.
 
@@ -668,22 +874,12 @@ Track relevant upstream extension work without making it a requirement for the s
 **References:** U01, U02, U03, U10 (see `docs/parity/SOURCES.md`).
 **Existing integration points:** `src/main/java/org/opensagetv/webplayer/MiniClientSession.java`, `src/main/java/org/opensagetv/webplayer/MiniClientMediaBridge.java`, `src/main/java/org/opensagetv/webplayer/TranscoderManager.java`, `docs/parity/DECISIONS.md`.
 
-- [ ] **WP15-002 — Provider-neutral DVD representation.** Implement dvd_mpegts_v1/transformed_main_feature only against a verified extended-Core/provider contract; keep native interactive DVD separate.
-  **Status:** UNAVAILABLE_STOCK_CONTRACT.
-  **Acceptance:** Transport telemetry proves the provider path really ran; fallback is explicit, not incorrectly labeled transformed hardware playback.
-  **Current2026-11-20:** The browser's independently qualified companion profile
-  is revision4/web-mpegps-v1: native program stream only. It explicitly refuses
-  the Android transformed profile. Native DVD parsing/clock/SPU and Web HLS
-  conversion do not constitute a transformed MPEG-TS input consumer. A new
-  stock-plugin/browser representation contract and its own A/V/menu/SPU/seek
-  qualification would be required; no Core patch or false capability is used.
-  **Evidence:** docs/parity/P15_STOCK_CONTRACTS.md; tests/P15StockContractsSmoke.java;
-  tests/CompanionDvdSmoke.java; artifacts/results/WEB-055/BROWSER_ACCEPTANCE.md.
-  **State:** Unavailable optional feature, not PASS, not a phone retest blocker.
+WP15-002 / VCE-026 / DVD-WEB-001 are ledger-complete to their qualified scope.
+See docs/DVD_PROVIDER_CONTRACT.md and artifacts/results/WP15-002/RESULT.md.
 
-**Phase exit gate:** Qualify actual public-plugin alternatives and truthful
-stock fallback. The original transformed-input feature above remains unavailable;
-do not infer it from native DVD playback or close it merely to empty the list.
+**Phase exit gate:** Actual public-plugin alternatives and truthful stock
+fallback qualified; new capability is proven with transformed TS packets,
+decoded output and source-owned native recovery, not inferred from native DVD.
 
 ## P16 — End-to-end parity acceptance matrix
 
@@ -745,6 +941,545 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-169 — RTX2060 Windows172 affected current-runtime consumers.**
+  Parent MIM-WIN-004/providerWIN004/STOCK-015: native-first, then dedicated WSL
+  NVIDIA. Exact commissioned172/original pin, actual requested hardware/path,
+  current Web pacing/HLS/HTTP/WS, growing source position/write-head/caption
+  clearing/audio/pause and affected in-place output continuity; Chromium/WebKit,
+  not physical iPhone. Preserve prior matrix and explicit failed fallback rows.
+  Final settings/stock/owners/tuner/cleanup. No175/232/Pro/publication.
+  Completed2026-12-09 to the recorded scope.
+  Scoped complete2026-12-09: native Windows172 first, then dedicated NVIDIA
+  WSL113; supported Non-Pro1259/Chromium/WebKit recorded/growing/source/audio/
+  caption/seek/pause and same-process packet-rate gates pass. Final native37/
+  Linux20 stock, current215 preferences, settings, exact tuner and exclusive WSL
+  ownership verify. Old unused image and finite awake lease retired; permanent
+  plan/WSL keeper preserved. D3D12/VAAPI failures and unexplained host/browser
+  observations remain non-PASS. No Core/Pro175/232/publication change.
+  Evidence: artifacts/results/WEB-169/RESULT.md and parent STOCK-015/QUALIFICATION.json.
+
+
+- [x] **WEB-168 — Native Linux225 RX5500 browser acceptance.** Parent STOCK-013/
+  MIM-AMD-LINUX-001: actual Chrome/WebKit HLS/continuous HTTP/WebSocket plus
+  selectable supported filters/audio/captions, startup/replacement seeks,
+  pause/source/EOF, constrained-network adaptation/recovery and growing input.
+  Native in-place output must be independently proven before its consumer gate;
+  unavailable encoders/profiles remain explicit. Restore opt-ins/settings and
+  independent idle; no physical iPhone/Unraid/Windows inference or publication.
+  Native800kbps follow-up: bound undelivered encoder lead using existing owned
+  buffer-ahead feedback, retaining the30s client target/min-max/cooldowns. A
+  client cannot rewrite the server's already-encoded old-rate backlog; smaller
+  client reserves or content-skipping are not acceptable substitutes. Requalify
+  affected native-rate/pressure/LAN-buffer gates; old non-native pacing remains
+  unchanged. Android044 must evaluate its native800kbps counterpart before
+  inferring that the Web-specific auxiliary-pipe correction is applicable there.
+  Completed2026-12-08 to the recorded native225/RX5500 scope. Final40 stock
+  hashes, INI/engine/settings, exact tuner3 release and idle pass; compact
+  results retain MIM40 source-frame proof and explicit browser observations.
+  Raw completed captures retired recoverably; no Core/Pro/publication change.
+
+- [x] **WEB-167 — RX5500 WSL native VAAPI rate consumers.** Completed2026-12-08
+  on final manager110534/MIM38 portable3774: Chrome655→1005/WebKit742→875kbps,
+  unchanged encoder identity and advancing consumer,120s replacement seek,
+  captions/Off clearing and same-producer pause/resume pass. Site opt-in and
+  independent idle/writers restore; final parent stock/settings preservation
+  verifies. Cold Chrome17.048s full startup is explicit, not replaced by3.254s
+  callback clock. See artifacts/results/WEB-167/RESULT.md/EVIDENCE.json.
+  Software MPEG2 decode/filtering, no phone/Pro/Core/publication claim.
+
+- [x] **WEB-166 — Native RX5500 AMF in-place consumer qualification.**
+  Completed2026-12-08, parent MIM-AMD-WIN-002/FFMPEG-AMD-WIN-002. Chromium
+  731.975→910.899kbps/WebKit769.373→907.007kbps for750→900 with unchanged
+  encoder, actual pictures/audio/captions,120s seek/clearing and pause pass.
+  No production WAR change; final stock/settings/restoration verified by parent.
+  See artifacts/results/WEB-166/RESULT.md; no physical phone/publication claim.
+
+- [x] **WEB-164 - RX5500 native Windows first, then Docker browser acceptance.**
+  User2026-12-07, parent MIM-AMD-WIN-001/STOCK-012. Native AMF output/filters/
+  selected tones/adaptation/real growing and separate WSL VAAPI38 recorded/six
+  true growing Chrome158/WebKit rows pass. Actual HLS/HTTP/WS A-V/CC/seek/pause/
+  source/EOF/protocol,24 selected-tone observations and800kbps down/up retain
+  scope. WEB-165 fixes proven primary-video progress overcount without changing
+  the target; final reserve25.115-27.976s. Test-only audio epoch custody and
+  growing-edge target guards correct faulty oracles, not production playback.
+  WebKit12.981s source-HLS outlier/older browser and host/driver failures stay
+  explicit; VAAPI same-process bitrate does not change. Final213141Z stock20/
+  native38/runtime/INI/WAR/tuner/zero owners verify. Combined timings preserve
+  exact platform/metric; no iPhone/Pro/Core/publication. See
+  artifacts/results/WEB-164/RESULT.md and STOCK-012/CONSUMER_SUMMARY.json.
+
+- [x] **WEB-165 - Account for encoded-video pipeline lag in producer backpressure.**
+  Parent WEB-164/STOCK-012. Actual163124Z HTTP fails reserve14.970s: primary
+  video span80.480s versus mixed-output progress94.374s. Reuse the established
+  NVENC primary-video PES clock for controlled H264 VAAPI continuous TS; flow
+  gate/target/feedback, HLS, other encoders and Core/MIM remain unchanged.
+  Original15 gate/14 clock tests plus affected compile/package/playback gates
+  pass. Normal-manager Web1640/WAR0d2625f8 installs with protected stock20 and
+  unchanged runtime/INI. Actual native Chrome164537Z and Linux WebKit165654Z
+  pass all three routes,18 seeks, captions/clearing, pause/resume, EOF and
+  protocol checks. Chrome reserves25.115/26.165/25.858s; WebKit25.244/25.820/
+  27.976s meet the unchanged20s minimum/30s target. Final zero owners verified.
+  See artifacts/results/WEB-165/RESULT.md. Parent164/012 remains active for
+  remaining AMD Docker acceptance; no phone/Android change or publication.
+
+- [x] **WEB-163 - Native Windows185 Intel browser qualification** (2026-12-07).
+  Parent MIM-INTEL-WIN-001. Recorded HLS/HTTP/WS, QSV/CPU filters, audio/CC,
+  adaptation, pause/seek/source/EOF and protocol evidence retains exact scope.
+  Real tuner3 recording129697:074922Z Chromium HLS/HTTP,075443Z WebKit three
+  routes and075854Z native Chrome158 WS all seek and decode beyond the old
+  write head. QSV hardware decode/filter/encode and exact UHD770 process/DXGI
+  identity verify.074922Z older Chromium153 WS seek's pre-handshake HTTP
+  fallback remains FAIL, not retried into PASS or an encoder defect. Native
+  job/source/process and independent cross-server loan guards pass15 scope/
+  7 recording tests; the initial pool-mismatch refusal is harness-only.
+  Final080108Z setup/tuner/zero owners,080112Z stock36/engines and080238Z
+  task/power release verify. See artifacts/results/WEB-163/RESULT.md and the
+  owning native CONSUMER_SUMMARY.json. No physical iPhone/WSL/publication.
+
+- [x] **WEB-162 - Windows226 WSL2 Docker GPU consumer matrix.** Parent STOCK-011.
+  After MIM-WSL-001 native qualification, test actual Chromium/WebKit selectable
+  HLS/HTTP/WebSocket, GPU filters and supported adaptation/start/seek/CC/audio/
+  source/EOF/growing paths independently on NVENC and D3D12 VAAPI. Fix proven
+  browser/owning-plugin defects, retain stock Core and Linux compatibility;
+  unsupported native capabilities are explicit, never inherited PASS.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+- [x] **WEB-161 - Windows NVIDIA remaining startup/socket qualification.**
+  Parent MIM-WIN-003. Investigate the retained strict-WebSocket seek timeout,
+  preserve fallback-versus-requested-route distinction, reproduce with bounded
+  native/browser/network evidence and fix proven owning defects. Repeat only
+  affected Chromium/WebKit startup/seek/caption/cleanup rows, and any newly
+  qualified Windows runtime dependency. No physical iPhone or release claim.
+  Latest web161.2 strict WebKit full controls/source/EOF/cleanup PASS in
+  20261206T043259Z-installed-playback.json; interrupted earlier WebKit is not
+  counted. Both quick forced-cold-socket HTTP fallback/seek rows PASS052225Z.
+  Full fallback052708Z is interrupted by host network loss, not a pass.
+  After user reboot,054204Z Chromium full fallback passes; WebKit catches one
+  asynchronous null-emitter error after source changes. Focused054712Z WebKit
+  repeat passes with stack capture armed. Strict054925Z Chromium/WebKit protocol,
+  all controls/EOF/source and zero-owner cleanup pass; original page-error cause
+  remains unproven, not silently fixed. Preserve interrupted evidence even when
+  final APIs fail; three finalization tests pass. Parent closure remains open.
+  Follow-up web161.3 reproduces an identical pinned-vendor inline-destroy
+  null-emitter race with real MPEG-TS in both host engines, without a server.
+  Production retirement drains queued vendor callbacks before destroy; Stop
+  pauses immediately and replacements wait for old video-element custody.
+  Ten actual-vendor control/production rows (actual replacement frames in both
+  engines),24 adapter/127 playback groups
+  and both25-case DOM suites pass locally. Original no-stack occurrence remains
+  inferred, not retrospectively proven. Candidate1710 is manager-installed after
+  user recovery; WebKit actual VAAPI HLS/HTTP/WS startup/seek/CC/cleanup passes
+  174157Z, with honest encode-only status. Affected full source/fallback checks
+  and parent closure remain, not replaced by offline evidence.
+  Scoped result: artifacts/results/WEB-161/LIFECYCLE.md. No historic native
+  failure or parent checkbox is converted into PASS from this offline gate.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+- [x] **WEB-160 - Windows NVENC same-process consumer qualification.**
+  Completed2026-12-06, parent MIM-WIN-002/FFMPEG-WIN-002. Both actual host
+  Chromium/WebKit retain exact encoder PID/start through measured750→900kbps,
+  three seeks, captions/Off, same-producer Pause/Play, source changes and EOF.
+  Unchanged installed WAR9acf; Windows read-only witness normalizes native dot
+  paths but keeps exact engine/producer custody. Original settings/site/stock
+  and zero owners verified. Results/WEB-160; not Android Push/phone/release proof.
+- [x] **WEB-159 - Stock Windows226 RTX2060 hardware transcoding.**
+  Completed2026-12-06, parent STOCK-010.22 distinct targeted filter/delivery
+  rows, full HTTP/HLS controls, separate actual WebSocket, all six growing
+  source rows and paced800kbps/80ms adaptation/recovery pass. After pcuser
+  storage change, fresh six browser delivery rows pass. Earlier WS connect
+  timeout/fallback remains UNPROVEN with minimum raw evidence, not a fixed
+  transport claim. Stock/guide/source/settings protected. Results/WEB-159;
+  the earlier in-place limitation is separately superseded by160, not rewritten.
+
+- [x] **WEB-158 - Extended NVIDIA concurrent/network/live qualification.**
+  User2026-12-05/MIM003: installed225094606/web158.1/WAR0a94526a fixes a
+  proven40s delivery stall client-side: keep healthy producer, pace loader
+  retry/reload same manifest. Actual Chrome/WebKit six-encoder loaded start/
+  seek, measured isolated down/up,40s outage/10s reconnect/CC and both native
+  HLS/Push three-client comparisons pass with native encoder/A-V unchanged.
+  127 playback/26 DOM/other focused Node/package/18 served checks pass. Final
+  independent stock20/engine/INI/healthy/zero jobs-clients-recordings and
+  settings/power restore. Read-only timeout/guard failures remain attributed;
+  no guessed idle or replayed mutation. Generated growing/HEVC external only,
+  no new tuner/phone/other GPU/Core/release claim. Results/WEB-158 retains
+  compact before/after and recoverable raw retirement. No executable row.
+
+- [x] **WEB-157 - NVIDIA same-process bitrate control.**
+  MIM-NVENC-002/provider optional supportsEncoder retains old QSV-only fallback
+  and pipe/TS/Copy/B-frame restrictions.11 command/four browser settings gates
+  pass. Normal-manager225083859/WAR79a31215; actual Chromium/WebKit HLS
+  same encoder PID/startTicks,750/900 targets measured749/902 and749/900kbps,
+  advancing picture/clock/A-V/captions and stock120s seek pass. Corrected
+  harness context shadowing, no false product fix. Site restored/zero owned
+  resources/stock20 unchanged. No physical iPhone/live/Windows/TS-adaptation/
+  publication claim. Exact data: artifacts/results/WEB-157/RESULT.md.
+
+- [x] **WEB-156 — NVIDIA selectable server-filter matrix (2026-12-05).**
+  Parent STOCK-009;54 strict start/seek rows cover both host engines, all three
+  deliveries and all nine Auto/On/Off × Auto/YADIF/BWDIF choices. Actual NVDEC/
+  NVENC and CPU-versus-GPU filters are independently witnessed.36 output pixel
+  cases plus software/moving references explain the BWDIF synthetic-ID limit;
+  no universal comb-free claim. Control-inclusive outliers and prior fallback
+  attempts retained. Five evidence unit tests pass; no production Web/Core
+  change, physical phone claim or publication. See results/WEB-156/RESULT.md.
+
+- [x] **WEB-155 - Stock Ubuntu225 RTX2060 (2026-12-04/05).** Parent STOCK-008.
+  NVENC-only320x180 Java preflight, primary-video PTS flow clock and true
+  loopback127.0.1.1 local recognition fix three real owning-plugin defects.
+  Focused Java/Python/package gates and actual Chrome/WebKit six recorded plus
+  six live delivery rows pass GPU/A/V/seek/CC-Off/pause/source/EOF; LAN up1250
+  and actual800kbps down400/stable seek/recover500 pass both engines. Normal
+  manager221823/WARa7ebe75c, protected20, restored borrowed tuner/settings and
+  final idle verified. Existing Linux native-HLS boundary remains explicit;
+  test-auth/clock/TCP observations are not production fixes. No publication,
+  NVENC in-place or phone claim. See artifacts/results/WEB-155/RESULT.md and
+  parent STOCK-008 compact results; completed raw evidence retired recoverably.
+
+- [x] **WEB-153 - Current-build physical iPhone session (2026-12-03/04).**
+  Parent WEB-127; current web154.1/manager231534/WAR194940a3 on stock232.
+  Earlier startup/seek/fixed1000/4000/8000/automatic native8000/MSE pressure/
+  bounded repair/live rollover/EOF/DVD/CEA708/landscape rows retain their exact
+  builds and limits. Resumed actual portrait011838Z passes ten BLE keyboard
+  rows: grouped recordings, Info without Watch, guide614 programmes/107 logos,
+  two-axis scrolling/sticky headers, fitting details/Info, imported folders/
+  Info and exact20905 fullscreen Play with12 new frames. Synthetic DOM focus,
+  search/view setup and grid offsets explicitly labelled; no physical-finger,
+  actual WAN, casting or acoustic claim. Corrected field-only source/retained-
+  view observers; expected modal refusal preserved. Original uncaptured Info
+  response is not asserted proven. Final profiles/decoder/observers/stock20/
+  zero encoders/keeper OFF pass; owned raw retired recoverably. See
+  artifacts/results/WEB-153/RESULT.md. No production or publication change
+  in this portrait follow-up;175 untouched,225 asleep.
+
+- [x] **WEB-127** — physical native integration completed2026-12-03/04UTC.
+  Current web154.1 seven-step Native ramp reaches8000 (8198.633kbps measured),
+  full QSV, Pause/seek/EOF/exact restoration. Actual MSE latency-pressure
+  down/up and WEB-154 same-producer native buffered-stall repair qualify their
+  separate scopes. Not physical WAN/in-place/all-vendor certification; retain
+  historical Linux-native and artificial8x observations. Parent ADAPT-001;
+  results/WEB-127/AUTOMATIC_TEST.md and results/WEB-153/RESULT.md.
+
+- [x] **WEB-154 (2026-12-03) - Native buffered-stall control and client repair.**
+  Parent WEB-153. Actual Native/no-adjustment control230756Z stays frozen60s
+  after latency removal with8.92s buffered. Extend existing same-producer
+  repair only for20s stale actual pictures AND clock, running exact source,
+  visible foreground grace; keep intent/source/remote/DVD/EOF/async guards.
+  Current stock232231534/WAR194940a3 passes124playback/35Core/22experience/
+  9streaming/settings/Java8-package/PWA8/18served/20stock plus installed
+  Chromium/WebKit start/seek. Actual phone232115Z invokes one permitted MSE
+  repair, SAME producer b41834cf, resumes55.37→56.21s after latency removal;
+  no server Seek/Watch/new producer or settings loss,27intercepts all released.
+  Scope is bounded repair, not a proven low-level/native-network root cause or
+  publication. See artifacts/results/WEB-154/RESULT.md. Original before/after
+  raw evidence retires only after compact reconciliation.
+
+- [x] **WEB-150 - Shared30s buffer default and Unified Graphics default.**
+  Completed2026-12-03: new/reset/missing30s/Auto/Unified On, explicit saved
+  values preserved and shared target choices. Original35 core/120 playback/
+  20 TS, P13/defaults/settings/PWA/source/package gates retain exact scope.
+  Current stock232065732/WAR93c85fc3 serves18 exact assets; both-host actual
+  HLS/30s ramp/reserve/pause/seek from WEB-152 plus current continuous HTTP
+  074928 two starts/two120s seeks and28.6-30s reserve pass with no page errors.
+  Host wall start1.927/2.718s and seek1.921/1.785s are not Android callback
+  timings. Final0recordings/UI/clients/media sockets/writers, stock20/native/
+  INI unchanged. One earlier guard correctly refused a disconnected retiring
+  native UI; read-only idle then retry, no forced interruption. Android288-key
+  source inventory refreshed for target/startup controls, not automatic parity.
+  See artifacts/results/WEB-150/RESULT.md. No phone/Pro175/publication or broad
+  matrix replay; workspace order reviewed626, current batch complete.
+
+- [x] **WEB-152 - Qualify shared ADAPT-006 switching ramp.** Completed2026-12-03
+  to host/Linux scope. Exact normal-manager065732/WAR93c85fc3 serves18 current
+  assets with stock20/native/INI unchanged. Chrome seven real automatic steps
+  2000-to8000; fresh packets8097.604kbps/3.003001s, monotonic DTS/renderD128.
+  WebKit three changes to3850 (packets4032.380kbps), actual clock/frames,
+  pause/resume/42s seek, saved ceiling and final0/0/0 activity. WebKit real
+  per-body1000->8000kbps pressure reduces750 then recovers900, no target/policy
+  injection. Local103 lifecycle/negative/package/PWA gates retain exact scope.
+  Old extracted classes corrected with fresh normal packaging, never installed
+  file copying; new timestamp preflight guards it. First fresh4800 snapshot
+  failure and one WebKit startup IPC hang remain unproven, not claimed fixed;
+  current sustained-output gates pass. See artifacts/results/WEB-152/RESULT.md.
+  Android/provider task ownership remains independent; no phone/physical WAN,
+  Pro175 or publication claim. Workspace order reviewed, focused settings remain.
+
+- [x] **WEB-151 - Diagnose current8000-ceiling adaptive-rate limit.** Read-only
+  QSV3100kbps/controller `handoff-budget` proves the shared two-switch cap.
+  Code-derived2000→2500→3100 is not a captured historical trace. No production
+  policy or current playback change. See artifacts/results/WEB-151/RESULT.md.
+
+- [x] **WEB-149 — Bound Web producer read-ahead like Android Push (2026-12-02).**
+  Existing browser state reports supply the configured reserve; one producer
+  uses portable auxiliary-copy pipe backpressure, reusing caption output. No
+  encoder restart, bitrate/quality reduction, extra poller or stock Core change.
+  Client-only download throttling cannot bound that independent writer, so the
+  owning Web plugin provides the gate. Targeted local/source/ownership/package
+  and actual Chrome/WebKit HLS/HTTP CPU/start/seek/pause/caption/EOF/outage rows
+  pass, including parser-free Off, adaptive smoke and retained buffered seek.
+  Evidence: artifacts/results/WEB-149/RESULT.md and FINAL_STATE.json. Preserve
+  timing outliers, unmatched baseline and Copy/DVD/pipe/concat/physical limits.
+
+- [x] **WEB-148 — Investigate Web CPU peaks versus Android Transcoded Push.**
+  Read-only stock232 samples prove actual HLS/QSV+GPU filters, one worker,
+  7.38–7.41x production and dominant FFmpeg145–165% CPU. Caption/GC observations
+  and unknown exact Java startup cause remain distinct. Source inspection
+  identifies unpaced file-backed production versus Push capacity/backpressure;
+  bounded producer-lead work is recommended, not implemented or A/B-qualified.
+  Evidence: artifacts/results/WEB-148/CPU_INVESTIGATION.md. Playback/settings and
+  stock Core unchanged. Closure is investigation only, not a performance fix.
+
+- [x] **WEB-147 — Default Web delivery to continuous HTTP MPEG-TS (2026-12-02).**
+  New/reset browser/server profiles agree; saved player choices, HLS adjustment,
+  DVD and permission-controlled fallback/strict refusal remain. Actual stock232
+  normal-manager192939/WAR9522377b passes both-engine starts/six replacement seeks,
+  targeted JS/Java/defaults/settings/PWA/package/18served/20stock/nine non-Web
+  hashes/finalidle0 checks. Evidence: artifacts/results/WEB-147/RESULT.md and
+  FINAL_STATE.json. No Android/phone/publication claim; raw retirement is
+  recoverable under workspace deleteme, not permanent deletion.
+
+- [x] **WEB-146** - Final ordering follow-up184701/WARbff57d0e qualified2026-12-02:
+  optional monotonic sequence rejects older arrival after newer acceptance;
+  both engines/HLS-HTTP TS pass12 completed seeks/four genuine older requests
+  refused, current66 custody/120 playback/22 experience plus affected gates,
+  package/PWA/10served/20stock/nine non-Web hashes/finalidle0. Native wire/STV
+  handling is unchanged; prior four actual STV rows remain attributed below.
+  No blind replay, guessed clock, Pro/Core/phone/publication change.
+  Prior182109 candidate qualification (retained exact scope):
+  2026-12-02 scoped guarded buffered-seek implementation and
+  affected qualification complete. Stock232 normal-manager182109/WAR670110c4,
+  six final host starts/16 seeks plus four stock/SageMC rows/12 real taps pass.
+  Eligible same-producer target frames27.8–122.9ms; actual stock file clock
+  matches. Both engines pass a genuine four-second completed-state delay with
+  real-frame witness retention, not an early ACK. Refusal/deadline/caption/
+  stale/source/Stop/Flush/newer-intent guards retain qualified replacement.
+  Selected120 playback/22 experience/61 custody/8 servlet plus native/quality/
+  caption/probe/package/DOM/PWA gates, exact10served/20stock/nine non-Web
+  runtime hashes and finalidle0 pass. Preserve failed guard/observer/absolute-
+  vs-file-clock/auth/reload/TCP attempts and partial rows. Native STV/backward/
+  live/DVD/unknown/active captions stay replacement; no new EOF/physical phone,
+  new-producer decoder reuse, Core/Pro/Android/175/185/commit/publication claim.
+  Evidence: artifacts/results/WEB-146/RESULT.md,COMPARISON.json,GATES.json,
+  FINAL_STATE.json and recoverable raw RETIREMENT.json. Original source/parent:
+  WEB-144/145 user-authorized startup/seek improvement batch.
+
+- [x] **WEB-145** - Startup preparation scoped complete2026-12-02. Normal-manager
+  stock232171122/WAR2cdb537e implements matching positive hardware reuse across
+  idle, QSV complete-pipeline encoder dedup, selected-library preparation hints
+  and compact actual status260B versus8139B. Selected118 playback/46 hardware/
+  15 public-profile/46 native-clock,package/PWA and actual host HLS/TS/caption/
+  Pause/EOF/shaped-rate/seek/stable-tail/DVD-menu checks pass. Real330s idle
+  new connections retain full GPU with12/20ms capability checks and actual
+  first picture1.580/1.960s. Preserve cold costs,connect outlier,failed memory/
+  post-DVD-cache preconditions,withdrawn early-MSE/slower two-segment trials and
+  exact proof boundaries. Stock20/other runtime/INI hashes restored; no phone,
+  Pro,Core or publication change. WEB-146 remains separate,not advertised.
+  Evidence: artifacts/results/WEB-145/RESULT.md,COMPARISON.json,GATES.json,
+  FINAL_STATE.json and recoverable raw RETIREMENT.json.
+
+- [x] **WEB-144 - Phase-aligned browser latency methods investigation.**
+  Compare real control/start-event/frame phases with Android OPENURL/FLUSH,
+  two serial baselines plus browser-only TS-load overlap/progressive HLS and
+  selected-library preload/repeat trials.20 successful host startup rows and
+  48 seeks; corrected observer failure/cold probe outliers remain explicit.
+  No reliable large startup improvement or installed-default promotion;
+  source-owned buffered seek/decoder custody remain recommendations, not
+  qualified new features. Focused168 Node/four measurement/27 task-manifest
+  tests pass. Exact unchanged runtime10/protected stock20/final idle0 audit,
+  task/mirror/manifest reconciliation and recoverable raw retirement recorded
+  in artifacts/results/WEB-144/. No phone, Pro, VPN, install/restart or release.
+
+- [x] **WEB-143 - Recent ACT/AVG/PEAK network statistics parity.**
+  HLS payload intervals and public TS recent-rate observations replace no old
+  adaptation semantics; stale/native unknowns are honest, visible PEAK retained.
+  Fixed-width/anchored compact metrics, hidden/source/seek/counter/suspension
+  resets pass units, eight layouts and six installed host-engine transport/
+  ordered-seek rows. Stock232094153/WARf3c7857d, exact package/18served/20stock,
+  engines/INI/sitefalse/independent idle0 verify. Scope/measurement boundaries
+  and corrected harness failures retained in artifacts/results/WEB-143/.
+
+- [x] **WEB-142 - Port applicable Android startup and seek improvements.**
+  Completed2026-12-02 to requested stock232/host Chromium-WebKit scope. Manager
+  Web070142/WAR227d6b89, provider072500/JAR1e257499. Actual full-GPU probe dedup
+  saves~0.74s in isolated QSV ABBA;3500ms report margin fixes lost2999ms receipts.
+  ADAPT-005 memory correction proves1250 retained after healthy paced seek.
+  Final six LAN transport rows/24 buffered/out-of-buffer seeks and eight source
+  transitions pass; actual HLS seek pictures~1.0–1.2s, HTTP~0.76–1.06s. Cold
+  qualification remains, WS fallback is explicit, not universally faster.
+  Both800/2000kbps proxy scopes and actual same-PID750->900 encoded output pass
+  their recorded boundaries, including initial stalls and one recovered test
+  forwarder timeout. Caption/Pause/refill/EOF, full local/affected JS/PWA/DOM,
+  exact package/18 served/20 stock/config/engine/idle restoration pass. Shared
+  selected-audio Web140 routing is retained, not Android PID semantics copied.
+  Physical iPhone/native-Safari/VPN/Windows/vendors and native029/ADAPT-005
+  acceptance are not inherited. No publication or Pro change. Exact criteria,
+  per-Android017–028 dispositions, failures, clocks, encoded witnesses and
+  cleanup references: artifacts/results/WEB-142/RESULT.md and QUALIFICATION.json.
+
+- [x] **WEB-141 - Bounded Linux QSV no-B-frame budget.** Completed2026-12-01
+  to host/owned-command scope: manager195033/WARe21f05de, exact package hashes,
+  full local suite/12 bounded command cases/platform/vendor/B-frame guards and
+  Chromium/WebKit HLS plus requested-WS consumers pass. All16 stages retain
+  1920x1080/QSV/one selected AAC and actual advancing frames through selection,
+  seek and550->400 reduction. Short startup samples measure~938-962/~732-744kbps
+  muxed, not hard video ceilings; steady native rates are separate MIM-QSV-002
+  evidence. Cold same-producer HTTP recovery is explicitly labelled, not a WS
+  startup PASS; later binary WS is independently observed. No Source scaling,
+  Copy/Windows/other-encoder change, physical Safari or publication claim.
+  See artifacts/results/WEB-141/RESULT.md. Shared-parent raw retirement pending.
+
+- [x] **WEB-140 - Encode only the selected audio track.** User-requested
+  Android AUDIO-007/provider AUDIO-SELECT-001 parity completed2026-12-01 to
+  implementation/installed host-browser scope. Audit confirms existing Web
+  explicit/default/language and one-map routing for HLS/continuous TS/WS,
+  Copy/remux and DVD; preserve working stock/optional-provider paths rather
+  than duplicating policy or adding an all-audio encode toggle. New command
+  regressions cover source indices versus ordinals, seek/quality/recovery and
+  cross-source reset. Actual stock232 Chromium/WebKit HLS/WS all16 stages
+  contain exactly one AAC stream and retain source index1/2/2/2 through initial
+  playback, explicit second selection,120s seek and1000kbps video reduction.
+  All picture samples advance60–68 frames/2s, actual owned WS binary delivery
+  is required, and final independent activity0 passes. Corrected harness
+  form-prefix/TS-resource/host-auth/inspection issues are documented, not
+  playback fixes. Physical Safari/acoustic/all-disc/publication remain outside
+  this completion; no Core/native/shared-INI or Web runtime change. Compact
+  result owns acceptance and raw retirement; workspace order reviewed583.
+
+- [x] **WP15-002 — Provider-neutral DVD representation.** Completed2026-12-01
+  with VCE-026 / DVD-WEB-001: explicit revision5 web-mpegts-v1 public-plugin
+  profile, actual H.264/AAC TS -> copy-only HLS using the provider's fixed modern
+  packaging-engine capability. Physical audio/SPU maps, NAV-only transformed
+  clock, native menus/Copy/off/missing/old/failure recovery and one-shot fenced
+  mutations. Chrome/WebKit18 final actual rows each, separate Copy-policy10,
+  full host/provider/companion suites and final affected/package/stock checks
+  pass. Stock232 Web/FFmpeg145606 and Extension142636; stock20/native/sharedINI
+  unchanged, final activity/encoders/snapshots0. Both browser preferences default
+  off. Acceptance: telemetry/packets prove the provider path; native fallback
+  is explicit and never mislabeled transformed hardware output. Previous
+  2026-11-20 boundary was native-only revision4 and genuinely unavailable; that
+  history remains in docs/parity/P15_STOCK_CONTRACTS.md and WEB-055 evidence.
+  Current contract/evidence: docs/DVD_PROVIDER_CONTRACT.md;
+  artifacts/results/WP15-002/RESULT.md. No Core, second encoder, MCP playback
+  dependency, Android/175/Pro/Windows change or publication. Physical phone and
+  all-disc certification are outside this scoped completion, not fabricated PASS.
+
+### 2026-12-01 - WEB-121 non-phone component; parent remains field-open
+
+Current-asset feedback/source-contract correction and installed Chrome/WebKit
+HLS outage qualification complete to the explicit non-phone scope. Parent
+WEB-121 is not marked fixed/closed: the historical exact pipe origin remains
+unproven. Primary casting-boundary review/22mocked DOM gates complete; native
+Safari/receiver rows still require their external inputs. See
+artifacts/results/WEB-121/NON_PHONE_2026-12-01.md, NON_PHONE_GATES.json and
+NON_PHONE_RETIREMENT.json. New raw/harness screenshots retired recoverably;
+original unique unresolved evidence remains. No publication or Android start.
+
+- [x] **WEB-139 - Startup/publication investigation, cache and pressure feedback.**
+  Completed2026-12-01 to authorized host-browser scope, following WEB-138's
+  slow samples/800kbps rebuffering. Separate source/preparation/probe/spawn/
+  publication clocks show seconds in cold hardware probing versus about1s
+  publication. Do not retroactively assign a phase to historical5316ms.
+  Positive connection lease survives age/source/seek/quality; hardware settings,
+  runtime identity/failure/explicit clear/disconnect invalidate it. Bitrate-only
+  changes retain it. One unpublished cached-start fresh probe preserves strict/
+  fallback/Stop ownership; DVD complete replay and published-byte negatives pass.
+  Browser short-underrun window plus linked shared ADAPT-003 pressure history
+  fixes proven dropped/forgotten pressure, not a new bandwidth algorithm.
+  Stock232 manager122538/WAR2a1ca844 with provider120923/JAR744d8db1 passes
+  final Chrome/WebKit2Mbps100ms actual1000->1250/retained seeks and800kbps150ms
+  allowed-min250 down to300/stable20-sample tail. Initial adaptation still
+  rebuffers; saved500 minimum need not fit800 with audio/mux overhead. Three
+  seeks/CEA/Pause/refill/EOF each, two DVD chapter replacements each on final
+  reruns, full local/provider suites,6buffer/8PWA rows,76assets/230Java8classes/
+  18served/20stock/native+INI/final0 pass. Opt-in restoredfalse. Proxy persistent
+  HTTP correction, failed TCP connects and an initial non-repeatable DVD clock
+  comparison are retained, not declared production fixes/universal PASS.
+  Existing starred observations unchanged. No Pro/175/185, Android code/device,
+  physical Safari/VPN or publication. Android010/011/012 task-only order579.
+  Full boundaries/evidence/retirement: artifacts/results/WEB-139/RESULT.md,
+  GATES.json, CHECKS.json, FINAL_STATE.json and RETIREMENT.json.
+
+- [x] **WEB-138 - Remote-first adaptive startup and seek bitrate.**
+  Completed2026-12-01 to authorized constrained host-browser scope, dependency
+  ADAPT-002 optional shared policy. Manager104630/WARcba4bec8 on stock232.
+  Conservative range-bounded HLS seed and recent healthy same-source seek
+  memory preserve saved maximum/Fixed/Copy/DVD/old-provider behavior. Shared
+  policy only: no bandwidth estimate, IP inference, second browser algorithm,
+  mandatory extra encoder or MCP-dependent playback. Native Open/Seek boundary
+  rationale documented.2000kbps/100ms matched actual Chrome/WebKit seek medians
+  6280/6300->3628.5/3647ms; same-process1000->1250 and retained1250 seek pass.
+  Captions/Pause/refill/EOF, ownership/range/epoch/Apply/strict negatives,
+  full non-browser validator,6buffer/8stats UI rows,76assets/229Java8classes,
+  18served/20stock/native+INI/final0 pass. Runtime opt-in restoredfalse.
+  800kbps stress downshifts/retains750 but still rebuffers; intermittent first-
+  segment and feedback delays remain explicitly OPEN in WEB-139. No physical
+  VPN/iPhone, Android held-task start, Pro/175, Windows or publication claim.
+  Exact metrics/failures/retirement: artifacts/results/WEB-138/{RESULT.md,
+  GATES.json,CHECKS.json,FINAL_STATE.json,RETIREMENT.json}.
+
+- [x] **WEB-136 - Cross-transport startup/seek comparison and measured tuning.**
+  User2026-12-01: compare beyond HLS/WS with matched source/GPU/bitrate/resolution,
+  repeated continuous HTTP TS/WS/HLS and honest native capability; prototype
+  fMP4/segment/GOP/probe/loader/startup buffers before adopting measured wins.
+  Separate API/producer/application/witness clocks, preserve failures, captions,
+  Pause/seek/source custody, adaptation/refill/cleanup. No silent defaults,
+  additional encoders or stock replacement; no inferred physical iPhone/WAN/
+  Windows. **Closure2026-12-01:** repeated/component distributions and failures
+  retained in results/WEB-136/{RESULT.md,METRICS.json}; final052212Z current-build
+  HLS/HTTP TS four rows/12 browser seeks pass, final0.32 corrected fMP4 MSE cases
+  pass but no consistent latency win; no unsafe probe/GOP/reserve/default cut.
+  Cold connection/refill mitigation qualifies separately WEB-137. F01-F08 each
+  have Web/Android disposition in docs/STREAMING_LATENCY.md/TRANSPORT-006.
+
+- [x] **WEB-137 - Same-producer HTTP recovery for cold WebSocket connections.**
+  Parent WEB-136: a connection does not reach HTTP Upgrade before its deadline
+  while GPU producer is ready. Before bytes in each connection epoch, use exact
+  authenticated same-producer HTTP; bound connect, preserve source/seek/pause/
+  bitrate, lazy refills/decoder/cache, strict refusal and established later
+  recovery. Reject stale/protocol/consumer/consumed-connection cases; report
+  actual IO/worker and test both engines/three browser seeks/custody/cleanup.
+  **Closure2026-12-01:** manager051122/WAR2c9c2026,5 new loader/20 TS/110 playback,
+  package/Java/affected4/8/6/10/8 UI gates pass. Actual051534Z full WS protocol and
+  051901Z real cold-close HTTP takeover both engines pass CEA/Pause/refill/EOF,
+  six browser seeks each, exact nonzero byte witnesses and zero provider
+  fallback/cleanup.137.1 later-refill failure is corrected, not rewritten PASS.
+  No Core/provider change; Android native Push disposition in TRANSPORT-006.
+  Full052525Z non-browser validator ends Validation OK,18served/20stock/final0
+  verify. See results/WEB-137/{RESULT.md,GATES.json}; no physical iPhone/publication.
+
+- [x] **WEB-135 - Optional continuous WebSocket media transport.**
+  Manager034406/WARb2253529 on stock232 passes actual Chrome/WebKit WS/HLS
+  media/three seeks/refill/CEA/Pause/tail, real socket-close HLS recovery,
+  actual no-ACK1MiB credit deadline/refusals and independent teardown. Full
+  non-browser validator and affected4/8/6/10/8 browser rows pass,18served/20stock
+  verify. Six pinned WAR-local libraries only; HLS default/fallback unchanged,
+  experimental WS fixed-rate, no Core/host-Jetty/Pro/publication change.
+  Corrected packaging/auth/event-pump fixture failures and later WEB-136 timing
+  outliers remain explicit in artifacts/results/WEB-135/RESULT.md; no physical
+  iPhone/WAN/Android or universal performance claim.
+
+- [x] **WEB-134 (2026-12-01 UTC) - Compact independent statistics and signed
+  buffer rate.** Existing graph/info preferences and adjacent icons preserve
+  all four combinations and keep controls open. Monospace anchored Health/
+  Bitrate/Server columns, compact common units and signed visible-only net rate
+  reset on source/seek/recovery/clock changes; no polling/adaptation change.
+  Native target/CPU unknown remains unknown. Eight compact/layout rows, six
+  buffer/report rows, ten settings rows/eight PWA gates and actual installed
+  Chromium/WebKit HLS plus one ordered seek each pass. Manager023940/
+  WAR17e981b7,18served assets and stock20 verify; final activity0. Dependency
+  MCP-PLUGIN-INSTALL-002 fixes file-only Standard activation false-negative;
+  runtime27 loaded/actual job completes, stock20 unchanged. No175/physical
+  iPhone/WAN/publication claim. Compact result owns exact scope/retirement.
 
 - [x] **WP17-006 — Publication and upstream deltas.** Create commits/PRs/tags/releases or remote uploads only on explicit user request. Schedule no background monitoring automatically; future upstream reviews record a new pin and delta.
   **Acceptance:** Local ZIP delivery is distinct from approved remote publication; no surprise changes to either repository.

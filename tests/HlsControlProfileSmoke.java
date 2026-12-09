@@ -51,7 +51,7 @@ public final class HlsControlProfileSmoke {
         StreamOptions options=HlsControlServlet.requestOptions(marked.request);
         check(options.videoKbps==1000&&"480".equals(options.resolution)&&"qsv".equals(options.encoder),
             "marked request retains validated bitrate, height and hardware choice");
-        check(!options.ts()&&"hls".equals(options.player),"default Auto becomes HLS on playlist endpoint");
+        check(!options.ts()&&"hls".equals(options.player),"default HTTP TS becomes HLS on playlist-only endpoint");
         MediaProbe.Info source=new MediaProbe.Info();
         MediaProbe.Track video=new MediaProbe.Track();
         video.index=0;video.type="video";video.codec="mpeg2video";
@@ -79,6 +79,21 @@ public final class HlsControlProfileSmoke {
         Exchange independent=new Exchange();independent.params.put("stream_profileSchemaVersion","8");
         check(HlsControlServlet.requestOptions(independent.request).videoKbps==8000,
             "per-request changes do not alter another request's defaults");
+        java.lang.reflect.Field registry=HlsSessionManager.class.getDeclaredField("SESSIONS");registry.setAccessible(true);
+        @SuppressWarnings("unchecked") Map<String,HlsSessionManager.Session> sessions=(Map<String,HlsSessionManager.Session>)registry.get(null);
+        HlsSessionManager.Session receipt=new HlsSessionManager.Session("public-readiness",1,0,0,0,90000,false,new File("build/public-readiness-no-files"),StreamOptions.defaults());
+        sessions.put(receipt.id,receipt);
+        try{
+            Exchange compact=new Exchange();compact.params.put("action","status");compact.params.put("session",receipt.id);compact.params.put("view","startup");
+            new HlsControlServlet().doGet(compact.request,compact.response);
+            check(compact.status==200&&compact.body.toString().contains("\"startupSnapshotRevision\":1")&&!compact.body.toString().contains("streamSettings"),"startup view returns compact actual receipt without full diagnostics");
+            Exchange full=new Exchange();full.params.put("action","status");full.params.put("session",receipt.id);
+            new HlsControlServlet().doGet(full.request,full.response);
+            check(full.status==200&&full.body.toString().contains("streamSettings"),"legacy/default status retains full diagnostic schema");
+            Exchange missing=new Exchange();missing.params.put("action","status");missing.params.put("session","missing");missing.params.put("view","startup");
+            new HlsControlServlet().doGet(missing.request,missing.response);
+            check(missing.status==404,"startup view never fabricates a missing producer");
+        }finally{sessions.remove(receipt.id);}
         System.out.println("HLS public profile: "+checks+" PASS");
     }
 }

@@ -65,6 +65,41 @@ public final class WebQualityHandoffSmoke {
         }
     }
     public static void main(String[] args)throws Exception{
+        // ADAPT-006: production bridge custody, with fake encoder and virtual
+        // cooldown advancement. This is not real browser/GPU ramp evidence.
+        try(Case c=new Case()){
+            Map<String,String> max=new HashMap<>();max.put("player","hls");max.put("videoMode","transcode");max.put("videoKbps","8000");
+            field(c.bridge,"configured",StreamOptions.fromMap(max));
+            Map<String,String> seed=new HashMap<>(max);seed.put("videoKbps","2000");
+            field(c.bridge,"activeOptions",StreamOptions.fromMap(seed));c.factory.ready.countDown();
+            for(int rate:new int[]{2500,3100,3850,4800,6000,7500,8000}){
+                HlsSessionManager.Session old=(HlsSessionManager.Session)field(c.bridge,"hls");
+                check(c.bridge.prepareQuality(old.id,4000,rate,480),"Healthy ramp admits "+rate);
+                HlsSessionManager.Session candidate=c.factory.candidate;
+                check(((Integer)field(c.bridge,"qualityAttempts"))==1,"Readiness alone keeps attempt spent");
+                check(!c.bridge.prepareQuality(candidate.id,4000,rate==8000?6000:rate+50,480),"One pending change only");
+                c.bridge.reportPresented(old.id,4001);
+                check(((Integer)field(c.bridge,"qualityAttempts"))==1,"Foreign old frame cannot reset budget");
+                c.bridge.reportPresented(candidate.id,4001);
+                until(()->c.factory.stopped.contains(old.id),"Confirmed change retires exact old producer");
+                check(((Integer)field(c.bridge,"qualityAttempts"))==0,"Presented change resets consecutive attempts");
+                try{c.bridge.prepareQuality(candidate.id,4000,rate==8000?6000:rate+50,480);throw new AssertionError("Success bypassed cooldown");}
+                catch(IllegalArgumentException expected){}
+                field(c.bridge,"qualityAttemptNs",System.nanoTime()-TimeUnit.SECONDS.toNanos(61));
+            }
+            check(c.factory.candidate.options.videoKbps==8000,"Seven confirmed changes reach configured8000 ceiling");
+        }
+        try(Case c=new Case()){
+            c.factory.ready.countDown();
+            for(int i=0;i<2;i++){
+                check(c.prepare().get(2,TimeUnit.SECONDS),"Unconfirmed candidate admitted within failure bound");
+                check(c.bridge.abortQuality(c.factory.candidate.id),"Exact unconfirmed candidate aborted");
+                until(()->c.factory.stopped.contains(c.factory.candidate.id),"Aborted candidate cleanup completes");
+                field(c.bridge,"qualityAttemptNs",System.nanoTime()-TimeUnit.SECONDS.toNanos(61));
+            }
+            try{c.bridge.prepareQuality("original",4000,700,480);throw new AssertionError("Unconfirmed budget bypassed");}
+            catch(IllegalArgumentException expected){check(c.original.running,"Failure bound preserves original");}
+        }
         try(Case c=new Case()){
             Future<Boolean> prepared=c.prepare();check(c.factory.registered.await(1,TimeUnit.SECONDS),"Candidate registered before readiness");
             check(c.original.running&&c.factory.stopped.isEmpty(),"Warming does not stop original");

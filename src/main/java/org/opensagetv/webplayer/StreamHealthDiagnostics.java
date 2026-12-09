@@ -56,6 +56,7 @@ final class StreamHealthDiagnostics {
             s.error.length()>0||s.exitCode!=Integer.MIN_VALUE&&s.exitCode!=0,
             Math.max(0,now-origin),inputAge,outputAge,s.healthInputStage,feedbackAge,
             s.healthIntentPaused,s.healthEnded,s.healthBufferAheadMs);
+        if(!s.stopRequested&&alive&&s.playlistReady&&s.producerBuffer!=null&&s.producerBuffer.throttled())state="producer-buffer-full";
         return "{\"atMs\":"+now+",\"session\":\""+HttpUtil.json(s.id)+"\",\"mediaId\":"+s.mediaId+
             ",\"sourceSegment\":"+s.firstSegment+",\"nativeSegment\":"+s.nativeSegment+
             ",\"state\":\""+state+"\",\"observationalOnly\":true,\"processAlive\":"+alive+

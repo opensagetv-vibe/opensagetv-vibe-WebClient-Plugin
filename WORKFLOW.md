@@ -1,5 +1,336 @@
 # Common project workflow
 
+For a growing browser failure, preserve exact requested/actual delivery,
+source/epoch, element seeking/buffer/real frame state and current producer
+diagnostics before teardown. Zero-byte cold socket fallback is not WS PASS.
+Buffered data and a currentTime nudge are not decoded-frame proof. The exact
+native225 HLS diagnostic can retain at most four owned encoded segments to
+distinguish malformed output from a browser stall; no other session may be read.
+Auto deinterlace on a growing source requires its real field_order: preserve
+verified progressive video, retain GPU deinterlace for interlaced/unknown.
+
+For the enrolled AMD WSL test host's DHCP change176→172, validate the explicit
+stock Linux-WSL/container alias and reuse its original enrolled SSH fingerprint.
+Both commission-mobile.py and wsl_qualification.py must agree on the target;
+changing only the HTTP alias leaves a false GPU/process-observer failure after
+playback has already started. Other native/production host scopes stay guarded.
+
+Growing-recording seek targets must be bounded by the independently observed
+stock UI file window (seekEndMs minus seekStartMs), with15s safety margin.
+A newly started recording need not contain the recorded-fixture120s target;
+normal Core clamping is not a decoder/seek failure. Preserve the original
+failed observer, report requested/available/actual targets, and still require
+the separate actual frame crossing the pre-seek write head. Do not lower that
+growing-data acceptance or modify production playback to satisfy the fixture.
+
+Selected-audio field tests must wait for the actual newly presented producer
+at the requested file-relative position after track/Seek/quality replacement.
+An API audio-selection acknowledgement and a fixed sleep do not establish
+decoder custody. Compare advancing frames/time within one unchanged producer
+and epoch; retain the actual encoded-tone and single-audio-output assertions.
+Do not treat a normal local clock reset across replacement as a frozen decoder
+or relax a real same-producer stall. Run test-selected-audio-custody.py and
+test-selected-audio-evidence.py when this observer changes.
+
+WEB-161 pinned-vendor teardown: tests/browser-mpegts-lifecycle.py accepts only
+the reviewed mpegts.js1.8.0 SHA72ac2e07 (full hash in the test), canonical
+H264/AAC fixture and explicit artifacts/active/WEB-161 output. Use both host
+engines. Its immediate-destroy error is an expected negative control, not a
+failed media row; actual production Stop/replacement must have no page errors,
+immediate Pause and stable new source custody. On Windows use --vendor
+base64:stdin for byte-exact piping; Get-Content raw text changes stream bytes.
+Use a routed normal test-page origin: WebKit rejects about:blank/blob:null
+media even in untouched raw playback. Require actual decoded replacement
+frames, a stable new source and a raw-play baseline in both engines. This is
+offline real-vendor/browser qualification, not server/GPU/phone playback.
+Retirement waits one microtask, not a timer, and must precede ALL new TS/HLS/
+native attachments. Do not suppress global rejections or modify vendor internals.
+
+WEB-158: on every newly commissioned GPU, test real simultaneous owners and
+measured in-place rates, bounded encode load, capacity rejection and isolated
+media outage/reconnect. Use installed-nvenc-extended.py --run-ubuntu225 with
+explicit task-owned output and independently idle start. --with-load launches
+only four exact disposable60s workers; it is not a three-hour soak or a GPU
+reset. Native STV first-frame readiness precedes controls; after Seek wait
+for a fresh eligible buffer report before the bounded test override. Retire
+only exact owned identities/tokens, including failure cleanup.
+--android-stage requires the parent's fresh Non-Pro225 receipt and exactly
+that UI context. Stock GetConnectedClients can omit software MiniClients;
+do not require a fabricated extender count. --concurrent-only reruns only
+rate isolation/seek/caption rows with Android, retaining the separate passed
+outage/reconnect evidence. Other clients/recordings always abort the guard.
+Known healthy HLS producers must survive a delivery outage: fatal initial
+manifest failure requires reloading the same source, not startLoad alone.
+Use existing health polling/eight-second local retry cadence; never spend
+producer-replacement budget on a known loader network error. Preserve Pause,
+Stop/new source, real producer-failure and native/DVD policies. Verify actual
+clock/pictures/captions after media resumes, not HTTP200 or an encoder ACK.
+
+Physical iPhone BLE controls: use keyboard first. For pointer-only controls,
+use the observed DOM target centre and existing absolute HID report; verify
+the trusted pointer lands within4 CSS pixels before one click/hold. Current
+qualified helpers: `iphone-center-menu-field.py --absolute` (optionally
+`--gear`). `iphone-portrait-library-gate.py` instead focuses each explicit
+button and uses one real BLE Enter; focus is labelled synthetic and the trusted
+click/result must be observed. Test each remembered folder/search view explicitly,
+not as a fresh-page default. A test-owned SageMC Stopped dialog legitimately
+blocks Info; observe the refusal and clear it once with public Back before a
+fresh gate, never weaken production modal guards or replay an unknown Info.
+Playback may use a child source: require currentSrc plus current readyState and
+new actual frames, not a video src attribute alone. Old relative HID convergence
+is not reliable on this phone; no-click evidence is a tooling failure, not
+permission to replay an uncertain click or flash firmware. An unloaded video
+may retain `currentSrc`; idle proof requires no src attribute/srcObject and
+readyState0 plus independent stock activity checks.
+
+Cellular/VPN phone follow-up: use only the operator-identified private address
+for read-only saved-pairing discovery; a route carrying Web playback does not
+prove the phone advertises its inspector over that route. No pairing/firewall
+changes or other-device scans. Use fresh exact-source/revision server feedback
+alongside real HDMI, never substitute reported clocks for pictures. Bound each
+passive observer15..180s. Measure DirectShow duration AND frame count: exit0 can
+leave a short I/O-error clip. No calibrated startup/seek claim from capture
+launch alone. Stock Watch on the same loaded EOF file may be a no-op; explicit
+owned Stop is distinct from replaying unknown input. Source assignment IDs may
+be signed. Recheck dedicated tuner ownership before one live tune; preserve175.
+At completion stop only owned test playback, release the firmware keeper,
+independently verify stock/activity/tuner release, and retire completed raw
+captures after retaining meaningful results. A healthy short VPN run does not
+close an unexplained historic broken pipe or prove forced-outage recovery.
+
+WEB-154 silent native stalls: buffered ranges and readyState3 do not prove
+actual presentation is advancing. The exact iPhone fixed-rate control stayed
+frozen after all segment latency was removed. Require stale actual frame AND
+clock20s, matching source/position, running producer and foreground grace before
+the existing one-shot same-producer repair. Never restart an encoder merely
+because the browser decoder is stalled. Retain Pause/seek/source/remote/DVD/EOF
+and async-library ownership negatives. Enable the inspector Network agent when
+using segment interception, suppress all unrelated Network event metadata and
+payloads, and always remove rules/agent on exit. A missing throttling command or
+zero intercepted requests is an unqualified stimulus, not a playback failure.
+
+WEB-153 physical phone tooling: use the existing sibling ESP32-IOS-Bridge
+`.venv-pymobiledevice3` interpreter and its paired wireless identity; optional
+read-only SSH packet verification dependencies are pinned in
+`requirements-phone-field.txt`. Keep one inspector/test owner at a time.
+`iphone-transport-field.py --deadline-utc <UTC> --modes hls,native` borrows and
+restores normal streaming/client preferences. Fixed-rate comparisons must
+disable the CLIENT adjustment preference through its normal control, not add
+an ignored `adaptiveQuality` field to the streaming profile. Confirm the actual
+encoder target and negotiated transport, and require new source pictures plus
+the production displayed file position after seeking. Server API acceptance or
+old advancing frames are not seek completion. `--bitrates 1000,4000,8000` records
+separate rows, not a claim of live in-place reconfiguration.
+
+`iphone-adaptation-field.py` observes unmodified native Safari buffer reports,
+real provider handoffs/cooldowns, fresh encoded packets and restored profiles.
+`--ceiling` waits for the saved ceiling without clock/decision injection.
+Optional `--network-pressure` uses page-local WebKit emulation only if the
+actual device supports it; reset it on every exit, and do not call it measured
+physical WAN. Optional `--drain` is accelerated media consumption, NOT network
+shaping; a failed artificial stress run does not establish a normal-speed bug.
+Preserve failure phase/sample before cleanup changes the observer. Stop only
+owned generated sources; remove observers and release input leases. Always
+disable the explicitly borrowed firmware keeper and release the phone by the
+user's current deadline. Retain compact results, retire corrected/completed raw
+captures recoverably under workspace-root `deleteme/`, and audit task mirrors.
+
+WEB-152 commissioning: installed WAR hash/version is not loaded application
+proof. Jetty can retain an extracted tree newer than an older candidate ZIP,
+even after restarting. Stage must compare both installed archive timestamp and
+the extracted webapp directory using the server's ZIP wall-time timezone.
+Refuse an older changed candidate; rebuild/repackage with fresh SOURCE_DATE_EPOCH
+and use the normal SageTV manager again. Never seed/overwrite extracted classes
+or remove installed plugin trees to force qualification. A transient404 while
+Jetty reloads is a readiness observation, not an install replay. Require exact
+served assets plus actual affected Java behavior before recording success.
+
+WEB-165: when a new encoder's continuous output throttles below the actual
+browser reserve, compare primary-video PES timestamps with FFmpeg's global
+progress before changing targets or adding client compensation. Audio/original-
+video caption output can lead encoded pictures. Reuse the bounded primary
+counter already qualified for NVENC/VAAPI; do not infer availability from mux
+progress. Keep HLS/other encoders unchanged unless separately affected, and
+repeat real fill/pause/seeks/caption/EOF with the original acceptance threshold.
+
+WEB-149 producer flow control: browser download lazy loading cannot constrain
+an independent file writer. Keep one encoder and use its bounded auxiliary
+original-video pipe as portable backpressure, reusing the caption drain.
+Never use global process suspension, change Core, or cap all startup at1x.
+Existing owned state feedback carries the reserve; target/epoch/clock checks
+must reject foreign/stale source state and never alter the presentation clock.
+Stop/replacement closes the gate before stopping its owned process. Missing
+feedback must eventually permit progress. Qualify ProducerBufferGateSmoke,
+buffered/native seek custody, hardware commands, health and affected browser
+paths. installed-websocket.py --task WEB-149 --producer-buffer --protocol
+--benchmark measures actual CPU/lead, captions, pause/resume, seeks and EOF.
+Record CPU as percent of one core and distinguish unmatched baseline sources.
+Normal manager installation and protected-byte/final-idle audit remain required.
+
+WEB-147 defaults: keep browser DEFAULTS and server StreamOptions aligned.
+Change missing/reset preferences only; never rewrite an explicit saved player.
+Run browser-default-transport.py in both host engines plus settings/MPEG-TS/
+playback and server profile/runtime gates. Preserve adjusted HLS, DVD and strict
+fallback behavior. A settings/DOM PASS is not a new media-timing or phone PASS.
+
+WEB-146: a buffered target is not by itself permission to keep a decoder.
+Require exact source/seek/flush/producer, a fresh real frame, completed ordinary
+source, known STV/browser captions-Off, no selected file subtitles, healthy
+local playback and one continuous buffer range with end margin. Browser must
+recheck those facts after server acceptance. Keep accepted and actually
+presented clocks separate; the unchanged stock event201 wakes its native clock.
+Only the target frame completes the local offer. Deadline/rejection falls back
+once, and Stop/source/Flush/newer intent retires late callbacks. Stock servers
+that omit VIDEO_CC_STATE use the existing exact public UI caption read; unknown
+stays replacement. Do not flush on unchanged polling or require MCP for playback.
+Test a delayed genuine completed state response without changing its body:
+`--decoder-local --delay-local-ack-ms 4000`.
+Public GetMediaTime is airing/epoch-relative for ordinary content; the exact
+single-file canonical fixture uses documented GetRawMediaTime for file-clock
+comparison. Never invent offsets. Choose the buffered target AFTER ordered
+caption controls, since they can take seconds. Record failed preconditions,
+observer authentication and TCP/cleanup failures; never silently call them PASS.
+Use scripts/test-web146.sh, actual Chromium/WebKit HLS/TS and stock/SageMC
+timeline controls, then exact package/served/stock/final-idle checks. No phone,
+Pro, Core replacement or publication follows from these host tests.
+Final ordering follow-up: new browser requests increment optional requestSequence
+for their owned UI lifetime. The server must reject an older sequence even when
+HTTP delivers it later; a duplicate cannot replay producer work. Qualify with
+`--decoder-local --quick --reorder-seeks` in both engines/transports. Hold the
+older real request until the newer request is accepted, then require the newer
+target's actual picture. Do not infer ordering solely from response order.
+
+WEB-145: qualify the actual selected path, not only a probe or vendor-library
+load. Matching positive hardware receipts have no idle TTL; software/negative
+results retain bounded retry, and runtime/INI/settings/failure invalidation is
+unchanged. QSV full decode/VPP/encode can prove its encoder without a redundant
+lavfi initialization. Source-authorized videoPreparing warms only the selected
+local script, never both libraries or an idle encoder. Native HLS warms neither.
+Use the small authenticated status view=startup only during first-segment wait;
+full health/diagnostics remain unchanged. Readiness consumes actual producer
+publication fields without caption locks or filesystem work per request.
+Retain readiness-before-MSE attachment: the early-empty-MSE trial had an actual
+WebKit stall and no proven large benefit. Do not describe withdrawal as proof
+of its exact cause or erase the separate delayed-status observation.
+Freeze production input bytes across every process in a queued gate run; each
+installed-websocket.py process snapshots exact script hashes before launching.
+Changing source between queued processes correctly fails byte verification;
+that is an incomplete observer attempt, not a playback defect or PASS. Keep
+those attempts, TCP/control outliers, first-frame callbacks and progress witness
+separate. scripts/test-web145.sh selects focused local gates; real host engines,
+shaped HLS and affected DVD/PWA checks qualify the installed snapshot. No phone,
+physical VPN, Pro, Core replacement or publication is inferred.
+
+WEB-144: Android OPENURL/FLUSH and browser control-to-frame are different
+boundaries. installed-websocket.py --task WEB-144 --benchmark --buffered-seek
+--seek-path browser records passive same-browser playbackStart phases. Explicit
+--latency-trial overlap overrides only disposable TS defer-load/HLS progressive
+configuration; preload warms only the selected JS library before Watch and
+records that work separately. Verify exact installed script bytes first.
+Keep baseline/candidate ordering, cold hardware misses, unknown immediate
+status and incomplete observer failures. No inferred decoder reuse, hidden
+buffer/reserve reduction or production promotion from a small LAN difference.
+report-web144.py refuses empty input after retirement to preserve final evidence.
+
+WEB-142: compare actual new-producer frame callbacks separately from the
+control-to->1s progress witness and retain TCP connect/header phases. Qualify
+successful decode/VPP/encode before omitting its redundant decoder-only probe;
+missing/failed VPP still tests independent decode and strict fallback. Keep
+connection identity/settings/failure invalidation. For buffer feedback use the
+existing callback with3500ms scheduling margin above MIM's3000ms receipt minimum,
+not a second policy or timer. Test the actual first-report sentinel and source
+wiring, then actual shaped-media down/up and fresh encoded packets. The initial
+main sentinel is finite -1; nonfinite unknown clocks do not schedule reports.
+Use --buffered-seek to label targets already in the decoder buffer, without
+pretending the browser has Android's stock-clock-safe local seek capability.
+Body-only pacing reuses finite origin sockets, and observations use async
+browser fetch. Retire browser before session Stop to avoid test auto-reconnect.
+Keep initial adaptation stalls, aborted candidates and observer errors distinct
+from final stable-tail PASS and physical VPN/Safari evidence.
+
+WEB-121 continuation: match passive playbackRevision to the playback asset URL,
+not the historical telemetry-schema revision. The Node source contract rejects
+drift. tests/installed-hls-outage.py --run-stock232 aborts only the disposable
+browser's HLS GETs for25s; require actual depletion, restored decoded frames and
+clock progress at the retained position. It never kills a producer or capture
+and is not proof of the original pipe cause or physical native-Safari/VPN cure.
+Keep unavailable phone/receiver rows separate; docs/VIDEO_CASTING.md describes
+the current browser-only casting boundary. No native bridge/authentication
+bypass or Core change is implied by a browser picker PASS.
+
+WEB-139: firstSegmentMs is the legacy source-creation-to-publication total,
+not encoder initialization alone. Correlate startupPhases inputPlanMs,
+encoderProbeMs, processStartMs, preparationMs and launchToFirstSegmentMs with
+sourceProbeMs, control and browser clocks. Cold valid hardware probing can
+cost seconds while atomic publication after launch remains about one second;
+never suppress capability checks or reduce reserve to conceal preparation.
+For constrained adaptation retain short observed underruns across the report
+window once, not only the instantaneous report-tick state. MIM owns decisions;
+ADAPT-003 preserves recent proven pressure across low segment refills, not a
+new client bandwidth algorithm. Final slow-link acceptance must assert a real
+stable tail and actual rate acknowledgements, not merely one downshift.
+Keep positive hardware capability through the owning connection, including
+source/seek/quality epochs. Settings/runtime/failure invalidate matching proof;
+disconnect retires the local lease (WEB-145 global receipt is described below).
+Automatic bitrate changes do not. Test cache age and late callbacks, strict
+fallback, one unpublished fresh-probe retry and DVD complete replay separately.
+Never retry already-exposed continuous bytes. A new connection needs matching
+capability proof, not necessarily another physical probe: WEB-145 may reuse a
+positive global receipt. Disconnect retires its local lease, not matching
+device proof; runtime/settings/failure invalidate it. A cache is not permission
+to assume untested hardware works.
+The constrained proxy must preserve finite HTTP connection reuse. Keep request
+phase/timeout evidence: a failed TCP connect before HTTP is not encoder delay.
+Do not silently discard such rows or call the proxy a physical VPN.
+
+WEB-138 / ADAPT-002: validate remote-first startup with real media through the
+exact-origin bounded proxy in tests/remote_link.py, not LAN timing renamed VPN.
+Run its partial-event/CONNECT/cap/origin unit gates first. Serialize matched
+baseline/candidate browser rows; record app progress, control witness and
+producer publication separately, including outliers. Verify initial target,
+unchanged maximum ceiling, automatic confirmed rate change and same-source seek
+memory. Retain Fixed/Copy/DVD/old-provider negatives and affected caption/refill/
+Pause/EOF gates. Restore the exact runtime opt-in, retire only owned sessions,
+verify stock/native/INI hashes and independently idle activity. Host WebKit is
+not physical Safari, and this scope does not release Android's explicit hold.
+
+For cross-client streaming investigations, assign every useful finding a stable
+task/reference and separate Web/Android implementation and qualification status.
+Record already-present or inapplicable behavior with reasons; never inherit a
+browser PASS as Android device evidence. Prefer shared FFmpeg/MIM code over
+duplicated controllers, and keep negotiated stock/missing-plugin fallback.
+
+WEB-136/TRANSPORT-006: use docs/STREAMING_LATENCY.md. Serialize final browser
+timing runs; record application progress separately from control-to->1s
+witness wall time. Run external remux/probe/fragment experiments on the owned
+sample before changing production defaults. Keep slow samples/fallbacks in
+results and never claim a requested HLS duration shorter than actual GOP cuts.
+
+WEB-135: see docs/WEBSOCKET_TRANSPORT.md. Run test-websocket-loader.js,
+test-mpegts-streaming.js, WebSocketMediaSmoke and test-websocket-package.py;
+the full source validator includes these. Browser negotiation uses
+browser-websocket-settings.py; rerun compact settings/stats and affected PWA.
+Use install-local-web.py with the exact staged snapshot, never uncertain
+install replay. Installed-websocket.py --run-stock232 compares real WebSocket
+and HLS, three ordered seeks, lazy byte refill, CEA/Off, Pause/Play and bounded
+tail/teardown. --disconnect --modes websocket verifies real socket-close HLS
+recovery. Host WebKit requires same-origin test-context Basic-auth headers;
+do not mistake its challenge-only401 for a codec failure or expose passwords
+in URLs. Exact served assets, live WAR, socket/writer0 and stock20 must verify.
+Never replace host Jetty or Core to qualify the optional servlet; pin/filter
+only the WAR's local libraries. Physical iPhone/WAN remains distinct.
+
+WEB-134 statistics gates: run tests/test-compact-stats.js, existing playback/
+MPEG-TS/settings Node tests, browser-compact-stats.py, browser-buffer-settings.py,
+browser-settings-parity.py and browser-pwa.py with task-owned artifact output.
+After guarded normal-manager install, installed-settings-parity.py
+--run-stock232 --task WEB-134 --compact-stats verifies real HLS/one ordered
+seek per browser and independent controls. Use existing snapshots only; signed
+net rate is not throughput or encoder speed and must reset on discontinuity.
+Native Safari configured maximum is not an observed target. Keep decoder CPU/
+hardware unknown rather than inventing values. Source-inventory drift requires
+--describe-drift review before explicit regeneration, never a blind parity PASS.
+
 DVD read-ahead runtime qualification uses a normal generated MPEG-2/AC-3 DVD
 fixture on FFmpeg6 and8. A short video-only fixture can fit entirely inside
 the converter's bounded1024-packet input queue before output metrics exist;

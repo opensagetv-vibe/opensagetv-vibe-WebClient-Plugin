@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "task": "WEB-020",
   "reference": "current sibling Android source/dev (including local changes)",
-  "androidVersion": "0.5.115",
+  "androidVersion": "0.5.117",
   "physicalParityClaimed": false,
-  "preferenceCount": 283,
+  "preferenceCount": 288,
   "sources": [
     {
       "path": "source/dev/android-shared/src/main/res/xml/codec_container_prefs.xml",
@@ -48,7 +48,7 @@
     },
     {
       "path": "source/dev/android-shared/src/main/res/xml/prefs.xml",
-      "sha256": "29a291692f671eda8440f3b465a5bc992c209db088940b51cc2f1eff34be4360"
+      "sha256": "72edbf4224f664ce595b80c4fce0e4075ae76992d2eceb3da3fcb01d8f5e7a2a"
     },
     {
       "path": "source/dev/android-shared/src/main/res/xml/push_prefs.xml",
@@ -68,11 +68,11 @@
     },
     {
       "path": "source/dev/android-shared/src/main/res/xml/transcoding_prefs.xml",
-      "sha256": "8b9f50f6c5f6d470ab018df559121d811c23835dd930f3fbbaff7a8322cbb739"
+      "sha256": "2626b2b4e531c1b66039208548cb07e71af4102af10c1a5aead05e7b7dbe6b3b"
     },
     {
       "path": "VERSION",
-      "sha256": "b28f05aff2253debde66c40324592d0059043d4c6ff1c619b793cce660e54e88"
+      "sha256": "6d0af936e7bdee4bf168c3e95bbca057256b067730714ee8c000ead82f5cb32e"
     },
     {
       "path": "source/dev/android-shared/src/main/res/layout/navigation.xml",
@@ -80,7 +80,7 @@
     },
     {
       "path": "source/dev/android-shared/src/main/java/opensagetv/vibe/miniclient/android/ActivePlayerAdjustmentsDialog.java",
-      "sha256": "9a3402ef8fecac37d952fa56e23881dfa36a89e03a4700d31ed6ac3bc788406b"
+      "sha256": "3f5f2e24a954a38d6b93039cbccfc0a872f8ed7e3777696d83ac67dfeadb0803"
     },
     {
       "path": "source/dev/core/src/main/java/opensagetv/vibe/miniclient/media/CaptionSlotPolicy.java",
@@ -1516,8 +1516,26 @@
     {
       "screen": "prefs.xml",
       "key": "playback_buffer_preset",
-      "title": "Source Buffering",
+      "title": "Buffer Profile",
       "default": "balanced",
+      "group": "App and connection",
+      "adaptation": "Connection, identity, render/viewport, settings, diagnostics and wake/idle policies adapted to a PWA",
+      "status": "INVENTORIED_NOT_CERTIFIED"
+    },
+    {
+      "screen": "prefs.xml",
+      "key": "playback_startup_segments",
+      "title": "Startup Segments (HLS)",
+      "default": "0",
+      "group": "App and connection",
+      "adaptation": "Connection, identity, render/viewport, settings, diagnostics and wake/idle policies adapted to a PWA",
+      "status": "INVENTORIED_NOT_CERTIFIED"
+    },
+    {
+      "screen": "prefs.xml",
+      "key": "playback_buffer_target_seconds",
+      "title": "Buffer Target",
+      "default": "30",
       "group": "App and connection",
       "adaptation": "Connection, identity, render/viewport, settings, diagnostics and wake/idle policies adapted to a PWA",
       "status": "INVENTORIED_NOT_CERTIFIED"
@@ -1725,6 +1743,24 @@
       "key": "server_diagnostics/port",
       "title": "Server diagnostic upload port",
       "default": "8272",
+      "group": "App and connection",
+      "adaptation": "Connection, identity, render/viewport, settings, diagnostics and wake/idle policies adapted to a PWA",
+      "status": "INVENTORIED_NOT_CERTIFIED"
+    },
+    {
+      "screen": "prefs.xml",
+      "key": "server_diagnostics/automatic_incidents",
+      "title": "Automatically upload abnormal playback reports",
+      "default": "false",
+      "group": "App and connection",
+      "adaptation": "Connection, identity, render/viewport, settings, diagnostics and wake/idle policies adapted to a PWA",
+      "status": "INVENTORIED_NOT_CERTIFIED"
+    },
+    {
+      "screen": "prefs.xml",
+      "key": "server_diagnostics/automatic_status",
+      "title": "Automatic report status",
+      "default": null,
       "group": "App and connection",
       "adaptation": "Connection, identity, render/viewport, settings, diagnostics and wake/idle policies adapted to a PWA",
       "status": "INVENTORIED_NOT_CERTIFIED"
@@ -2463,6 +2499,15 @@
       "key": "mim_direct/mode",
       "title": "Processing Method",
       "default": "off",
+      "group": "Transcoding",
+      "adaptation": "FFmpeg Plugin bridge; per-session copy/transcode, GPU/fallback, source cadence and bitrate/audio choices",
+      "status": "INVENTORIED_NOT_CERTIFIED"
+    },
+    {
+      "screen": "transcoding_prefs.xml",
+      "key": "mim_direct/delivery",
+      "title": "Transcode Delivery",
+      "default": "hls",
       "group": "Transcoding",
       "adaptation": "FFmpeg Plugin bridge; per-session copy/transcode, GPU/fallback, source cadence and bitrate/audio choices",
       "status": "INVENTORIED_NOT_CERTIFIED"

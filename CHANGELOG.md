@@ -1,5 +1,420 @@
 # Changelog
 
+## 3.4.0 (2026-12-09)
+
+- Faster continuous HTTP MPEG-TS and HLS startup, bounded read-ahead and
+  source-owned buffered/replacement seeking; preserve safe compatibility paths.
+- Optional shared MIM buffer-based bitrate control, audio-selection continuity,
+  hardware encoder settings and compact ACT/AVG/PEAK graphs/information.
+- Mobile/PWA navigation, live recovery, caption/audio custody and diagnostic
+  improvements qualified by the recorded affected host and phone gates.
+- Require platform-matching FFmpeg Plugin0.1.42 for the current provider contract.
+  Stock SageTV files remain unchanged. Hardware results are host/backend-scoped;
+  paused STOCK-016/017 Mesa experiments are not production-qualified.
+
+## Returned RTX2060 qualification (WEB-169, unreleased)
+
+- Native Windows172 and dedicated WSL113 supported source/rate/growing/audio/
+  caption/seek consumers and final preservation pass to STOCK-015 scope.
+  Test tooling now uses authenticated exact-UI no-replay controls and explicit
+  fresh-start/actual-encoder witnesses. No new application-code or Pro update;
+  D3D12/VAAPI failures and unexplained host/browser observations stay explicit.
+
+## Native RX5500 producer pacing and qualification (WEB-168, unreleased)
+
+- Bound unfetched native-rate output lead using existing buffer-ahead feedback,
+  preserving desired30s reserve, min/max/cooldowns and non-native pacing.
+  Chromium/WebKit actual800kbps recovery, native rates and LAN affected gates
+  pass. Initial underruns/actual reserve remain explicit, not idealized.
+- Supported HLS/HTTP/WS filters/audio/source/EOF/fallback and fresh growing
+  consumers pass; source field-order is independently checked. One cold socket
+  fallback and one unreproduced WebKit HLS stall remain unexplained, not claimed
+  repaired by rerun. No physical iPhone/other platform or publication inference.
+
+## RX5500 WSL native-rate qualification (WEB-167, unreleased)
+
+- Existing optional provider bridge passes final Chromium/WebKit HLS native
+  rates without replacing the encoder, A/V/CC/seek/Off clearing and pause/resume.
+  Provider capability-only cold-budget correction is required; no Web production
+  change for this follow-up. Exact Software-decode/Hardware-encode scope, cold
+  startup delay and final restoration remain in WEB-167's compact result.
+
+## Producer video-reserve accounting (WEB-165, unreleased)
+
+- Reuse existing NVENC primary-video PES timestamp accounting for controlled
+  H264 VAAPI continuous output. Mixed-output FFmpeg progress had overcounted
+  actual available video and throttled below target. Flow gate, targets, client
+  feedback, HLS and other encoders are unchanged. Installed Chrome/WebKit all
+  six routes/18 seeks/captions/pause/EOF/protocol pass; original20s minimum is
+  met at25.115–27.976s reserve. Stock20/runtime/INI unchanged. See WEB-165 result;
+  remaining parent AMD Docker work is separate, no stock Core/MIM modification.
+
+## Native AMD probe geometry (WEB-164, unreleased)
+
+- Native Windows AMF availability probes now use320x180. Installed RX5500
+  actual encodes pass, but64x64 fails AMF initialization and incorrectly
+  forces the browser to Software encoding. Keep Linux/Unraid and other
+  encoders unchanged. Both platform-specific positive/negative guards added;
+  installed browser consumers remain required, not inferred from probe exit.
+
+## Native Windows Intel qualification (WEB-163, unreleased)
+
+- Complete supported recorded/filter/audio/adaptive/protocol/EOF and real
+  growing-source consumers. Chromium HLS/HTTP, native Chrome158 WS and WebKit
+  all three routes decode past the old write head with QSV hardware D/F/E.
+  Older Chromium153 replacement-WS fallback remains non-PASS. Native opaque
+  job/process and independent loan guards are test-only; no new WAR/Core/engine
+  change in this continuation. Final stock/setup/tuner/owner/power cleanup passes.
+
+## Explicit QSV/software filter bridge (WEB-163, unreleased)
+
+- Download QSV hardware frames explicitly before selected CPU YADIF/BWDIF,
+  scaling or FPS conversion. FFmpeg otherwise retains QSV surfaces and fails
+  its implicit software conversion before producing video. Preserve QSV
+  decoding/encoding; report filters as Software. GPU-only QSV, CPU decode,
+  Copy and other vendor paths are unchanged. No Core/FFmpeg binary patch.
+- Native185 standalone negative reproduces -40; corrected strict60-frame
+  YADIF/BWDIF output passes both adapters and the exact default-device1080i
+  command. Installed browser acceptance continues under WEB-163.
+
+## MPEG-TS teardown correction (WEB-161, unreleased)
+
+- WEB-161/162 affected installed native/WSL RTX2060 Chrome/WebKit acceptance
+  now passes, including forced-socket HTTP fallback, replacement/source/seek/
+  caption/pause/EOF and zero-owner cleanup. Preserve cold TCP outliers and
+  original unstacked-error inference; not physical iPhone or publication proof.
+
+- Browser-only web161.3 fences retired callbacks and pauses Stop audio
+  immediately, drains already queued pinned-vendor microtasks before destroy,
+  and makes the replacement wait for old video-element custody to end. No
+  vendor/private hooks, timer delay, Core change or suppressed page rejection.
+- Actual mpegts.js1.8.0 plus the canonical generated H264/AAC source reproduces
+  the identical null-emitter error in Chromium/WebKit; direct Stop/replacement
+  through production Playback is clean in both, including actual decoded
+  replacement frames/buffer/clock in the final ten-row comparison.24 adapter/127 playback groups,
+  byte-resume controls and25-case production DOM suites in both engines pass.
+  Two obsolete smoke expectations still named Auto/180s after earlier default
+  changes; only those test oracles now reflect MPEG-TS/30s. Production defaults
+  are unchanged. Native Windows/WSL loaded-playback confirmation is pending226
+  recovery; the historic occurrence had no stack, so its exact cause remains
+  an inference rather than a retrospectively proven fix. No release.
+
+## WSL qualification tooling (WEB-162, unreleased)
+
+- VAAPI MPEG2 decode probing now requires actual GPU frames followed by
+  hwdownload. Installed WSL driver reports unsupported MPEG2 profile then
+  silently Software-decodes with exit0; the old probe incorrectly reported
+  hardwareDecode=true. Mandatory hardware-frame output fails correctly and
+  retains hardware encode/Software decode fallback. Existing non-VAAPI probes
+  are unchanged. Native output comparison and dedup/command regressions pass,
+  including a simulated exit0 Software fallback that must fail hardware
+  qualification. Full local validation passes; development1650 is not deployed
+  while the226 host is unreachable. No physical GPU/browser PASS is inferred.
+
+- The WSL/d3d12 VAAPI encode preflight now uses320x180: this installed driver
+  rejects the former64x64 picture (minimum width160). Native Linux/Unraid and
+  other backends retain their existing probe.55 hardware command assertions
+  include the exact-host boundary. Failed actual VAAPI selection previously
+  fell back to libx264; do not count that as a GPU PASS. MIM-WSL-003 owns the
+  independent installed-output/consumer correction and qualified limitations.
+
+- Negotiate the optional shared MIM same-encoder readiness rule rather than
+  imposing the5s replacement reserve on in-place changes. Older/missing
+  providers retain the conservative fallback. Fresh/stale/tail/old-provider
+  and existing adaptive tests pass; installed down/up verification is separate.
+
+- Give explicitly identified WSL2 NVENC CUDA preflight the same bounded30s
+  allowance as native Windows. Exact installed non-root pipeline takes18.5s
+  cold/1.3s warm;12s falsely selects Software filtering. Native Linux/Unraid,
+  unknown Microsoft kernels and other accelerators retain12s. Focused
+  command/timeout regressions pass; actual consumer verification is separate.
+- Add an explicit Windows-hosted Linux identity/diagnostic adapter without
+  retargeting native Windows or Linux qualification. Standard validation now
+  includes its custody tests and failure-finalization regression tests.
+- Repackage current development assets with a fresh reproducible timestamp
+  so Jetty loads the actual manager-installed WAR. Preserve failed playback
+  diagnostics before teardown. Host crashes and incomplete GPU/client gates
+  remain explicit; this is not a released or fully qualified WSL build.
+
+## Windows socket qualification follow-up (WEB-161, unreleased)
+
+- Retry one timed-out, zero-byte WebSocket connection before HTTP takeover.
+  Strict delivery gets the same bounded reconnect without allowing HTTP;
+  preferred delivery retains its existing same-producer HTTP fallback.
+  Fence every callback to its exact attempt; abort/new source cannot resurrect
+  it. No Watch/Seek, producer restart, bitrate or media-byte replay is added.
+- The Windows trace reproduces a TCP connect stall before the handshake while
+  existing HTTP continues. Native network cause remains unproven; consumer
+  qualification and observed mitigation are tracked separately in WEB-161.
+
+## WEB-159 Windows RTX2060 qualification (unreleased, 2026-12-06)
+
+- Bound Windows NVENC cold-pipeline probing at30s and exercise CUDA YADIF/
+  scaling; retain12s for other platforms/backends. Native cold initialization
+  exceeded the former12s budget. Official stock SageTV/Core stay unchanged.
+- Qualify Chromium/WebKit HTTP TS, WebSocket TS and HLS,22 targeted filter/
+  delivery rows, actual growing files, seek/captions/audio/source changes and
+  paced adaptive down/up on Windows226/Java11/RTX2060. Add bounded keep-alive
+  test controls with no replay of uncertain commands and current-producer
+  growing/socket assertions. Physical iPhone and Windows runtime-rate/Push
+  integrations are not implied. See results/WEB-159 and parent STOCK-010.
+
+## Unreleased — WEB-158
+
+- Distinguish fatal HLS delivery failure from producer failure. Retain a
+  healthy encoder and retry its loader at the existing bounded cadence;
+  reload the same manifest after initial-manifest failure. Preserve user
+  pause and stock source/Stop/native/DVD failure behavior.
+- Add extended RTX2060 concurrent-owner/rate/output/load/admission and real
+  media-outage/reconnect qualification. Before/after results remain task-owned;
+  unit success alone does not certify physical iPhone or another GPU.
+
+## WEB-157 NVIDIA in-place control (unreleased, 2026-12-05)
+
+- Optional provider encoder negotiation enables the existing HLS in-place
+  bitrate path for qualified H.264 NVENC, not just QSV. Old providers retain
+  QSV-only negotiation and bounded handoff/fixed behavior; continuous TS is
+  unchanged. Settings wording and the shared diagnostic name both vendors.
+- Actual encoded-packet measurements, same-PID/start identity, browser pictures
+  and post-adjustment seek checks are recorded in results/WEB-157. Host WebKit
+  is not physical iPhone certification; no publication is implied.
+
+## WEB-156 selectable NVIDIA filters (unreleased, 2026-12-05)
+
+- Qualify54 actual Chromium/WebKit start/seek transport/filter combinations on
+  stock225/RTX2060. Preserve strict transport identity, CPU/GPU distinctions,
+  timing outliers and pathological BWDIF field-ID limitations. Independent
+  deterministic moving-reference comparison improves with YADIF and BWDIF.
+- Add focused test-evidence validation; no production Web or server code change.
+
+## WEB-155 NVIDIA/Ubuntu qualification (unreleased, 2026-12-04)
+
+- Correct NVENC's minimum-size availability probe without changing other
+  hardware probes. For NVENC continuous flow control, use bounded primary-video
+  PES timestamps rather than the faster auxiliary-copy global progress clock.
+- Recognize Ubuntu hostname loopback127.0.1.1 as local for existing exact-UI
+  public caption/content APIs; preserve foreign/ambiguous UI guards. No Core,
+  normal-playback MCP dependency or native binary is added to the WAR.
+- Isolated stock225/RTX2060 Chrome/WebKit HTTP/WS/HLS, real buffer/seek/caption/
+  source/pause/EOF and paced800kbps downshift/recovery pass their scoped gates.
+  Opt-in Linux native GStreamer repeats its known clock failure; this is not
+  physical iPhone or all-vendor certification and no release is published.
+
+## WEB-154 native buffered-stall repair (unreleased, 2026-12-03)
+
+- Extend the existing bounded, same-producer native HLS repair to a proven
+  silent freeze: both actual presented pictures and the video clock stale20s,
+  matching source/position, running producer, visible foreground grace and
+  no Pause/seek/remote/DVD/EOF/startup conflict. A full buffer alone never
+  triggers it. Prefer permitted MSE reattachment; strict Native stays Native.
+- No server seek, encoder restart, Core modification or new bitrate algorithm.
+ 124 playback tests, including independent stale-frame/foreground/late-load
+  negatives, plus affected Core/experience/settings/build/package checks pass.
+  Actual iPhone after-latency control now resumes on the same producer using
+  one permitted MSE repair, preserving settings and releasing all27 requests.
+  This is a bounded mitigation, not a proven low-level codec/network cause.
+
+## WEB-152 adaptive ramp correction (unreleased, 2026-12-03)
+
+- Confirmed current replacement frames reset the consecutive-attempt budget,
+  not its60s cooldown timestamp. Healthy switching can reach the saved maximum;
+  one pending change, two unconfirmed attempts and safe rollback remain.
+-103 lifecycle checks and actual stock232 Chrome seven-step2000-to8000 ramp
+  pass (fresh video8097.604kbps). WebKit three changes past the old cap,
+  constrained750-to900 recovery, pause/seek/saved settings and idle cleanup
+  pass. Current manager065732/WAR93c85fc3/provider063925; exact scope and
+  unproven intermediate startup/snapshot failures remain in WEB-152 results.
+- Correct adaptive help's old maximum-start/two-per-recording description.
+- Guard both WAR and extracted-Jetty timestamps during normal-manager staging;
+  archive/version alone cannot prove the updated application is being served.
+
+## WEB-150 shared buffer defaults (unreleased, 2026-12-02)
+
+- Default new/reset browser buffer targets to30s and Unified Graphics to On,
+  retaining Auto startup and every explicitly saved target/graphics choice.
+- Add50s to the target choices for Android parity. Preserve startup, DVD,
+  adaptation and browser memory-limit behavior. No Core/provider change.
+- Current065732/WAR93c85fc3 passes both-host installed HLS/HTTP start/seek/
+  reserve, exact served/stock/runtime/idle audits. Android has independent
+  SETTINGS-006 media qualification; no physical-phone/publication claim.
+- WEB-151 read-only diagnosis identifies the current8000-ceiling/3100kbps
+  QSV session's two-switch `handoff-budget`; no adaptation fix is claimed.
+
+## WEB-149 bounded Web producer reserve (unreleased, 2026-12-02)
+
+- Fill ordinary transcoded file playback reserves promptly, then apply
+  per-producer pipe backpressure instead of encoding minutes ahead unchecked.
+- Reuse existing browser state reports and configured buffer target. Preserve
+  hardware/quality/bitrate choices; handle pause, stale feedback and retirement
+  without restarting the encoder. Diagnostics distinguish an intentionally
+  full producer buffer from a stalled encoder. No stock Core changes.
+
+## WEB-147 continuous HTTP MPEG-TS default (unreleased, 2026-12-02)
+
+- Default new/reset Web preferences to Continuous HTTP MPEG-TS / MSE without
+  migrating explicit saved choices. Align browser/server defaults and refresh
+  the PWA shell. HLS remains available for adjustment, DVD and allowed fallback.
+- Android settings and stock SageTV Core are unchanged.
+
+## WEB-146 guarded buffered forward seek (unreleased, 2026-12-02)
+
+- Negotiate exact source/seek/flush/producer and actual fresh frame/ranges for
+  healthy completed ordinary media with known STV/browser captions-Off and no
+  selected file subtitles. Keep native event201/clock; no Core patch or required
+  MCP/Extension. A target frame completes the offer, not the accepted HTTP call.
+- Retain the producer/decoder only when both sides revalidate custody. Refusal
+  or deadline falls back once; Stop/Flush/new source/newer seek retire callbacks.
+  Backward/live/DVD/out-of-buffer/unknown and native STV controls keep replacement.
+- Record successful caption Off in shared selection; missing wire state uses
+  the existing exact public UI read, without repeated flush on unchanged polls.
+  Preserve a real target-frame witness across delayed server confirmation;
+  wrong producer/epoch/request, missing completion and failure cannot confirm it.
+- Qualification/evidence is recorded separately in artifacts/results/WEB-146/.
+  Host WebKit is not physical Safari; no publication or universal timing claim.
+- Final review adds optional monotonic browser request sequence: an older
+  overlapping seek arriving later cannot overwrite the newer accepted intent.
+  Legacy requests remain supported; actual reordered HTTP delivery is tested
+  separately from reordering only the responses.
+
+## WEB-145 startup preparation (unreleased, 2026-12-02)
+
+- Reuse matching positive hardware proof across idle connections, retaining
+  runtime/settings/failure invalidation and bounded unpublished retry. Successful
+  real QSV decode/VPP/encode no longer repeats its encoder-only initialization.
+- Warm only the authorized source's selected local library during preparation;
+  compact actual startup status avoids full diagnostic/queue work. Preserve
+  native behavior, readiness-before-attachment and reserve/quality settings.
+- Normal-manager171122/WAR2cdb537e passes selected local/host HLS/TS/remote/PWA/
+  DVD-menu gates and stock/runtime restoration. Actual330s idle reuse passes;
+  first picture1.580/1.960s, hardware checks12/20ms. Cold costs, control outliers,
+  failed preconditions and withdrawn MSE/two-segment trials remain explicit in
+  artifacts/results/WEB-145/. No physical iPhone or publication claim.
+
+## WEB-143 recent network statistics (unreleased, 2026-12-02)
+
+- Add fixed-width ACT/weighted rolling10s AVG/visible PEAK with HLS payload-byte
+  observations and public recent TS library rates. Unknown/stale native values
+  never become invented zero; no new timer, encode or adaptation decision.
+- Eight layouts/six installed Chrome/WebKit HLS/HTTP/WS/seek/hide-show rows and
+  exact094153 package/18served/20stock/final restoration pass scoped gates.
+
+## WEB-142 latency and constrained-link parity (unreleased, 2026-12-02)
+
+- Remove redundant decoder/source qualification after a successful actual GPU
+  decode/filter/encode probe; retain failed/missing-filter fallback checks.
+- Give buffer reports receipt-clock jitter margin without moving shared MIM
+  policy into the browser. Regress first-report initialization and lost samples.
+- Qualify shared ADAPT-005 healthy paced-rate retention, serial host transport
+  timings, source changes and automatic measured same-PID bitrate down/up.
+  See artifacts/results/WEB-142: cold probes, initial stalls, HTTP fallback and
+  recovered test-proxy timeout remain explicit. No physical iPhone or release.
+
+## WEB-141 bounded Linux QSV budgets (unreleased, 2026-12-01)
+
+- Qualified no-B-frame Linux H.264 QSV jobs no longer inherit the SDK's inflated
+  low-bitrate floor. Source size/cadence, Copy and other encoder/platform paths
+  remain unchanged. Low bitrate still trades detail for bandwidth.
+- Actual Chrome/WebKit output/seek/quality and scoped package/command gates pass;
+  cold HTTP recovery is not mislabelled as WS startup. No physical Safari claim.
+
+## WEB-140 selected-audio parity (unreleased, 2026-12-01)
+
+- Add shared Android/provider tracking and regression tests confirming the
+  existing Web pipeline maps one chosen audio stream, not all source audio.
+- Cover explicit/default/language choice, seek, quality/recovery and source
+  reset in command tests. Actual stock232 Chromium/WebKit HLS/WS all16 stages
+  verify one AAC stream and retained selection with60–68 actual frames/2s;
+  no Web runtime change, physical-phone/acoustic/all-disc claim or publication.
+
+## WP15-002 optional DVD provider (unreleased, 2026-12-01)
+
+- Add default-off revision5 `web-mpegts-v1` negotiation, typed provider TS
+  input, physical audio/SPU mapping and DVB DVD cues without another video encode.
+- Reuse provider H.264/AAC, with copy-only HLS packaging through its fixed
+  modern-engine capability; global MIM policy cannot rewrite packaging.
+- Keep native menus/Copy/old/missing/failed services, per-load one-shot recovery,
+  optional bookmark discovery and source-owned audio-change recovery. Transformed
+  relative PTS cannot overwrite NAV title time after a flush.
+- Qualify actual stock232 Chrome/WebKit18 rows each plus native Copy-policy
+  fallback and affected regressions. No Core/native/shared-INI/Android change
+  or publication; physical phone/Windows/all-disc scope remains unclaimed.
+
+## WEB-121 current diagnostics qualification (unreleased, 2026-12-01)
+
+- Correct the stale playback feedback revision to identify the actual loaded
+  asset; reject future HTML/feedback drift and keep read-only field checks current.
+- Add a guarded installed Chrome/WebKit HLS delivery-outage test requiring
+  real depletion, decoded recovery and retained-clock progress. Browser quality
+  counter resets are recorded, not mistaken for negative frame progress.
+- Document browser-only casting support and platform/receiver/authentication
+  boundaries. No historical pipe-cause, physical phone, receiver or Core fix claim.
+
+## WEB-139 startup cache and pressure feedback (unreleased, 2026-12-01)
+
+- Keep successful hardware capability checks for the client connection, including
+  source/seek/quality changes. Explicit hardware settings, runtime identity,
+  failure and disconnect invalidate the lease; bitrate-only adaptation does not.
+- On an unpublished cached hardware-start failure, invalidate and fresh-probe
+  once before established strict/fallback handling. DVD requires bounded complete
+  replay; published HLS and exposed continuous bytes are not overwritten.
+- Separate source/preparation/hardware-probe/process/publication diagnostics.
+  Preserve the legacy first-segment total rather than relabeling it encoder time.
+- Report a short real underrun once across feedback ticks. Optional shared
+  ADAPT-003 keeps recent pressure through low segment refills without inventing
+  bandwidth, lowering the user's minimum or adding another client controller.
+- Android counterparts are planned TRANSPORT-010/011/012, not implemented or
+  device-qualified by these Web changes. No public release or Core/native change.
+
+## WEB-138 remote-first adaptive lifecycle (unreleased, 2026-12-01)
+
+- Use optional shared ADAPT-002 startup policy before the native producer is
+  launched. Start conservatively within the saved range; retain recent healthy
+  same-source rates across seeks without raising pressure-reduced output.
+- Preserve the configured maximum as the runtime recovery ceiling, not the
+  initial rate. Fixed Off, Copy, DVD and older/missing providers retain their
+  behavior; compatible Auto-copy never becomes a forced transcode.
+- Add real-media remote-like pacing/latency comparisons and explicit policy,
+  target and applied-rate diagnostics. No Core/native/INI or Android-held-task
+  change, public release, or physical VPN/iPhone qualification is implied.
+
+## WEB-136/137 comparative tuning (unreleased, 2026-12-01)
+
+- Compare Chrome/WebKit HLS, continuous HTTP TS and WS with separate control,
+  producer and observed-media clocks; retain failures/slow samples. Test paced
+  MP4 fragments, probe budgets, segment/GOP cadence and buffer presets externally.
+- Before bytes in a cold socket connection, bounded allowed recovery reuses
+  the SAME producer through authenticated HTTP at its verified absolute byte.
+  This also covers later lazy buffer refills, without resetting the decoder,
+  cache, captions or clock. No extra encode, provider fallback, guessed file
+  offset or saved-preference change. Strict/protocol/consumer or consumed-
+  connection failures retain established recovery. Actual transport, main-
+  thread byte-loader status and reason stay observable.
+- Track every applicable finding independently for Web/Android in WEB-136/137
+  and TRANSPORT-006. Host-native HLS and physical iPhone remain distinct.
+
+## WEB-135 optional WebSocket transport (unreleased, 2026-12-01)
+
+- Add explicit fixed-rate WebSocket/MPEG-TS delivery, existing HLS default and
+  source-owned fallback retained. Capability, origin/auth, byte-resume, wire
+  credit and writer limits are explicit; no additional encoder or Core change.
+- Package pinned WAR-local WebSocket libraries without replacing host Jetty.
+  Explicit registration/local pools correct measured initializer/API failures;
+  committed upgrade refusals retain401/403/404 rather than misleading503.
+  Disable redundant compression and report actual worker/delivery state.
+- Add focused loader/package/credit/negotiation tests and installed real media,
+  seek/refill/caption/Pause/tail/disconnect/cleanup gates. Physical iPhone/WAN,
+  receiver support and adaptive WebSocket encoding are not implied.
+
+## WEB-134 compact statistics (unreleased, 2026-12-01)
+
+- Keep independent graph/info icons and existing settings; use compact
+  monospace Health/Bitrate/Server values with anchored units and smaller bars.
+  Add signed net Buffer Rate using existing visible snapshots; reset across
+  discontinuities. No new polling or adaptation decisions.
+- Preserve native Safari unknown targets and distinguish encoder target from
+  measured output. Both-engine layouts/PWA and installed stock232 HLS/seek pass;
+  stock20 unchanged. No physical iPhone/WAN/publication claim.
+
 ## 3.3.0 beta (2026-11-26)
 
 - User authorized coordinated GitHub publication and SageTV catalog submission.

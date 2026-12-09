@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "http://www.eclipse.org/jetty/configure_9_3.dtd">
+<Configure class="org.eclipse.jetty.webapp.WebAppContext">
+  <!-- Only this WAR uses the host's public Jetty APIs. Do not duplicate or
+       replace server/HTTP/util/io/servlet classes and break request identity. -->
+  <Call name="addServerClass"><Arg>-org.eclipse.jetty.util.</Arg></Call>
+  <Call name="addServerClass"><Arg>-org.eclipse.jetty.io.</Arg></Call>
+  <Call name="addServerClass"><Arg>-org.eclipse.jetty.http.</Arg></Call>
+  <Call name="addServerClass"><Arg>-org.eclipse.jetty.server.</Arg></Call>
+  <Call name="addServerClass"><Arg>-org.eclipse.jetty.servlet.</Arg></Call>
+</Configure>

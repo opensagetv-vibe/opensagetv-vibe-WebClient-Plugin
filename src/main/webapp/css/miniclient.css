@@ -85,10 +85,14 @@ body.mc-connection-lost #osdMessage{display:none}
 .mc-autoplay{position:absolute;z-index:6;left:50%;top:70%;transform:translate(-50%,-50%);font-weight:700}
 .mc-stats{position:absolute;z-index:5;left:.5rem;bottom:.5rem;max-width:95%;max-height:55%;overflow:auto;margin:0;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(0,0,0,.74);padding:.5rem;border-radius:5px;pointer-events:none}
 .mc-stats pre{margin:0;white-space:pre-wrap;font:inherit}
-.mc-gauges{display:grid;width:100%;max-width:22rem;gap:.2rem;margin-bottom:.35rem;white-space:normal;font-size:.75rem}
-.mc-gauge{display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,7rem);gap:.1rem .4rem;align-items:center;min-width:0}
+.mc-gauges{display:grid;max-width:100%;width:max-content;gap:.2rem;margin-bottom:.35rem;white-space:pre;font:inherit;font-variant-numeric:tabular-nums}
+.mc-gauge{display:grid;grid-template-columns:8ch clamp(2rem,12vw,5rem) 14ch;gap:0 .5ch;align-items:center;min-width:0}
 .mc-gauge meter{width:100%;height:.4rem;accent-color:#55c48b}
-.mc-gauge small{grid-column:1/-1;color:#b8c5d0}
+.mc-gauge small{color:#b8c5d0;font:inherit;white-space:pre;text-align:left}
+.mc-gauge-network{grid-template-columns:8ch clamp(1.5rem,5vw,3rem) 34ch}
+@media(max-width:600px){.mc-gauge-network{font-size:10px;grid-template-columns:7ch 2rem 34ch;gap:0 .25ch}}
+.mc-gauge-unknown{text-align:center;color:#b8c5d0}
+.mc-gauge-note{max-width:38ch;white-space:normal;font:inherit;color:#b8c5d0}
 .mc-remote-overlay,.mc-settings-overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:max(.6rem,env(safe-area-inset-top)) max(.6rem,env(safe-area-inset-right)) max(.6rem,env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left));background:rgba(0,0,0,.10);touch-action:auto}
 .mc-remote-card,.mc-settings-card{width:min(46rem,96vw);max-height:94vh;max-height:94dvh;overflow:auto;padding:.8rem;background:rgba(12,19,27,.80);border:1px solid rgba(170,205,235,.6);border-radius:14px;box-shadow:0 12px 35px rgba(0,0,0,.4)}
 .mc-panel-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.7rem}.mc-panel-header button{padding:.3rem .7rem}

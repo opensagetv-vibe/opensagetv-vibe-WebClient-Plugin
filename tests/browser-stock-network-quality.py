@@ -4,18 +4,20 @@
 Only this owned browser's generated HLS segment requests pass a local paced
 forwarder. No server/network configuration, policy class or clock is patched.
 """
-import base64,importlib.util,json,os,re,shlex,threading,time
+import base64,http.client,importlib.util,json,os,re,shlex,threading,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs,urlparse
 from urllib.request import Request,urlopen
+from urllib.error import URLError
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 inplace=os.environ.get('SAGETV_INPLACE_TEST')=='1'
-task='WEB-127'
+task=os.environ.get('SAGETV_TEST_TASK','WEB-127')
+if task not in ('WEB-127','WEB-142','WEB-152'):raise SystemExit('Explicit owning adaptation task required')
 OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active'/task)).resolve()
 if OUT!=(ROOT/'artifacts/active'/task).resolve():raise SystemExit('Use '+task+' active output')
 OUT.mkdir(parents=True,exist_ok=True)
@@ -27,23 +29,41 @@ stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());identity='da92a86446be'
 owned=None;page=None;browser=None;context=None;passed=False;rows=[];errors=[];transfers=[];changes=[];samples=[];reports=[]
 site_original=None;site_changed=False;initial_contexts=[];skip_reason=None;native_supported=None
 profile=os.environ.get('SAGETV_NETWORK_CASE','adaptive')
-if profile not in ('adaptive','default-off','healthy','transient','native-baseline'):raise SystemExit('Unsupported case')
+if profile not in ('adaptive','default-off','healthy','transient','native-baseline','ramp'):raise SystemExit('Unsupported case')
+if profile=='ramp' and (task!='WEB-152' or inplace):raise SystemExit('Ramp requires WEB-152 switching, not in-place')
+ramp_steps=int(os.environ.get('SAGETV_RAMP_STEPS','7'))
+if ramp_steps not in (3,7):raise SystemExit('Qualify three confirmed changes or the full seven-step ceiling')
 if profile=='native-baseline' and player!='native':raise SystemExit('Native baseline requires actual native decoder')
 initial_rate=int(os.environ.get('SAGETV_BODY_LIMIT_KBPS','1000' if profile=='default-off' else '8000'))
 if not 250<=initial_rate<=10000:raise SystemExit('Unsupported bounded body limit')
 stop=threading.Event();pace={'kbps':initial_rate};segments=re.compile(r'^/SageTVWebPlayer/hls/[a-f0-9]{32}/seg_[0-9]{5,}\.ts$')
 auth='Basic '+base64.b64encode((cfg['web_username']+':'+cfg['web_password']).encode()).decode()
+report_path=OUT/(stamp+'-'+engine+'-'+player+'-'+('inplace-' if inplace else '')+profile+'-buffer-quality.json')
+# A browser-engine IPC hang can require an owned-process interruption. Keep a
+# truthful initial receipt even if its driver cannot finish graceful cleanup.
+report_path.write_text(json.dumps({'passed':False,'phase':'started-not-qualified','engine':engine,'profile':profile,'physicalPhone':False})+'\n')
 
 class BodyDelivery(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(self,*args):pass
+    def finish(self):
+        connection=getattr(self,'origin_connection',None)
+        if connection:connection.close()
+        super().finish()
     def do_GET(self):
         path=urlparse(self.path).path
         if not segments.fullmatch(path) or self.headers.get('X-Vibe-Test-Owner')!=stamp:
             self.send_error(404);return
         began=time.monotonic();sent=0;rate=pace['kbps']
+        connection=getattr(self,'origin_connection',None);size=None
+        if connection is None:
+            origin=urlparse(cfg['web_base_url']);assert origin.scheme=='http'
+            connection=http.client.HTTPConnection(origin.hostname,origin.port or 80,timeout=10)
+            self.origin_connection=connection
         try:
-            with urlopen(Request(cfg['web_base_url'].rstrip('/')+path,headers={'Authorization':auth}),timeout=10) as upstream:
+            connection.request('GET',path,headers={'Authorization':auth})
+            with connection.getresponse() as upstream:
+                if upstream.status!=200:raise RuntimeError('Owned segment HTTP '+str(upstream.status))
                 size=int(upstream.headers['Content-Length'])
                 if not 0<size<=8*1024*1024:raise ValueError('Unexpected segment size')
                 self.send_response(200);self.send_header('Content-Type','video/mp2t')
@@ -64,16 +84,34 @@ class BodyDelivery(BaseHTTPRequestHandler):
         except Exception as error:
             errors.append('forwarder:'+type(error).__name__)
             self.close_connection=True
+        finally:
+            # Preserve normal finite origin keep-alive. A fresh origin socket
+            # per segment injects unrelated SYN waits into the body-only model.
+            # Incomplete responses cannot be reused as the next segment.
+            if size is None or sent!=size or self.close_connection:
+                connection.close();self.origin_connection=None
 
 server=ThreadingHTTPServer(('127.0.0.1',0),BodyDelivery);server.daemon_threads=True
 threading.Thread(target=server.serve_forever,daemon=True).start()
 def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,**values),mcp=True)
-def api(action,**values):return C.request(cfg,'/SageTVWebPlayer/api/miniclient',dict(action=action,session=owned,**values))
+def browser_json(path,values=None):
+    # Keep Playwright's event pump and the browser's persistent origin socket
+    # alive. A fresh blocking urllib TCP connect can stall this observer for
+    # seconds and suppress the very buffer reports being measured.
+    return page.evaluate('''async ({path,values})=>{
+        const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(20000),
+            ...(values?{method:'POST',body:new URLSearchParams(values)}:{})});
+        if(!response.ok)throw Error('Owned read/control HTTP '+response.status);
+        return response.json();
+    }''',{'path':path,'values':values})
+
+def api(action,**values):
+    return browser_json('api/miniclient',dict(action=action,session=owned,**values))
 
 def encoded_sample(producer_id,target):
     """Independent completed video packets and actual GPU-process witness."""
     if not re.fullmatch('[a-f0-9]{32}',producer_id):raise AssertionError('Invalid owned producer')
-    status=C.request(cfg,'/SageTVWebPlayer/api/hls?session='+producer_id)
+    status=browser_json('api/hls?session='+producer_id)
     initial_number=int(status.get('segments',0))-1
     if initial_number<0:raise AssertionError('No published segment')
     # A command ACK and progress do not ensure the latest completed segment
@@ -81,7 +119,7 @@ def encoded_sample(producer_id,target):
     # the boundary segment, instead of accepting a one-second transient.
     deadline=time.monotonic()+15
     while time.monotonic()<deadline:
-        number=int(C.request(cfg,'/SageTVWebPlayer/api/hls?session='+producer_id).get('segments',0))-1
+        number=int(browser_json('api/hls?session='+producer_id).get('segments',0))-1
         if number>=initial_number+4:break
         page.wait_for_timeout(200)
     else:raise AssertionError('No fresh completed output measurement window')
@@ -126,7 +164,12 @@ def observe(response):
 def waiting(predicate,label,seconds):
     deadline=time.monotonic()+seconds;next_sample=0
     while time.monotonic()<deadline:
-        if predicate():return
+        try:
+            if predicate():return
+        except (TimeoutError,URLError) as observer_failure:
+            # These predicates only observe current state. Keep browser events
+            # pumping after a transient read; never replay Watch/Seek/prepare.
+            errors.append('observer:'+label+':'+type(observer_failure).__name__)
         if label.startswith('automatic') and time.monotonic()>=next_sample:
             page.locator('#videoInfoBtn').evaluate('el=>el.click()')
             snapshot=json.loads(page.locator('#videoInfoText').text_content())['playback']
@@ -170,15 +213,15 @@ try:
             headers['X-Vibe-Test-Owner']=stamp
             route.continue_(url='http://127.0.0.1:'+str(server.server_port)+path,headers=headers)
         page.route('**/hls/*/seg_*.ts',route_segment)
-        streaming={'player':player,'videoMode':'transcode','videoKbps':4000,'resolution':'720','deinterlace':'on'}
+        streaming={'player':player,'videoMode':'transcode','videoKbps':8000 if profile=='ramp' else 4000,'resolution':'720','deinterlace':'on'}
         if inplace:streaming.update(encoder='qsv',deinterlace='off',runtimeBitrateControl=True)
         page.add_init_script("localStorage.setItem('sagetvWebMiniClientId','DA92A86446BE');localStorage.setItem('sagetvWebCaptionAuthority.v1',JSON.stringify({mode:'cc1',cc1Type:'cea608',cc1Language:'eng',cc1Service:1}));localStorage.setItem('sagetvWebStreaming.v1',"+json.dumps(json.dumps(streaming))+");")
         settings={'maxBufferSeconds':30}
-        settings['adaptiveMinimumKbps']=1000
+        settings['adaptiveMinimumKbps']=250 if task in ('WEB-142','WEB-152') else 1000
         if profile not in ('default-off','native-baseline'):settings['adaptiveQuality']=True
         page.add_init_script('localStorage.setItem("sagetvWebMiniClientSettings.v1",'+json.dumps(json.dumps(settings))+');')
         page.goto(cfg['web_base_url'].rstrip('/')+'/SageTVWebPlayer/miniclient.html',wait_until='domcontentloaded')
-        waiting(lambda:owned is not None and identity in mcp('ui.list').get('contexts',[]),'owned native registration',30)
+        waiting(lambda:owned is not None and identity in C.request(cfg,'/v1/control',dict(action='ui.list'),mcp=True,timeout=3).get('contexts',[]),'owned native registration',40)
         waiting(lambda:api('status').get('connection',{}).get('startupEvents',{}).get('firstFrameCompleted'),'first native frame',30)
         saved=page.evaluate("localStorage.getItem('sagetvWebStreaming.v1')")
         mcp('media.clear_watched',media_id=media['mediaFileId'],confirm='true')
@@ -202,19 +245,60 @@ try:
             assert last['time']-first>=8,rows[-1]
             passed=True;raise SystemExit(0)
         print('READY actual paced video; shared MIM buffer-only policy, no target injection',flush=True)
+        if profile=='ramp':
+            expected=[2500,3100,3850,4800,6000,7500,8000][:ramp_steps]
+            for index,target in enumerate(expected):
+                waiting(lambda:len(changes)>index,'automatic healthy ramp '+str(target),115)
+                change=changes[index];producer=change.get('session');assert producer,change
+                waiting(lambda:api('playbackState').get('producer')==producer and api('playbackState').get('qualityHandoff')=='presented','actual ramp presentation '+str(target),35)
+                status=browser_json('api/hls?session='+producer)
+                actual=status['streamSettings']['effective']['videoTargetKbps']
+                assert actual==target,(target,actual)
+                assert all(status.get(k) for k in ('hardware','hardwareDecode','hardwareFilters')),status.get('encoder')
+                before=page.locator('#videoPlane').evaluate('v=>({time:v.currentTime,frames:v.getVideoPlaybackQuality().totalVideoFrames})')
+                # First-frame commit can precede the element's audio-clock
+                # stabilization. Require sustained real progress within a
+                # bounded window, not an arbitrary single1.5s snapshot.
+                try:
+                    page.wait_for_function('(b)=>{const v=document.getElementById("videoPlane");return !v.error&&!v.paused&&v.currentTime>b.time+.5&&v.getVideoPlaybackQuality().totalVideoFrames>b.frames+5}',arg=before,timeout=15000)
+                finally:
+                    after=page.locator('#videoPlane').evaluate('v=>({time:v.currentTime,frames:v.getVideoPlaybackQuality().totalVideoFrames,error:v.error&&v.error.code,ready:v.readyState,paused:v.paused,buffered:[...Array(v.buffered.length)].map((_,i)=>[v.buffered.start(i),v.buffered.end(i)])})')
+                    samples.append({'rampTarget':target,'before':before,'after':after})
+                assert page.evaluate("localStorage.getItem('sagetvWebStreaming.v1')")==saved
+                rows.append({'gate':'automatic-confirmed-ramp','passed':True,'targetKbps':target,'actualPresentedAck':True,'newFrames':after['frames']-before['frames'],'fullGpu':True,'savedCeilingUnchanged':True})
+                print('PASS automatic real presented ramp '+str(target),flush=True)
+            rows[-1]['encodedOutput']=encoded_sample(producer,expected[-1])
+            assert len(changes)==len(expected),changes
+            # Keep pause and ordered seek on the current source after the
+            # full ramp; never shorten policy cooldowns or fabricate samples.
+            mcp('media.control',context=identity,operation='pause')
+            waiting(lambda:page.locator('#videoPlane').evaluate('v=>v.paused'),'actual ramp pause',10)
+            paused_time=page.locator('#videoPlane').evaluate('v=>v.currentTime')
+            page.wait_for_timeout(1000)
+            assert abs(page.locator('#videoPlane').evaluate('v=>v.currentTime')-paused_time)<.3
+            mcp('media.control',context=identity,operation='play')
+            waiting(lambda:page.locator('#videoPlane').evaluate('v=>!v.paused'),'actual ramp resume',15)
+            mcp('media.seek',context=identity,target_ms=42000)
+            def actual_seek():
+                state=api('playbackState');displayed=state.get('displayedPositionMs')
+                return not state.get('pending') and displayed is not None and 42000<=displayed<52000 and page.locator('#videoPlane').evaluate('v=>v.videoWidth>0&&!v.paused&&!v.seeking')
+            waiting(actual_seek,'ramp actual target frame',40)
+            rows.append({'gate':'post-ramp-pause-seek-resume','passed':True,'actualPausedClock':True,'actualTargetFrame':True})
+            passed=True;raise SystemExit(0)
         if inplace:
             initial=api('playbackState');producer_id=initial['producer']
             waiting(lambda:api('playbackState').get('runtimeBitrateControl',{}).get('available') is True,'runtime controller ready',15)
             source=page.locator('#videoPlane').evaluate('v=>v.currentSrc')
-            initial_sample=encoded_sample(producer_id,4000)
+            initial_target=initial['runtimeBitrateControl']['appliedKbps']
+            initial_sample=encoded_sample(producer_id,initial_target)
             waiting(lambda:len(reports)>=2,'healthy shared-controller reports',15)
             assert not changes,changes
-            pace['kbps']=1000
-            print('SHAPED actual HLS body delivery 1000kbps',flush=True)
+            pace['kbps']=500 if task=='WEB-142' else 1000
+            print('SHAPED actual HLS body delivery '+str(pace['kbps'])+'kbps',flush=True)
             def applied_change():
                 state=api('playbackState');rate=state.get('runtimeBitrateControl') or {}
                 if state.get('producer')!=producer_id:raise AssertionError('In-place control replaced producer')
-                return rate if rate.get('state')=='applied' and rate.get('appliedKbps',4000)<4000 else None
+                return rate if rate.get('state')=='applied' and rate.get('appliedKbps',initial_target)<initial_target else None
             waiting(lambda:len(changes)>=1 and applied_change(),'automatic in-place downshift',100)
             reduced=applied_change();assert reduced and reduced.get('sameProcess') is True
             pace['kbps']=8000
@@ -291,15 +375,20 @@ try:
         passed=True
 finally:
     stop.set()
-    if owned:
-        try:api('stop')
-        except Exception:pass
+    # Close the owned browser before Stop. An open production page is allowed
+    # to reconnect when its server session disappears; that creates an orphan
+    # UI and invalidates isolation for the next gate.
+    retired=owned
     if context:
         try:context.close()
         except Exception:pass
     if browser:
         try:browser.close()
         except Exception:pass
+    if retired:
+        try:C.request(cfg,'/SageTVWebPlayer/api/miniclient',{'action':'stop','session':retired})
+        except RuntimeError as error:
+            if not str(error).startswith('HTTP 404:'):errors.append('retirement:'+str(error)[:120])
     server.shutdown();server.server_close()
     if site_changed:
         restored=mcp('plugin.config_set',plugin_id='sagetvffmpegpluginlinux',setting='stdinctrl.runtime_bitrate_control',expected='true',value=site_original,confirm='true')
@@ -312,5 +401,5 @@ finally:
         except Exception:final=None
         if time.monotonic()>=deadline:passed=False;break
         time.sleep(.5)
-    (OUT/(stamp+'-'+engine+'-'+player+'-'+('inplace-' if inplace else '')+profile+'-buffer-quality.json')).write_text(json.dumps({'passed':passed,'skipReason':skip_reason,'nativeHlsSupported':native_supported,'profile':profile,'player':player,'inPlace':inplace,'stockServer':'.232','engine':engine,'physicalPhone':False,'measuredPhysicalWan':False,'method':'shared-mim-buffer-only','reports':reports,'rows':rows,'transfers':transfers[-200:],'samples':samples,'errors':errors,'initialOtherContexts':initial_contexts,'finalActivity':final},indent=2)+'\n')
+    report_path.write_text(json.dumps({'passed':passed,'skipReason':skip_reason,'nativeHlsSupported':native_supported,'profile':profile,'player':player,'inPlace':inplace,'stockServer':'.232','engine':engine,'physicalPhone':False,'measuredPhysicalWan':False,'method':'shared-mim-buffer-only','reports':reports,'rows':rows,'transfers':transfers[-200:],'samples':samples,'errors':errors,'initialOtherContexts':initial_contexts,'finalActivity':final},indent=2)+'\n')
     if not final or identity in mcp('ui.list').get('contexts',[]):raise RuntimeError('Independent owned-UI retirement unavailable')

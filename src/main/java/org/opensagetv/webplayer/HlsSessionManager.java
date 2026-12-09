@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
@@ -53,6 +54,7 @@ final class HlsSessionManager {
     static boolean claimQualitySlot(Object lease){return QUALITY_SLOT.compareAndSet(null,lease);}
     static void releaseQualitySlot(Object lease){QUALITY_SLOT.compareAndSet(lease,null);}
     static java.util.concurrent.ScheduledFuture<?> qualityDeadline(Runnable expired){return REAPER.schedule(expired,45,TimeUnit.SECONDS);}
+    static java.util.concurrent.ScheduledFuture<?> bufferedSeekDeadline(Runnable expired){return REAPER.schedule(expired,5,TimeUnit.SECONDS);}
     static {REAPER.scheduleWithFixedDelay(()->{
         long now=System.currentTimeMillis(),idle=Math.max(30000L,Long.getLong("sagetv.webplayer.streamIdleMs",120000L));
         for(Session s:SESSIONS.values())if(!s.cleanupQueued&&now-s.lastAccessAt>idle)
@@ -136,6 +138,8 @@ final class HlsSessionManager {
         volatile RuntimeRateControlBridge runtimeRate;
         String runtimeRateJson(){return runtimeRate==null?"{\"revision\":0,\"available\":false}":runtimeRate.snapshot(healthEncoderTimeMs);}
         volatile Thread feederThread;
+        volatile ProducerBufferGate producerBuffer;
+        volatile Thread producerDrain;
         volatile Thread stderrThread;
         volatile Thread monitorThread;
         volatile boolean stopRequested;
@@ -165,6 +169,10 @@ final class HlsSessionManager {
         volatile long lastUpdatedAt = createdAt;
         volatile long launchedAt;
         volatile long sourceProbeMs;
+        volatile long inputPlanMs,encoderProbeMs,processStartMs,preparationMs;
+        TranscoderManager.Probe detectedProbe;
+        EncoderProbeLease encoderLease;
+        volatile boolean probeRetryTried;
         volatile boolean sourceProbeCacheHit;
         volatile long firstSegmentAt;
         volatile double hlsFillRate;
@@ -203,7 +211,7 @@ final class HlsSessionManager {
         }
         boolean isTs() { return options != null && options.ts(); }
         String transport() { return isTs() ? "mpegts" : "hls"; }
-        String mediaUrl() { return isTs() ? "continuous/"+id+"/stream.ts" : playlistUrl(); }
+        String mediaUrl() { return isTs() ? ("websocket".equals(options.player)?"socket/":"continuous/")+id+"/stream.ts" : playlistUrl(); }
         String settingsJson() {
             return "{\"requested\":"+(options==null?StreamOptions.defaults().json():options.json())+
                 ",\"effective\":"+(streamPlan==null?"null":streamPlan.json(encoder,hardware,hardwareDecode,hardwareFilters,decodeAccelerator,accelerator,encoderDetail))+
@@ -281,6 +289,9 @@ final class HlsSessionManager {
     }
 
     static Session startDvd(DvdNativeSession source, StreamOptions requestedOptions) throws IOException {
+        return startDvd(source,requestedOptions,null);
+    }
+    static Session startDvd(DvdNativeSession source, StreamOptions requestedOptions,EncoderProbeLease lease) throws IOException {
         if(source==null||!source.pending()||source.input()==null)throw new IOException("DVD native input is unavailable");
         cleanupStale();
         if(SESSIONS.values().stream().filter(v -> v.running).count() >= Math.max(1,Integer.getInteger("sagetv.webplayer.maxStreams",8)))
@@ -289,6 +300,7 @@ final class HlsSessionManager {
         File dir=new File(root(),id);if(!dir.mkdirs())throw new IOException("Could not create DVD HLS folder "+dir);
         StreamOptions dvdOptions=(requestedOptions==null?StreamOptions.defaults():requestedOptions).forDvdTranscode();
         Session session=new Session(id,-1,0,0,0.0,0L,false,dir,dvdOptions);
+        session.encoderLease=lease;
         session.dvdSource=source;session.dvdGeneration=source.generation();session.dvdAudioWireCode=source.requestedAudioWireCode();
         SESSIONS.put(id,session);
         try { launchDvd(session,0); return session; }
@@ -304,15 +316,22 @@ final class HlsSessionManager {
             session.dvdInputEos=false;session.dvdConverterEnded=false;session.dvdNoPlayableMedia=false;session.dvdReadyNotified=false;
             DvdNativeSession source=session.dvdSource;if(source==null||source.input()==null)throw new IOException("DVD input closed before converter startup");
             session.dvdGeneration=source.generation();session.dvdAudioWireCode=source.requestedAudioWireCode();
-            TranscoderManager.Probe detected=TranscoderManager.forDvd(session.options);if(!detected.available)throw new IOException(detected.detail);
+            final DvdRepresentation representation=source.representation();
+            final boolean provider=representation.transformed;
+            java.io.File remuxExecutable=provider?TranscoderManager.dvdRemuxExecutable():null;
+            if(provider&&remuxExecutable==null)throw new IOException("DVD remux executable unavailable");
+            TranscoderManager.Probe detected=provider?
+                new TranscoderManager.Probe(true,remuxExecutable.getAbsolutePath(),"dvd-provider","copy",false,false,"none","Provider owns video/audio encoding; Web Client packages HLS without another encode"):
+                fallbackStage>0&&session.detectedProbe!=null?session.detectedProbe:TranscoderManager.forDvd(session.options,session.encoderLease);
+            session.detectedProbe=detected;if(!detected.available)throw new IOException(detected.detail);
             TranscoderManager.Probe probe=fallbackStage>=2?TranscoderManager.softwareFallback(detected,"DVD hardware startup failed"):
                     fallbackStage==1?TranscoderManager.encodeOnlyFallback(detected,"DVD hardware decode/VPP startup failed"):detected;
             session.fallbackStage=fallbackStage;session.softwareFallback=fallbackStage>=2;session.hardwareDecodeFallback=fallbackStage==1;
             session.encoder=probe.videoEncoder;session.accelerator=probe.accelerator;session.decodeAccelerator=probe.decodeAccelerator;session.encoderDetail=probe.detail;session.hardware=probe.hardware;session.hardwareDecode=probe.hardwareDecode;session.hardwareFilters=probe.hardwareFilters;
-            session.inputMode="dvd-mpegps-push";session.inputDetail="MiniDVDPlayer generation "+session.dvdGeneration+" -> FFmpeg H.264/AAC HLS; audio="+source.requestedAudioDescription();
+            session.inputMode=provider?"dvd-provider-mpegts-push":"dvd-mpegps-push";session.inputDetail="MiniDVDPlayer generation "+session.dvdGeneration+(provider?" -> provider H.264/AAC -> copy HLS; audio=":" -> FFmpeg H.264/AAC HLS; audio=")+source.requestedAudioDescription();
             StreamPlan dvdPlan=TranscoderManager.dvdCommandPlan(session.options);
             session.hardwareFilters=StreamCommand.usesGpuFilters(probe,dvdPlan);
-            List<String> command=TranscoderManager.buildDvdHlsCommand(probe,session.dvdAudioWireCode,session.directory,session.options);
+            List<String> command=provider?TranscoderManager.buildDvdRemuxCommand(remuxExecutable,representation.audioOrdinal(session.dvdAudioWireCode),session.directory):TranscoderManager.buildDvdHlsCommand(probe,session.dvdAudioWireCode,session.directory,session.options);
             ProcessBuilder pb=new ProcessBuilder(command);pb.directory(session.directory);
             if(session.stopRequested)throw new IOException("DVD HLS session was stopped");
             session.process=OwnedProcessControlBridge.start(pb);healthLaunch(session);session.launchedAt=System.currentTimeMillis();session.firstSegmentAt=0;session.hlsFillRate=0;session.lastSegmentAt=0;session.recentFillRate=0;session.rateSampleAt=0;session.rateSampleSeconds=0;session.metricsAt=0;session.running=true;session.lastUpdatedAt=System.currentTimeMillis();
@@ -339,7 +358,7 @@ final class HlsSessionManager {
 
     private static void startDvdFeeder(final Session session, final int fallbackStage){
         final Process process=session.process;final DvdNativeSession source=session.dvdSource;final DvdPushBuffer input=source==null?null:source.input();final long generation=session.dvdGeneration;
-        final byte[] replay=fallbackStage>0?dvdReplaySnapshot(session):new byte[0];
+        final byte[] replay=fallbackStage>0||session.probeRetryTried?dvdReplaySnapshot(session):new byte[0];
         Thread t=new Thread(new Runnable(){public void run(){
             if(process==null||input==null)return;
             byte[] b=new byte[32768];
@@ -422,6 +441,10 @@ final class HlsSessionManager {
                 // a decoder warning/failure.
                 refreshMetrics(session,true);
                 if(!session.stopRequested&&!session.playlistReady){
+                    if(session.hardware){
+                        TranscoderManager.invalidateStreamProbe(session.options,session.encoderLease);
+                        if(retryCachedProbe(session)){launchDvd(session,0);return;}
+                    }
                     Process p=session.process;
                     boolean dead=p==null||!p.isAlive();
                     String reason=session.error.length()>0?session.error:
@@ -552,6 +575,18 @@ final class HlsSessionManager {
         return f;
     }
 
+    /** Startup consumes the producer monitor's volatile receipt, not caption
+     * queues, inventories, filesystem scans or diagnostic locks on every poll.
+     * All fields describe actual publication; no readiness is inferred. */
+    static String startupJson(Session s) {
+        if(s==null)return "{}";
+        return "{\"startupSnapshotRevision\":1,\"session\":\""+HttpUtil.json(s.id)+"\",\"durationMs\":"+s.durationMs+
+            ",\"playlistReady\":"+s.playlistReady+",\"segments\":"+s.segments+",\"hlsSeconds\":"+String.format(Locale.US,"%.3f",s.hlsSeconds)+
+            ",\"hlsFillRate\":"+String.format(Locale.US,"%.3f",s.hlsFillRate)+",\"running\":"+s.running+
+            ",\"producerPreparing\":"+(s.producerPreparing&&!s.playlistReady)+",\"endList\":"+s.endList+
+            ",\"activeRecording\":"+s.activeRecording+",\"error\":\""+HttpUtil.json(s.error)+"\"}";
+    }
+
     static String json(Session s) {
         if (s == null) return "{}";
         // The producer monitor refreshes metrics continuously. Status requests
@@ -566,6 +601,7 @@ final class HlsSessionManager {
             .append("\"transport\":\"").append(s.transport()).append("\",")
             .append("\"streamUrl\":\"").append(HttpUtil.json(s.mediaUrl())).append("\",")
             .append("\"streamSettings\":").append(s.settingsJson()).append(',')
+            .append("\"producerBuffer\":").append(s.producerBuffer==null?"null":s.producerBuffer.json()).append(',')
             .append("\"playbackEpoch\":").append(s.playbackToken==null?"null":s.playbackToken.json()).append(',')
             .append("\"playbackSelection\":").append(s.playbackContext==null?"null":s.playbackContext.selectionJson()).append(',')
             .append("\"subtitleQueues\":{\"broadcast\":").append(s.playbackContext==null?"null":s.playbackContext.cues().json(Math.round(s.dvdSource==null?s.startSeconds*1000.0:s.dvdBrowserTimeMs))).append(",\"file\":").append(s.playbackContext==null?"null":s.playbackContext.fileCues().json(Math.round(s.dvdSource==null?s.startSeconds*1000.0:s.dvdBrowserTimeMs))).append("},")
@@ -597,6 +633,13 @@ final class HlsSessionManager {
             .append("\"inputMode\":\"").append(HttpUtil.json(s.inputMode)).append("\",")
             .append("\"sourceProbeMs\":").append(s.sourceProbeMs).append(',')
             .append("\"sourceProbeCacheHit\":").append(s.sourceProbeCacheHit).append(',')
+            .append("\"hardwareProbeCacheHit\":").append(s.detectedProbe!=null&&s.detectedProbe.cacheReused).append(',')
+            .append("\"hardwareProbeRetried\":").append(s.probeRetryTried).append(',')
+            .append("\"startupPhases\":{\"inputPlanMs\":").append(s.inputPlanMs)
+            .append(",\"encoderProbeMs\":").append(s.encoderProbeMs)
+            .append(",\"processStartMs\":").append(s.processStartMs)
+            .append(",\"preparationMs\":").append(s.preparationMs)
+            .append(",\"launchToFirstSegmentMs\":").append(s.firstSegmentAt==0||s.launchedAt==0?"null":String.valueOf(Math.max(0,s.firstSegmentAt-s.launchedAt))).append("},")
             .append("\"inputDetail\":\"").append(HttpUtil.json(s.inputDetail)).append("\",")
             .append("\"startSeconds\":").append(String.format(Locale.US, "%.3f", s.startSeconds)).append(',')
             .append("\"seekStrategy\":\"").append(HttpUtil.json(s.seekStrategy)).append("\",")
@@ -612,6 +655,7 @@ final class HlsSessionManager {
             .append("\"sourceSegment\":").append(s.firstSegment).append(',')
             .append("\"dvd\":").append(s.dvdSource!=null).append(',')
             .append("\"dvdGeneration\":").append(s.dvdGeneration).append(',')
+            .append("\"dvdRepresentation\":").append(s.dvdSource==null?"null":s.dvdSource.representation().json()).append(',')
             .append("\"dvdReadAheadPaused\":").append(s.dvdReadAheadPaused).append(',')
             .append("\"dvdReadAheadWaits\":").append(s.dvdReadAheadWaits).append(',')
             .append("\"dvdAudioWireCode\":").append(s.dvdAudioWireCode).append(',')
@@ -640,6 +684,7 @@ final class HlsSessionManager {
 
     private static void launch(final Session session, final SageApiBridge sage, final Object mediaFile, final int fallbackStage) throws IOException {
         synchronized (session) {
+        final long preparationStarted=System.nanoTime();
         if (session.stopRequested) throw new IOException("HLS session was stopped");
         requireOwnedProcessControl(session);
         stopProcessOnly(session);
@@ -659,7 +704,9 @@ final class HlsSessionManager {
         session.endList = false;
         session.exitCode = Integer.MIN_VALUE;
 
+        long phaseStarted=System.nanoTime();
         InputPlan plan = createInputPlan(session, sage, mediaFile);
+        session.inputPlanMs=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-phaseStarted);
         session.sourceSage=sage;session.sourceMediaFile=mediaFile;session.sourceAbsoluteStart=plan.startAbsoluteByte;
         session.seekStrategy=plan.seekStrategy;session.seekRequestedMs=Math.round(session.startSeconds*1000.0);
         session.seekAnchorMs=plan.seekAnchorMs;session.seekResidualMs=plan.postInputSeekMs;
@@ -683,7 +730,13 @@ final class HlsSessionManager {
             String requestedLanguage=session.dvbCommandPid>=0?"":session.options.captionLanguage;
             startDvbDecoder(session,sage,mediaFile,plan.startAbsoluteByte,requestedPid,requestedPage,requestedLanguage);
         }
-        TranscoderManager.Probe detected = session.streamPlan==null ? TranscoderManager.probe() : TranscoderManager.forStream(session.streamPlan);
+        phaseStarted=System.nanoTime();
+        if(session.encoderLease==null&&session.playbackContext!=null)session.encoderLease=session.playbackContext.encoderProbes();
+        TranscoderManager.Probe detected = fallbackStage>0&&session.detectedProbe!=null?session.detectedProbe:
+            session.streamPlan==null ? TranscoderManager.probe() : TranscoderManager.forStream(session.streamPlan,
+                session.encoderLease);
+        session.detectedProbe=detected;
+        session.encoderProbeMs=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-phaseStarted);
         if (!detected.available) throw new IOException(detected.detail);
         final TranscoderManager.Probe probe = fallbackStage >= 2 ? TranscoderManager.softwareFallback(detected, "HLS hardware startup failed") :
                 fallbackStage == 1 ? TranscoderManager.encodeOnlyFallback(detected, "hardware decode/VPP startup failed") : detected;
@@ -706,9 +759,12 @@ final class HlsSessionManager {
 
         session.inputMode = plan.mode;
         session.inputDetail = plan.detail;
+        final ProducerBufferGate gate=session.streamPlan!=null&&!session.streamPlan.copyVideo&&!plan.pipeInput&&!plan.concatInput?
+            new ProducerBufferGate():null;
+        session.producerBuffer=gate;
         List<String> command = session.streamPlan==null ? TranscoderManager.buildHlsCommand(probe, plan.inputFile, plan.concatInput,
                 plan.pipeInput, plan.pipeInput ? 0.0 : session.startSeconds, session.audioIndex, session.directory) :
-                StreamCommand.build(probe,plan.inputFile,plan.concatInput,plan.pipeInput,plan.pipeInput?0:session.startSeconds,session.directory,session.streamPlan);
+                StreamCommand.build(probe,plan.inputFile,plan.concatInput,plan.pipeInput,plan.pipeInput?0:session.startSeconds,session.directory,session.streamPlan,gate!=null);
         if(plan.pipeInput && plan.postInputSeekMs>0) addPostInputSeek(command,plan.postInputSeekMs/1000.0);
         if(session.streamPlan!=null && session.streamPlan.subtitle!=null && session.playbackToken!=null){
             try {
@@ -718,12 +774,15 @@ final class HlsSessionManager {
         }
         ProcessBuilder pb = new ProcessBuilder(command);
         pb.directory(session.directory);
-        if(session.options==null || !session.options.captionsEnabled())
+        if(gate==null&&(session.options==null || !session.options.captionsEnabled()))
             pb.redirectOutput(ProcessBuilder.Redirect.to(new File(System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? "NUL" : "/dev/null")));
         if (session.stopRequested) throw new IOException("HLS session was stopped");
+        phaseStarted=System.nanoTime();
         session.process = OwnedProcessControlBridge.start(pb);
+        session.processStartMs=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-phaseStarted);
+        session.preparationMs=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-preparationStarted);
         session.runtimeRate=command.contains("-sagetvruntimebitrate")?
-            RuntimeRateControlBridge.create(session.process,session.options.videoKbps,session.options.videoKbps):null;
+            RuntimeRateControlBridge.create(session.process,session.options.videoKbps,session.options.videoCeilingKbps):null;
         healthLaunch(session);
         session.launchedAt = System.currentTimeMillis();
         session.firstSegmentAt = 0L; session.hlsFillRate = 0.0;
@@ -732,9 +791,17 @@ final class HlsSessionManager {
         session.lastUpdatedAt = System.currentTimeMillis();
 
         startStderrReader(session);
-        if(session.options!=null && session.options.captionsEnabled()) {
+        if(gate!=null||session.options!=null&&session.options.captionsEnabled()) {
+            final Process owned=session.process;
+            final InputStream output=gate==null?owned.getInputStream():gate.wrap(owned.getInputStream(),()->owned.isAlive()?Math.round(session.hlsSeconds*1000):-1);
+            if(session.options!=null&&session.options.captionsEnabled()){
             session.captionTap = new A53CaptionTap(new File(session.directory,"captions.bin"));
-            session.captionTap.start(session.process.getInputStream());
+            session.captionTap.start(output);
+            }else{
+                Thread drain=new Thread(()->{try(InputStream in=output){byte[] b=new byte[32768];while(in.read(b)>=0){}}
+                    catch(IOException e){if(!session.stopRequested&&session.process==owned&&!gate.closed())session.error="Producer flow-control drain failed";}
+                },"webplayer-producer-drain");drain.setDaemon(true);session.producerDrain=drain;drain.start();
+            }
         }
         if (plan.pipeInput) startFeeder(session, sage, mediaFile, plan.startAbsoluteByte);
         else if(session.runtimeRate==null) {
@@ -765,6 +832,7 @@ final class HlsSessionManager {
             if(session.teletextPump!=null)session.teletextPump.stop();session.teletextPump=null;session.teletext=null;
             if(session.dvbPump!=null)session.dvbPump.stop();session.dvbPump=null;session.dvb=null;
             session.playbackToken=session.playbackContext.beginCaptionSelection(); // File/DVD and A/V epochs unchanged.
+            session.playbackContext.selectCaption(kind);
             long target=Math.max(Math.round(session.startSeconds*1000.0),session.broadcastTimeMs);
             if("teletext".equals(kind)){
                 session.teletext=new TeletextSubtitleSession(session.playbackContext,session.playbackToken,target);
@@ -1000,6 +1068,12 @@ final class HlsSessionManager {
                         Thread.sleep(200L);
                     }
                     if (session.process != monitored) return;
+                    if(!session.stopRequested&&!session.playlistReady&&session.hardware){
+                        TranscoderManager.invalidateStreamProbe(session.options,session.encoderLease);
+                        if(retryCachedProbe(session)){
+                            launch(session,sage,mediaFile,0);return;
+                        }
+                    }
                     if (!session.stopRequested && !session.playlistReady && mayFallback && !fallbackTried) {
                         String reason = session.error.length() > 0 ? session.error : "hardware pipeline produced no HLS segment during startup";
                         if(fallbackStage==0 && session.hardwareDecode){
@@ -1026,6 +1100,7 @@ final class HlsSessionManager {
                         session.running = false;
                         refreshMetrics(session, true);
                         if (rc != 0 && !session.stopRequested && session.error.length() == 0) {
+                            if(session.hardware)TranscoderManager.invalidateStreamProbe(session.options,session.encoderLease);
                             session.error = "FFmpeg exited with code " + rc;
                         }
                     }
@@ -1048,6 +1123,13 @@ final class HlsSessionManager {
     }
 
     static void refreshMetrics(Session s) { refreshMetrics(s, false); }
+
+    static boolean retryCachedProbe(Session s){
+        if(s.stopRequested||s.isTs()||s.playlistReady||s.probeRetryTried||s.fallbackStage!=0||
+            s.detectedProbe==null||!s.detectedProbe.hardware||!s.detectedProbe.cacheReused||
+            s.dvdSource!=null&&(s.dvdReplayTruncated||s.dvdReplayBytes<=0))return false;
+        s.probeRetryTried=true;s.detectedProbe=null;return true;
+    }
 
     private static void refreshMetrics(Session s, boolean force) {
         if (s == null) return;
@@ -1091,6 +1173,9 @@ final class HlsSessionManager {
         }
     }
 
+    static boolean primaryVideoFlowClock(boolean controlled,String encoder) {
+        return controlled && ("h264_nvenc".equals(encoder)||"h264_vaapi".equals(encoder));
+    }
     private static void refreshTsMetrics(Session s,long now) {
         long bytes=s.continuous.length();
         String progress="";
@@ -1100,6 +1185,15 @@ final class HlsSessionManager {
             progress=new String(b,StandardCharsets.UTF_8);
         }catch(IOException ignored){}
         double produced=parseProgressSeconds(progress);
+        if(primaryVideoFlowClock(s.producerBuffer!=null,s.encoder)) {
+            // NVENC/VAAPI's auxiliary original-video copy can run seconds
+            // ahead of the encoded primary. FFmpeg's global out_time then
+            // throttles before the browser's requested reserve is available.
+            // Use only actual primary-video PES timestamps for this affected
+            // continuous paths; HLS and other qualified encoders are unchanged.
+            try {long span=MpegTsSeekIndex.observedVideoSpanMs(s.continuous);produced=span<0?s.hlsSeconds:span/1000.0;}
+            catch(IOException ignored){produced=s.hlsSeconds;}
+        }
         if(bytes>s.bytesProduced)s.lastSegmentAt=now;
         s.bytesProduced=bytes;s.hlsSeconds=Math.max(s.hlsSeconds,produced);s.segments=0;
         s.playlistReady=bytes>=188*8;
@@ -1182,6 +1276,8 @@ final class HlsSessionManager {
     }
 
     private static void stopProcessOnly(Session s) {
+        ProducerBufferGate gate=s.producerBuffer;s.producerBuffer=null;if(gate!=null)gate.close();
+        Thread drain=s.producerDrain;s.producerDrain=null;if(drain!=null)drain.interrupt();
         Process p = s.process;
         Thread feeder = s.feederThread;
         if (feeder != null) feeder.interrupt();

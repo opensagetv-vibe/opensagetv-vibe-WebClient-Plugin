@@ -14,6 +14,32 @@ module.exports=Clock;
 if(require.main===module){
  let count=0;function test(name,fn){fn();console.log('PASS '+name);count++;}
  const point={x:100,y:80};
+ test('buffer report cadence leaves server receipt-clock jitter headroom',()=>{
+  const main=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/main/webapp/js/miniclient.js'),'utf8');
+  assert(main.includes('bufferReportAt=-1'),'first report uses the same finite sentinel as the tested cadence');
+  assert(main.includes('bufferTargetMs:settings.maxBufferSeconds*1000'),'fixed and adaptive producers reuse existing state feedback and configured reserve');
+  assert(main.includes('!Core.bufferReportDue(now,bufferReportAt)'),'actual reporter uses the qualified cadence');
+  assert(C.bufferReportDue(0,-1));
+  assert(!C.bufferReportDue(2999,0));assert(!C.bufferReportDue(3499,0));
+  assert(C.bufferReportDue(3500,0));assert(!C.bufferReportDue(100,1000));
+  assert(!C.bufferReportDue(NaN,0));
+  const send=[0,3500,7000,10500],rtt=[180,70,160,40];
+  const receipt=send.map((time,i)=>time+rtt[i]);
+  assert(receipt.slice(1).every((time,i)=>time-receipt[i]>=3000), 'normal jitter must not discard each other report');
+  assert(3000+70-180<3000,'old boundary sends reproduce a refused sample');
+ });
+ test('buffer report window carries short observed underruns once, not a bandwidth decision',()=>{
+  const w=new C.BufferPressureWindow();
+  assert.equal(w.report('a',0,false,true),false);
+  assert.equal(w.report('a',1,false,true),true,'refill between reports cannot erase a real stall');
+  assert.equal(w.report('a',1,false,true),false,'same old stall is not replayed');
+  assert.equal(w.report('a',1,true,true),true,'ongoing rebuffer remains visible');
+  assert.equal(w.report('a',2,false,false),false,'Pause/ineligible cannot report pressure');
+  assert.equal(w.report('a',2,false,true),false,'ineligible history is discarded');
+  assert.equal(w.report('b',0,false,true),false,'new producer clears the window');
+  assert.equal(w.report('b',1,false,true),true);
+  assert.equal(w.report('b',NaN,false,true),false);
+ });
  function fixture(trigger='left_long'){
   const clock=new Clock(),calls=[];let cfg={osdTrigger:trigger};
   const g=new C.PointerGesture({clock,settings:()=>cfg,click:(p,b)=>calls.push(['click',b]),open:()=>calls.push(['open']),back:()=>calls.push(['back']),dragStart:()=>calls.push(['down']),dragMove:()=>calls.push(['move']),dragEnd:()=>calls.push(['up'])});
@@ -21,14 +47,14 @@ if(require.main===module){
   return {clock,calls,g,ev};
  }
 
- test('unified graphics stays opt-in in browser settings',()=>{assert.equal(C.normalizeSettings({}).unifiedGraphics,false);assert.equal(C.normalizeSettings({unifiedGraphics:true}).unifiedGraphics,true);});
+ test('unified graphics defaults on without overriding saved off',()=>{assert.equal(C.normalizeSettings({}).unifiedGraphics,true);assert.equal(C.normalizeSettings({unifiedGraphics:false}).unifiedGraphics,false);});
  test('unified YUV rows convert only after both planes arrive',()=>{const yuv=new C.UnifiedYuvImage(2,1);assert.equal(yuv.loadLine(0,new Uint8Array([82,82]),0,2),0);assert.deepEqual(Array.from(yuv.rowRgba(0)),[0,0,0,0,0,0,0,0]);yuv.loadLine(1,new Uint8Array([90,240]),0,2);const px=Array.from(yuv.rowRgba(0));assert(px[0]>200&&px[1]<100&&px[2]<100&&px[3]===255,px);assert.equal(yuv.complete(),true);});
  test('keyboard command repeat is owned and cancels on release',()=>{const clock=new Clock(),calls=[],r=new C.CommandRepeat({clock,send:c=>calls.push(c)});assert(r.press('ArrowDown',5));assert(!r.press('ArrowDown',5));assert.deepEqual(calls,[5]);clock.advance(419);assert.deepEqual(calls,[5]);clock.advance(1);assert.deepEqual(calls,[5,5]);clock.advance(150);assert.deepEqual(calls,[5,5,5]);r.release('ArrowDown');clock.advance(1000);assert.deepEqual(calls,[5,5,5]);});
  test('canvas point mapping clamps one shared UI transform',()=>{assert.deepEqual(C.canvasPoint(210,120,{left:10,top:20,width:400,height:200},800,400),{x:400,y:200});assert.deepEqual(C.canvasPoint(-20,999,{left:10,top:20,width:400,height:200},800,400),{x:0,y:399});});
  test('fast startup stays one segment regardless of reserve or producer rate',()=>{for(const r of [0,.5,.99,1,1.49,2,20])for(const maxBufferSeconds of [30,180,600])assert.equal(C.requiredStartSegments({hlsFillRate:r},{maxBufferSeconds}),1);assert.equal(C.requiredStartSegments({}, {bufferPreset:'stable'}),3);});
- test('buffer settings clamp and validate',()=>{const cfg=C.normalizeSettings({maxBufferSeconds:Infinity,startSegments:-2,osdTrigger:'bad',mouseBack:'false'});assert.equal(cfg.maxBufferSeconds,180);assert.equal(cfg.startSegments,0);assert.equal(cfg.osdTrigger,'left_long');assert.equal(cfg.mouseBack,true);assert.equal(C.requiredStartSegments({}, {startSegments:5}),5);});
+ test('buffer settings clamp and validate',()=>{const cfg=C.normalizeSettings({maxBufferSeconds:Infinity,startSegments:-2,osdTrigger:'bad',mouseBack:'false'});assert.equal(cfg.maxBufferSeconds,30);assert.equal(cfg.startSegments,0);assert.equal(cfg.osdTrigger,'left_long');assert.equal(cfg.mouseBack,true);assert.equal(C.requiredStartSegments({}, {startSegments:5}),5);assert.equal(C.normalizeSettings({maxBufferSeconds:180}).maxBufferSeconds,180);assert.equal(C.normalizeSettings({}).maxBufferSeconds,30);});
  test('short finished clip can start with one segment',()=>{assert.equal(C.startupReady({playlistReady:true,segments:1,endList:true},{startSegments:4}),true);assert.equal(C.startupReady({playlistReady:true,segments:0,endList:true},{}),false);});
- test('separate startup and ongoing reserve targets',()=>{const cfg=C.hlsConfig({});assert.equal(cfg.startPosition,0);assert.equal(cfg.maxBufferLength,6);assert.equal(C.hlsConfig({},true).maxBufferLength,180);assert.equal(C.hlsConfig({bufferPreset:'lowdelay'},true).maxBufferLength,180);assert.equal(C.hlsConfig({maxBufferSeconds:600},true).maxMaxBufferLength,600);});
+ test('separate startup and ongoing reserve targets',()=>{const cfg=C.hlsConfig({});assert.equal(cfg.startPosition,0);assert.equal(cfg.maxBufferLength,6);assert.equal(C.hlsConfig({},true).maxBufferLength,30);assert.equal(C.hlsConfig({bufferPreset:'lowdelay'},true).maxBufferLength,30);assert.equal(C.hlsConfig({maxBufferSeconds:600},true).maxMaxBufferLength,600);});
  test('recording buffering cannot force live-edge jumps or rate catch-up',()=>{const cfg=C.hlsConfig({});assert.equal(cfg.liveMaxLatencyDurationCount,Infinity);assert.equal(cfg.maxLiveSyncPlaybackRate,1);assert.equal(cfg.initialLiveManifestSize,1);assert.equal(cfg.lowLatencyMode,false);});
  test('bounded back buffer and worker-enabled transmuxer',()=>{const cfg=C.hlsConfig({maxBufferSeconds:600},true);assert.equal(cfg.backBufferLength,30);assert.equal(cfg.liveBackBufferLength,30);assert.equal(cfg.maxBufferSize,128*1024*1024);assert.equal(cfg.enableWorker,true);});
  test('auto resolution follows usable window and caps rendering load',()=>{assert.deepEqual(C.logicalSize(1912,750,'window'),{w:1912,h:750});assert.deepEqual(C.logicalSize(3840,2160,'window'),{w:1920,h:1080});assert.deepEqual(C.logicalSize(390,760,'window'),{w:390,h:760});assert.deepEqual(C.logicalSize(100,100,'window'),{w:320,h:240});assert.equal(C.normalizeSettings({}).uiResolution,'window');});

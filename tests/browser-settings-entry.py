@@ -34,7 +34,7 @@ try:
             if not page.locator('#remoteSettings').is_visible():page.locator('#phoneToolsToggle').click()
             page.locator('#remoteSettings').click()
           assert page.evaluate('document.activeElement.id')=='closeSettings'
-          assert page.locator('#stream_player').input_value()=='auto'
+          assert page.locator('#stream_player').input_value()=='mpegts'
           assert page.locator('#stream_resolution').input_value()=='480'
           page.locator('#closeSettings').click()
           if page.locator('#remotePanel').is_visible():page.locator('#hideRemote').click()

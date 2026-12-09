@@ -24,6 +24,12 @@ public final class StockCaptionStateSmoke {
         check(StockCaptionState.dvdMenu(api,"aabbccddeeff",true)==null);
         api.values=null;check(StockCaptionState.read(api,"aabbccddeeff",true)==null);
         check(StockCaptionState.localServer("127.0.0.1"));
+        check(StockCaptionState.localServer("127.0.1.1"));
+        check(StockCaptionState.localServer("127.12.34.56"));
+        check(StockCaptionState.localServer("::1"));
+        check(!StockCaptionState.localServer("192.0.2.1"));
+        check(!StockCaptionState.localServer(null));
+        check(!StockCaptionState.localServer(""));
         System.out.println("PASS stock public caption state: exact local UI, ambiguity/off/foreign/unavailable guards");
     }
 }

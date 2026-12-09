@@ -11,12 +11,14 @@
     constructor(options) {
       this.o = options; this.video = options.video;
       this.clock = options.clock || {now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: id => clearTimeout(id)};
-      this.generation = 0; this.hls = null; this.tsPlayer=null;this.transport='hls';this.streamSettings=null;this.tsStats=null;this.tsVersion='';this.tsFallbackPending=false;this.mpeg2FallbackPending=false; this.id = ''; this.status = null;
+      this.generation = 0; this.hls = null; this.tsPlayer=null;this.tsRetirement=null;this.transport='hls';this.streamSettings=null;this.tsStats=null;this.tsVersion='';this.tsFallbackPending=false;this.mpeg2FallbackPending=false; this.id = ''; this.status = null;
       this.statusReceivedAt=null;
+      this.controlEpoch=0;this.presentedFrame=null;
       this.startSeconds = 0; this.durationMs = 0; this.intentPaused = false;
-      this.rebuffering = false; this.blocked = false; this.recovering = false;
+      this.rebuffering = false; this.bufferUnderruns=0; this.blocked = false; this.recovering = false;
       this.attached = false; this.budget = new Core.RecoveryBudget(6);
       this.timer = null; this.inFlightStatus = null; this.lastError = '';
+      this.socketHttpFallbackAttempted=false;this.socketHttpFallbackReason='';
       this.startedAt = 0; this.firstFrameMs = null; this.lastTime = 0;
       this.readyObservedMs = null; this.attachedMs = null; this.libraryWaitMs = null; this.startupPolls = 0;
       this.lastPlayProgress = 0; this.lastProduced = 0; this.lastProduceProgress = 0;
@@ -25,9 +27,11 @@
       this.bufferPhase = 'startup'; this.bufferTargetSeconds = 6; this.hlsVersion = '';this.appliedBufferKey='';this.dvd=false;this.dvdGeneration=0;
       this.lastAppendAt = 0; this.lastLoadAt = 0; this.lastLoaderWake = 0;
       this.loaderWakeups = 0; this.fragmentLoading = false; this.quotaLimited = false;
+      this.hlsNetworkFault=false;this.hlsManifestRetry=false;this.hlsNetworkSource='';
       this.lastStableAbsoluteMs = 0; this.clockRegressions = 0; this.clockRegressionActive=false; this.lastFailureClass = '';
       this.lastInputBytes = 0; this.lastInputProgress = 0; this.lastDecodeProgress = 0;
       this.throughputKbps=null;this.throughputAt=0;this.throughputSamples=0;
+      this.networkBytes=0;this.networkFragments=new Map();this.tsStatsAt=null;
       this.nativeDvdStartAlignmentAttempted=false;this.nativeDvdStartAlignedSeconds=null;
       this.nativeDvdStillFallbackAttempted=false;this.nativeDvdStillFallbackResult='';this.nativeDvdRemotePlaybackBefore=null;
       this.nativeDvdFeatureFallbackAttempted=false;this.nativeDvdFeatureFallbackResult='';this.nativeDvdFeatureResumeFloorMs=null;
@@ -37,6 +41,36 @@
     settings() { const s=Core.normalizeSettings(this.o.settings());if(this.dvd){s.startSegments=1;if(s.bufferPreset==='stable')s.bufferPreset='auto';}return s; }
     hlsConfig(steady) { const cfg=Core.hlsConfig(this.settings(),steady);if(this.dvd){const cap=steady?12:6;cfg.maxBufferLength=Math.min(cap,cfg.maxBufferLength);cfg.maxMaxBufferLength=Math.min(cap,cfg.maxMaxBufferLength);cfg.backBufferLength=Math.min(6,cfg.backBufferLength);cfg.liveBackBufferLength=Math.min(6,cfg.liveBackBufferLength);}return cfg; }
     valid(serial) { return serial === this.generation && !!this.id && !this.stopped; }
+    observePresentedFrame(id,timeMs){
+      if(id===this.id&&this.attached&&!this.video.seeking&&Number.isFinite(timeMs))
+        this.presentedFrame={id,timeMs,at:this.clock.now()};
+    }
+    bufferedProposal(state,targetMs,captionsOff){
+      const v=this.video,f=this.presentedFrame,now=this.clock.now(),position=(this.startSeconds+Number(v.currentTime))*1000;
+      if(!state||state.bufferedSeekRevision!==1||state.pending||state.producer!==this.id||!state.source||!state.seekable||state.liveEdgeMs!=null||
+          !captionsOff||!this.id||!this.attached||this.stopped||this.dvd||this.intentPaused||v.paused||v.seeking||v.ended||v.error||
+          this.blocked||this.recovering||this.rebuffering||this.remotePlaybackActive()||v.readyState<3||
+          !this.status||this.status.session!==this.id||this.status.activeRecording!==false||
+          !f||f.id!==this.id||now-f.at<0||now-f.at>1000||Math.abs(position-f.timeMs)>1000||
+          !Number.isFinite(targetMs)||targetMs<Math.max(position,f.timeMs)+3000||targetMs>this.durationMs-1000)return null;
+      try{for(let i=0;i<v.buffered.length;i++){
+        const start=(this.startSeconds+v.buffered.start(i))*1000,end=(this.startSeconds+v.buffered.end(i))*1000;
+        if(start<=position&&position<end&&targetMs<=end-1000)
+          return {generation:this.generation,epoch:this.controlEpoch,targetMs,source:JSON.stringify(state.source),
+            wire:{bufferedProducer:this.id,seekGeneration:state.source.seekGeneration,flushGeneration:state.source.flushGeneration,
+              observedMs:Math.round(f.timeMs),rangeStartMs:Math.round(start),rangeEndMs:Math.round(end)}};
+      }}catch(_){}return null;
+    }
+    applyBufferedSeek(proposal,state,captionsOff){
+      const offer=state&&state.bufferedSeek;
+      if(!proposal||!offer||!this.valid(proposal.generation)||this.controlEpoch!==proposal.epoch||
+          state.producer!==this.id||offer.producer!==this.id||offer.timeMs!==proposal.targetMs||JSON.stringify(state.source)!==proposal.source)return false;
+      // Recheck actual ranges, current frame, caption state and lifecycle AFTER
+      // the HTTP round trip. A stale reply must never move a newer decoder.
+      const check=this.bufferedProposal(Object.assign({},state,{pending:false}),proposal.targetMs,captionsOff);
+      if(!check)return false;
+      try{this.video.currentTime=(proposal.targetMs/1000)-this.startSeconds;this.presentedFrame=null;return true;}catch(_){return false;}
+    }
     notify(message) { if (this.o.message) this.o.message(message || ''); }
     error(error) { this.lastError = error && error.message ? error.message : String(error); if (this.o.error) this.o.error(this.lastError); }
     elementSnapshot() {
@@ -70,16 +104,48 @@
           buffered:ranges('buffered'),seekable:ranges('seekable'),played:ranges('played'),quality};
       }catch(_){return {available:false};}
     }
+    countFragment(stats){
+      const loaded=stats&&stats.loaded;
+      if(!Number.isSafeInteger(loaded)||loaded<0)return;
+      const previous=this.networkFragments.get(stats)||0;
+      this.networkBytes+=loaded>=previous?loaded-previous:loaded; // Retried request counter reset.
+      this.networkFragments.set(stats,loaded);
+    }
+    observeFragment(data,done){
+      const stats=data&&data.frag&&data.frag.stats;
+      if(!stats)return;
+      if(!this.networkFragments.has(stats)&&this.networkFragments.size>=8){
+        const oldest=this.networkFragments.keys().next().value;
+        this.countFragment(oldest);this.networkFragments.delete(oldest);
+      }
+      this.countFragment(stats);
+      if(done)this.networkFragments.delete(stats);
+    }
+    networkActivity(){
+      if(this.hls&&this.attached){
+        for(const stats of this.networkFragments.keys())this.countFragment(stats);
+        return {kind:'bytes',bytes:this.networkBytes,method:'HLS delivered fragment payload bytes'};
+      }
+      const speed=this.tsStats&&this.tsStats.speed;
+      if(this.tsPlayer&&this.attached&&this.tsStatsAt!==null&&this.clock.now()-this.tsStatsAt<=2500&&
+          Number.isFinite(speed)&&speed>=0)
+        // mpegts.js SpeedSampler.lastSecondKBps is KiB/s, despite the API name.
+        return {kind:'rate',kbps:speed*8.192,method:'MPEG-TS library recent payload rate'};
+      return {kind:'unavailable',method:'Browser does not expose recent payload transfer'};
+    }
     snapshot() {
+      const activity=this.networkActivity();
       return {id:this.id, status:this.status,statusAgeMs:this.statusReceivedAt===null?null:Math.max(0,this.clock.now()-this.statusReceivedAt),localTimeSeconds:Number(this.video.currentTime),transport:this.transport,streamSettings:this.streamSettings,tsStats:this.tsStats,tsVersion:this.tsVersion, startSeconds:this.startSeconds, durationMs:this.durationMs,
         timeMs:this.absoluteTime(), ahead:Core.bufferedAhead(this.video), paused:this.intentPaused,playbackRate:Number(this.video.playbackRate)||1,
         element:this.elementSnapshot(),
-        browserEngine:this.tsPlayer?'MPEG-TS / MSE':this.hls?'HLS / MSE':this.attached?'Native HLS':'Not attached',
+        delivery:this.tsPlayer&&this.webSocketDelivery?'websocket':this.transport,
+        browserEngine:this.tsPlayer?(this.webSocketDelivery?'WebSocket / MPEG-TS / MSE':'MPEG-TS / MSE'):this.hls?'HLS / MSE':this.attached?'Native HLS':'Not attached',
         browserDecoder:'Browser-managed (hardware/software not exposed)',
-        rebuffering:this.rebuffering, blocked:this.blocked, recovering:this.recovering,
+        socketHttpFallbackAttempted:this.socketHttpFallbackAttempted,socketHttpFallbackReason:this.socketHttpFallbackReason,
+        rebuffering:this.rebuffering, bufferUnderruns:this.bufferUnderruns, blocked:this.blocked, recovering:this.recovering,
         recoveries:this.budget.count, firstFrameMs:this.firstFrameMs, error:this.lastError,
         network:{throughputKbps:this.throughputAt&&this.clock.now()-this.throughputAt<15000?this.throughputKbps:null,
-          samples:this.throughputSamples,sampleId:this.throughputAt,sampleMs:this.throughputSampleMs||0,rawKbps:this.throughputRawKbps||null,method:this.hls?'fragment-body-transfer':'unavailable'},
+          samples:this.throughputSamples,sampleId:this.throughputAt,sampleMs:this.throughputSampleMs||0,rawKbps:this.throughputRawKbps||null,method:this.hls?'fragment-body-transfer':'unavailable',activity},
         startupTiming:{readyObservedMs:this.readyObservedMs,attachedMs:this.attachedMs,libraryWaitMs:this.libraryWaitMs,polls:this.startupPolls},
         attached:this.attached, starting:!!this.id && !this.attached,
         dvd:this.dvd,dvdGeneration:this.dvdGeneration,
@@ -97,9 +163,9 @@
         lastAppendAgeMs:this.lastAppendAt ? Math.max(0,this.clock.now()-this.lastAppendAt) : null,
         fragmentLoading:this.fragmentLoading, quotaLimited:this.quotaLimited,
         mseWorkerRequested:!!this.tsPlayer&&this.tsMseWorkerRequested===true,
-        hlsVersion:this.hlsVersion, workerEnabled:!!this.tsPlayer||!!(this.hls && this.hls.config.enableWorker),
-        workerRequested:!!this.tsPlayer||!!(this.hls && this.hls.config.enableWorker),
-        workerObserved:this.tsPlayer?'not observable by mpegts.js API':this.hls?'not observable by hls.js API':'none'};
+        hlsVersion:this.hlsVersion, workerEnabled:this.tsPlayer?this.tsWorkerRequested===true:!!(this.hls && this.hls.config.enableWorker),
+        workerRequested:this.tsPlayer?this.tsWorkerRequested===true:!!(this.hls && this.hls.config.enableWorker),
+        workerObserved:this.tsPlayer?(!this.tsWorkerRequested?(this.socketHttpFallbackAttempted?'main-thread byte-resume HTTP recovery':'main-thread custom byte-resume loader'):'not observable by mpegts.js API'):this.hls?'not observable by hls.js API':'none'};
     }
     absoluteTime() {
       // A video element retains its previous currentTime until load() resets it.
@@ -135,7 +201,7 @@
       return 'unknown';
     }
     state() {
-      return {expectedHlsSession:this.id, timeMs:this.absoluteTime(),playbackRevision:'web121.4',
+      return {expectedHlsSession:this.id, timeMs:this.absoluteTime(),playbackRevision:Playback.revision,
         videoWidth:this.video.videoWidth || 0, videoHeight:this.video.videoHeight || 0,
         bufferAheadMs:Math.max(0,Math.round(Core.bufferedAhead(this.video)*1000)),
         readyState:Number(this.video.readyState)||0,networkState:Number(this.video.networkState)||0,
@@ -145,11 +211,25 @@
         volume:this.video.volume, paused:this.intentPaused, ended:!!this.video.ended};
     }
     stop() {
+      this.controlEpoch++;this.presentedFrame=null;
       ++this.generation; this.stopped = true; this.attached = false;
       if (this.timer !== null) this.clock.clearTimeout(this.timer); this.timer = null;
       if (this.hls) { try { this.hls.destroy(); } catch (_) {} this.hls = null; }
-      if(this.tsPlayer){try{this.tsPlayer.destroy();}catch(_){}this.tsPlayer=null;}
-      this.tsStats=null;this.tsFallbackPending=false;this.mpeg2FallbackPending=false;
+      if(this.tsPlayer){
+        const instance=this.tsPlayer;this.tsPlayer=null;
+        // Pinned mpegts.js1.8 queues emitter callbacks in Promise microtasks.
+        // Destroying inline nulls that emitter before those callbacks run.
+        // Fence our old callbacks now, drain already queued vendor work, then
+        // destroy before a replacement may attach to the same video element.
+        // This is one microtask boundary, not a timer or suppressed page error.
+        const retirement=Promise.resolve().then(()=>{
+          try{instance.destroy();}catch(_){}
+          try{this.video.removeAttribute('src');this.video.load();}catch(_){}
+          if(this.tsRetirement===retirement)this.tsRetirement=null;
+        });
+        this.tsRetirement=retirement;
+      }
+      this.tsStats=null;this.tsFallbackPending=false;this.mpeg2FallbackPending=false;this.webSocketDelivery=false;
       this.id = ''; this.status = null; this.statusReceivedAt=null; this.inFlightStatus = null;this.dvd=false;this.dvdGeneration=0;
       this.nativeDvdStartAlignmentAttempted=false;this.nativeDvdStartAlignedSeconds=null;
       if(this.nativeDvdRemotePlaybackBefore!==null)this.video.disableRemotePlayback=this.nativeDvdRemotePlaybackBefore;
@@ -157,10 +237,14 @@
       this.nativeDvdFeatureFallbackAttempted=false;this.nativeDvdFeatureFallbackResult='';this.nativeDvdFeatureResumeFloorMs=null;
       this.nativeHlsFallbackAttempted=false;this.nativeHlsFallbackPending=false;this.nativeHlsFallbackResult='';this.nativeHlsInitialResumeSeconds=0;
       this.throughputKbps=null;this.throughputAt=0;this.throughputSamples=0;
-      this.rebuffering = false; this.recovering = false; this.playPending = false; this.recoveryWaitUntil = 0;
-      try { this.video.pause(); this.video.removeAttribute('src'); this.video.load(); } catch (_) {}
+      this.networkBytes=0;this.networkFragments.clear();this.tsStatsAt=null;
+      this.rebuffering = false; this.bufferUnderruns=0; this.recovering = false; this.playPending = false; this.recoveryWaitUntil = 0;
+      try {
+        this.video.pause(); // Stop/Home audio must remain immediate.
+        if(!this.tsRetirement){this.video.removeAttribute('src');this.video.load();}
+      } catch (_) {}
     }
-    async pollStatus(serial) {
+    async pollStatus(serial, startup) {
       serial = serial == null ? this.generation : serial;
       if (!this.valid(serial)) return null;
       const id = this.id;
@@ -168,7 +252,7 @@
       const entry = {serial};
       entry.promise = (async () => {
         try {
-          const st = await this.o.status(id);
+          const st = await (startup&&this.o.startupStatus?this.o.startupStatus(id):this.o.status(id));
           if (!this.valid(serial) || id !== this.id || (st.session && st.session !== id)) return null;
           this.status = st;
           this.statusReceivedAt=this.clock.now();
@@ -191,7 +275,7 @@
       const deadline = this.clock.now() + 45000;
       while (this.valid(serial) && this.clock.now() < deadline) {
         this.startupPolls++;
-        const st = await this.pollStatus(serial);
+        const st = await this.pollStatus(serial,true);
         if (!this.valid(serial)) return false;
         if (st) {
           this.notify('Starting video… ' + (Number(st.hlsSeconds) || 0).toFixed(1) + 's produced · ' +
@@ -207,6 +291,19 @@
       }
       if (!this.valid(serial)) return false;
       throw new Error('No playable HLS startup buffer after 45 seconds. Check FFmpeg in Diagnostics.');
+    }
+    prefersNative(requested,forceMse) {
+      return !forceMse&&(requested.player==='native'||((!requested.player||requested.player==='auto')&&
+        (!!this.o.nativePreferred||requested.nativeHlsSupported===true||requested.nativeHlsSupported==='true')));
+    }
+    prepare(event) {
+      // A source-authorized hint may overlap the selected local script with
+      // source/hardware preparation. It never attaches media, fetches a manifest,
+      // starts a producer, changes playback intent or downloads both libraries.
+      const requested=event&&event.streamSettings&&event.streamSettings.requested||{};
+      if(event&&event.transport==='mpegts')return Promise.resolve().then(()=>this.o.loadMpegts()).catch(()=>null);
+      if(this.prefersNative(requested,false))return Promise.resolve(null);
+      return Promise.resolve().then(()=>this.o.loadHls()).catch(()=>null);
     }
     async start(event, nativeDvdStillMse, nativeDvdFeatureMse, nativeHlsMse) {
       const keepPaused = (event.seek || event.recovery) ? this.intentPaused : !!event.paused;
@@ -241,26 +338,33 @@
       this.startedAt = this.lastPlayProgress = this.lastProduceProgress = this.clock.now();
       this.initialCopyGapAttempted=false;this.initialCopyGapAlignedSeconds=null;
       this.firstFrameMs = null;this.bufferPhase='startup';this.bufferTargetSeconds=6;
+      this.socketHttpFallbackAttempted=false;this.socketHttpFallbackReason='';
       this.readyObservedMs=null;this.attachedMs=null;this.libraryWaitMs=null;this.startupPolls=0;
       this.lastAppendAt=this.lastLoadAt=this.lastLoaderWake=this.clock.now();
       this.loaderWakeups=0;this.fragmentLoading=false;this.quotaLimited=false;this.hlsVersion='';this.appliedBufferKey='';
+      this.hlsNetworkFault=false;this.hlsManifestRetry=false;this.hlsNetworkSource='';
       this.transport=event.transport||'hls';this.streamSettings=event.streamSettings||null;this.tsVersion='';
+      if(this.tsRetirement){await this.tsRetirement;if(!this.valid(serial))return;}
       if(this.transport==='mpegts'){await this.startTs(event,serial);return;}
       if (!this.id || !event.playlistUrl) { this.error('Missing HLS session or playlist URL'); return; }
       this.notify('Starting video…');
       // Fetch the local vendor asset concurrently with FFmpeg's first segment,
       // not after waiting for a fixed ten seconds of produced video.
       const requested=event.streamSettings&&event.streamSettings.requested||{};
-      const nativePreferred=!forceMse&&(requested.player==='native'||((!requested.player||requested.player==='auto')&&
-        (!!this.o.nativePreferred||requested.nativeHlsSupported===true||requested.nativeHlsSupported==='true')));
+      const nativePreferred=this.prefersNative(requested,forceMse);
       const library = nativePreferred ? Promise.resolve(null) : Promise.resolve().then(() => this.o.loadHls()).catch(e => { return {loadError:e}; });
+      // Fetch only the selected library in parallel; retain the qualified
+      // media-attachment order. Early empty-MSE attachment showed a WebKit
+      // startup stall during WEB-145 and had no proven large latency benefit.
+      const serverReady=this.waitServerBuffer(serial);serverReady.catch(()=>{});
       try {
-        if (!await this.waitServerBuffer(serial)) return;
         const libraryWaitStarted=this.clock.now();
         const Hls = await library;
         if (!this.valid(serial)) return; // also guard the asynchronous script load
         this.libraryWaitMs=this.clock.now()-libraryWaitStarted;
+        if(!await serverReady||!this.valid(serial))return;
         const url = this.o.resolveUrl(event.playlistUrl);
+        this.hlsNetworkSource=url;
         if (Hls && !Hls.loadError && Hls.isSupported()) {
           const instance = new Hls(Object.assign(this.hlsConfig(false),{startPosition:this.resumeSeconds})); this.hls = instance;this.hlsVersion=Hls.version||'';
           const active = () => this.valid(serial) && this.hls === instance;
@@ -277,15 +381,25 @@
               this.bufferTargetSeconds=cap;
             }
             if (!data.fatal) return;
-            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && this.localNetworkRetries++ < 2) {
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !this.dvd) {
+              // A delivery outage is not evidence that FFmpeg failed. Fatal
+              // initial-manifest failure also leaves no levels for startLoad
+              // to reload. Retain this producer/decoder and let existing health
+              // polling make one bounded local retry per eight seconds.
+              this.hlsNetworkFault=true;
+              this.hlsManifestRetry=this.hlsManifestRetry||/manifest.*(?:error|timeout)/i.test(data.details||'');
+              this.fragmentLoading=false;
+            } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR && this.localNetworkRetries++ < 2) {
               try { instance.startLoad(Number(this.video.currentTime) || 0); } catch (e) { this.error(e); }
             } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && this.localMediaRetries++ < 2) {
               try { instance.recoverMediaError(); } catch (e) { this.error(e); }
             } else { this.recover('Fatal HLS error'); }
           });
           const listen=(event,fn)=>{if(event)instance.on(event,(name,data)=>{if(active())fn(data||{});});};
-          listen(Hls.Events.FRAG_LOADING,()=>{this.fragmentLoading=true;this.lastLoadAt=this.clock.now();});
+          listen(Hls.Events.FRAG_LOADING,data=>{this.fragmentLoading=true;this.lastLoadAt=this.clock.now();this.observeFragment(data,false);});
           listen(Hls.Events.FRAG_LOADED,data=>{
+            this.observeFragment(data,true);
+            this.hlsNetworkFault=false;this.hlsManifestRetry=false;this.localNetworkRetries=0;
             this.fragmentLoading=false;this.lastLoadAt=this.clock.now();
             // Exclude time waiting for the producer's first byte. A slow
             // encoder is not proof of a slow WAN. Cached/tiny transfers and
@@ -305,11 +419,14 @@
             // keeps running toward the much larger independent reserve target.
             this.promoteBuffer();this.maybePlay();
           });
-          instance.on(Hls.Events.MANIFEST_PARSED, () => { if (active()) this.maybePlay(); });
-          instance.loadSource(url); this.attached = true; instance.attachMedia(this.video);
+          instance.on(Hls.Events.MANIFEST_PARSED, () => { if (active()&&this.attached) {this.hlsManifestRetry=false;this.maybePlay();} });
+          instance.attachMedia(this.video);
+          if(!await serverReady||!active())return;
+          this.attached=true;instance.loadSource(url);
           // Explicit zero also applies to the loader, not only liveSync config.
           instance.startLoad(this.resumeSeconds);
         } else if (!forceMse&&this.video.canPlayType('application/vnd.apple.mpegurl')) {
+          if(!await serverReady||!this.valid(serial))return;
           this.video.src = url; this.attached = true; this.video.load();
           if(this.resumeSeconds>0){
             const resume=()=>{if(this.valid(serial)){try{this.video.currentTime=this.resumeSeconds;this.resumeSeconds=0;}catch(e){this.error(e);}this.maybePlay();}};
@@ -322,6 +439,7 @@
         if (this.valid(serial)) {if(nativeDvdStillMse===true)this.nativeDvdStillFallbackResult='attached';if(nativeDvdFeatureMse===true)this.nativeDvdFeatureFallbackResult='attached';if(nativeHlsMse===true)this.nativeHlsFallbackResult='attached';this.attachedMs=this.clock.now()-this.startedAt;this.scheduleHealth(serial);}
       } catch (e) {
         if (this.valid(serial)) {
+          if(this.hls&&!this.attached){try{this.hls.destroy();}catch(_){}this.hls=null;}
           if(forceMse){
             if(nativeDvdStillMse===true)this.nativeDvdStillFallbackResult='failed';
             if(nativeDvdFeatureMse===true)this.nativeDvdFeatureFallbackResult='failed';
@@ -344,7 +462,23 @@
         if(!this.valid(serial))return;
         if(!library||!library.getFeatureList().mseLivePlayback)throw new Error('This browser has no compatible MPEG-TS/MSE player');
         const cfg=Streaming.mpegtsConfig(this.settings().maxBufferSeconds);
+        this.webSocketDelivery=!!(event.streamSettings&&event.streamSettings.requested&&event.streamSettings.requested.player==='websocket');
+        if(this.webSocketDelivery){
+          const requested=event.streamSettings.requested;
+          const allowed=requested.allowFallback!==false&&requested.allowFallback!=='false';
+          cfg.customLoader=Streaming.webSocketLoader(library,this.o.WebSocket||globalThis.WebSocket,{
+            connectionTimeoutMs:allowed?2000:8000,allowHttpFallback:allowed,retryColdConnect:true,
+            fetch:this.o.fetch||globalThis.fetch,AbortController:this.o.AbortController||globalThis.AbortController,
+            onHttpFallback:reason=>{if(!active())return;this.webSocketDelivery=false;
+              this.socketHttpFallbackAttempted=true;this.socketHttpFallbackReason=reason;
+              this.notify('WebSocket connection delayed; using the same stream over HTTP.');}
+          });
+          // Functions cannot cross mpegts.js' worker structured-clone boundary.
+          // Keep byte-resume ownership correct; video decoding is still browser-managed.
+          cfg.enableWorker=false;
+        }
         this.tsMseWorkerRequested=cfg.enableWorkerForMSE===true;
+        this.tsWorkerRequested=cfg.enableWorker===true;
         const instance=library.createPlayer({type:'mpegts',isLive:false,url:this.o.resolveUrl(event.streamUrl)},cfg);
         this.tsPlayer=instance;this.tsVersion=library.version||'1.8.0';this.bufferTargetSeconds=cfg.lazyLoadMaxDuration;
         const active=()=>this.valid(serial)&&this.tsPlayer===instance;
@@ -353,7 +487,7 @@
           this.error('MPEG-TS '+type+' '+detail+(info&&info.msg?' '+info.msg:''));
           this.fallbackTs(this.lastError);
         });
-        instance.on(library.Events.STATISTICS_INFO,data=>{if(active()){this.tsStats=data;this.lastLoadAt=this.clock.now();}});
+        instance.on(library.Events.STATISTICS_INFO,data=>{if(active()){this.tsStats=data;this.tsStatsAt=this.clock.now();this.lastLoadAt=this.clock.now();}});
         instance.on(library.Events.MEDIA_INFO,data=>{if(active()){this.tsMediaInfo=data;this.maybePlay();}});
         instance.attachMediaElement(this.video);this.attached=true;instance.load();this.maybePlay();
         this.scheduleHealth(serial);
@@ -430,9 +564,27 @@
       // hls.js runs its loader continuously; increasing its target is enough.
       // Do not startLoad() on every update: that aborts healthy fragment requests.
     }
+    hlsDeliveryRetryEligible(status){
+      return this.hlsNetworkFault&&this.hls&&this.attached&&!this.dvd&&!this.stopped&&!this.recovering&&
+        status&&status.session===this.id&&!status.error&&status.playlistReady===true&&
+        (status.running===true||status.endList===true);
+    }
     maintainBuffer(status) {
       if(!this.hls||!this.attached||this.recovering||this.stopped)return;
       const now=this.clock.now(),ahead=Core.bufferedAhead(this.video),relative=Number(this.video.currentTime)||0;
+      if(this.hlsDeliveryRetryEligible(status)){
+        if(now-this.lastLoaderWake<8000)return;
+        this.lastLoaderWake=this.lastLoadAt=now;this.fragmentLoading=false;this.loaderWakeups++;this.localNetworkRetries++;
+        const position=Math.max(relative,this.firstFrameMs===null?this.resumeSeconds:0);
+        try{
+          if(this.hlsManifestRetry){
+            this.hls.config.startPosition=position;
+            this.hls.loadSource(this.hlsNetworkSource);
+          }
+          this.hls.startLoad(position);
+        }catch(error){this.error(error);}
+        return;
+      }
       if(ahead>0.25&&this.bufferPhase==='startup')this.promoteBuffer();
       const goal=Math.min(this.bufferTargetSeconds,Number(this.hls.config.maxMaxBufferLength)||this.bufferTargetSeconds);
       const available=Math.max(0,(Number(status&&status.hlsSeconds)||0)-relative);
@@ -483,6 +635,7 @@
       }).finally(() => { if (this.valid(serial)) this.playPending = false; });
     }
     control(action, value, userGesture) {
+      if(['play','pause','stop','flush','rate'].includes(action)){this.controlEpoch++;this.presentedFrame=null;}
       if (action === 'play') {
         this.intentPaused = false; this.blocked = false;
         this.lastPlayProgress = this.clock.now(); this.starvedAt = 0;
@@ -651,11 +804,21 @@
       }finally{if(this.valid(serial)&&this.id===id)this.nativeHlsFallbackPending=false;}
     }
     nativeBufferStallCandidate(serial,st){
-      const v=this.video,now=this.clock.now(),t=Number(v.currentTime);
+      const v=this.video,now=this.clock.now(),t=Number(v.currentTime),ahead=Core.bufferedAhead(v),frame=this.presentedFrame;
+      // A native decoder can keep HAVE_FUTURE_DATA and a buffered range while
+      // both its actual clock and presented pictures remain frozen. WEB-154
+      // reproduced this after latency was removed, even with adjustment Off.
+      // Require independent stale-picture evidence and foreground grace; a
+      // merely full buffer, slow decode, background resume or Pause is not it.
+      const bufferedFreeze=ahead>=.35&&!v.paused&&v.readyState>=2&&st&&st.running===true&&
+        now-this.lastPlayProgress>=20000&&frame&&frame.id===this.id&&
+        Number.isFinite(frame.at)&&now-frame.at>=20000&&
+        Math.abs(frame.timeMs-(this.startSeconds+t)*1000)<=1000&&
+        (!this.o.nativeWatchdogVisible||this.o.nativeWatchdogVisible());
       return this.valid(serial)&&this.transport==='hls'&&!this.dvd&&this.attached&&!this.hls&&!this.tsPlayer&&
         !this.intentPaused&&!this.blocked&&!this.recovering&&!this.remotePlaybackActive()&&!v.seeking&&!v.error&&
         !v.ended&&this.firstFrameMs!==null&&Number.isFinite(t)&&t>.1&&now-this.lastPlayProgress>=12000&&
-        Core.bufferedAhead(v)<.35&&st&&st.session===this.id&&st.dvd===false&&st.playlistReady===true&&
+        (ahead<.35||bufferedFreeze)&&st&&st.session===this.id&&st.dvd===false&&st.playlistReady===true&&
         st.playlistUrl==='hls/'+this.id+'/stream.m3u8'&&!st.error&&Number(st.hlsSeconds)-t>2;
     }
     async tryNativeBufferRepair(serial,st){
@@ -713,6 +876,10 @@
         }
       }
       this.progress();this.maintainBuffer(st);
+      // A healthy same-generation producer plus a known loader network fault
+      // stays a loader retry, not six replacement encoders during an outage.
+      // Real producer failure, source/Stop and native/DVD policies stay below.
+      if(this.hlsDeliveryRetryEligible(st))return;
       if(await this.tryNativeBufferRepair(serial,st))return;
       if(!this.valid(serial))return;
       if(await this.tryNativeDvdFeatureMse(serial,st))return;
@@ -782,6 +949,7 @@
         }else{
           if (!this.starvedAt) this.starvedAt = now;
           if (!finiteMediaTail && (st.running || producedAhead > 0.5)) {
+            if(!this.rebuffering)this.bufferUnderruns++;
             this.rebuffering = true;
             if (!nativeHls && !this.video.paused) this.video.pause();
             this.notify('Buffering… browser ' + ahead.toFixed(1) + 's · server ahead ' + producedAhead.toFixed(1) + 's');
@@ -904,5 +1072,8 @@
       }
     }
   }
+  // Keep passive feedback tied to the actual script revision, not the original
+  // WEB-121 telemetry-schema version. The source contract checks the HTML URL.
+  Playback.revision='web161.3';
   return Playback;
 });

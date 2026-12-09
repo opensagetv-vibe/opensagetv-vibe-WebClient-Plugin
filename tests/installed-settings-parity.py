@@ -4,7 +4,7 @@ import argparse,importlib.util,json,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--run-stock232',action='store_true');p.add_argument('--ui-only',action='store_true');p.add_argument('--task',default='WEB-133');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--run-stock232',action='store_true');p.add_argument('--ui-only',action='store_true');p.add_argument('--compact-stats',action='store_true');p.add_argument('--task',default='WEB-133');a=p.parse_args()
 if not a.run_stock232:raise SystemExit('Explicit stock232 commissioning required')
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
@@ -41,7 +41,7 @@ try:
    page=context.new_page();page.on('response',observe);errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
    page.add_init_script("localStorage.setItem('sagetvWebMiniClientId','DA92A86446BE');localStorage.setItem('sagetvWebStreaming.v1',JSON.stringify({player:'hls',videoMode:'transcode',encoder:'auto',videoKbps:2000,resolution:'480',deinterlace:'auto'}));localStorage.setItem('sagetvWebMiniClientSettings.v1',JSON.stringify({mute:true,maxBufferSeconds:30}));")
    try:
-    page.goto(cfg['web_base_url'].rstrip('/')+'/SageTVWebPlayer/miniclient.html?_vibeReload=web133.1',wait_until='domcontentloaded')
+    page.goto(cfg['web_base_url'].rstrip('/')+'/SageTVWebPlayer/miniclient.html?_vibeReload='+a.task.lower(),wait_until='domcontentloaded')
     page.wait_for_function("connectionStatus.textContent.toLowerCase().startsWith('connected')",timeout=45000)
     page.wait_for_function("gfxCanvas.width>0",timeout=15000)
     page.locator('#settingsToggle').click()
@@ -94,11 +94,33 @@ try:
     page.locator('#stage').focus();page.keyboard.press('ContextMenu');page.locator('#remoteStats').click()
     assert page.locator('#statsGauges').is_visible() and not page.locator('#stats').is_visible()
     page.locator('#remoteStatsInfo').click();assert page.locator('#stats').is_visible() and page.locator('#remotePanel').is_visible()
+    compact=None
+    if a.compact_stats:
+     import re
+     page.wait_for_timeout(3500)
+     text=page.locator('#stats').inner_text();assert re.search(r'Buffer Rate: *-?\d+\.\d+×',text),text[:500]
+     assert page.locator('#statsGauges [data-measurement=health] small').inner_text().endswith(('s','m'))
+     assert page.locator('#statsGauges [data-measurement=bitrate] small').inner_text().endswith(('kbps','Mbps'))
+     compact={'rateLine':next(line for line in text.splitlines() if line.startswith('Buffer Rate:')),'graphs':page.locator('#statsGauges').inner_text()}
+     # Exactly one stock seek, no replay, and require real decoded output again.
+     prior=page.evaluate('videoPlane.getVideoPlaybackQuality?.().totalVideoFrames??null')
+     seek=mcp('media.seek',context=identity,target_ms=120000,absolute=False)
+     if not seek.get('ok'):raise RuntimeError('Owned stock seek refused')
+     deadline=time.monotonic()+45
+     while True:
+      state=mcp('ui.state',context=identity)
+      if abs(state.get('mediaTimeMs',-1)-seek['absoluteTargetMs'])<15000:break
+      if time.monotonic()>deadline:raise RuntimeError('Owned stock file clock did not recover')
+      page.wait_for_timeout(300)
+     page.wait_for_function('previous=>videoPlane.videoWidth>0&&!videoPlane.paused&&videoPlane.currentTime>1&&(previous===null||videoPlane.getVideoPlaybackQuality().totalVideoFrames>previous)',arg=prior,timeout=45000)
+     page.wait_for_timeout(3500)
+     compact['seekAccepted']=True;compact['seekRecoveredAv']=True
+     compact['postSeekRateLine']=next(line for line in page.locator('#stats').inner_text().splitlines() if line.startswith('Buffer Rate:'))
     page.locator('#remoteStats').click();assert page.locator('#statsGauges').is_hidden() and page.locator('#stats').is_visible()
     page.screenshot(path=str(out/(stamp+'-'+engine+'-installed-stats.png')))
     page.locator('#remoteStatsInfo').click();assert page.locator('#statsPanel').is_hidden()
     assert not errors,errors
-    rows.append({'engine':engine,'installedTreeAndIndependentStats':True,'actualHls':True,'samples':samples,'physicalPhone':False})
+    rows.append({'engine':engine,'installedTreeAndIndependentStats':True,'actualHls':True,'samples':samples,'compactStats':compact,'physicalPhone':False})
    finally:
     retire();context.close();browser.close()
   report['passed']=True

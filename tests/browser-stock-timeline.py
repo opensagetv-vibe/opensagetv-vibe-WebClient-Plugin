@@ -8,8 +8,8 @@ ROOT=Path(__file__).resolve().parents[1]
 if os.environ.get('SAGETV_ALLOW_STOCK_TIMELINE')!='1':raise SystemExit('Explicit stock timeline commissioning required')
 OUT=Path(os.environ['SAGETV_ARTIFACT_DIR']).resolve()
 task=os.environ.get('SAGETV_TIMELINE_TASK','WEB-048')
-if task not in ('WEB-048','WEB-049','WEB-050') or OUT!=(ROOT/'artifacts/active'/task).resolve():raise SystemExit('Use the exact owned task artifact directory')
-cursor_mode=task in ('WEB-049','WEB-050')
+if task not in ('WEB-048','WEB-049','WEB-050','WEB-146') or OUT!=(ROOT/'artifacts/active'/task).resolve():raise SystemExit('Use the exact owned task artifact directory')
+cursor_mode=task in ('WEB-049','WEB-050','WEB-146')
 touch_mode=cursor_mode and os.environ.get('SAGETV_TIMELINE_TOUCH')=='1'
 stv_mode=os.environ.get('SAGETV_TIMELINE_STV','sagemc')
 if stv_mode not in ('sagemc','stock'):raise SystemExit('Unsupported STV')
@@ -22,7 +22,19 @@ engine=os.environ.get('SAGETV_BROWSER_ENGINE','webkit')
 if engine not in ('webkit','chromium'):raise SystemExit('Unsupported browser')
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-'+stv_mode+('-touch' if touch_mode else '-mouse');inputs=[];borrowed_stock=False
 def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True)
-def api(action,**v):return C.request(cfg,'/SageTVWebPlayer/api/miniclient',dict(action=action,session=owned,**v))
+def api(action,**v):
+    # Use the page's authenticated persistent same-origin connection. Fresh
+    # host sockets have unrelated TCP-connect outliers; blocking that host
+    # thread also prevents Playwright's normal page/auth event pump. Exactly
+    # one ordered request is sent, never retried on an uncertain result.
+    if page is not None and not page.is_closed():
+        reply=page.evaluate('''async ({action,values})=>{
+          const r=await fetch('api/miniclient?action='+encodeURIComponent(action),{method:'POST',body:new URLSearchParams(values),cache:'no-store'});
+          return {ok:r.ok,status:r.status,value:await r.json()};
+        }''',{'action':action,'values':dict(session=owned,**v)})
+        if not reply['ok']:raise RuntimeError('Owned MiniClient control HTTP '+str(reply['status']))
+        return reply['value']
+    return C.request(cfg,'/SageTVWebPlayer/api/miniclient',dict(action=action,session=owned,**v))
 def observed(response):
     global owned
     if '/api/miniclient' not in response.url:return

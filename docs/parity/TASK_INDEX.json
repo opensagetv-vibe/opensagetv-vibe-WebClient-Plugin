@@ -1758,7 +1758,7 @@
           "title": "Provider-neutral DVD representation",
           "work": "Implement dvd_mpegts_v1/transformed_main_feature only against a verified extended-Core/provider contract; keep native interactive DVD separate.",
           "acceptance": "Transport telemetry proves the provider path really ran; fallback is explicit, not incorrectly labeled transformed hardware playback.",
-          "status": "UNAVAILABLE_STOCK_CONTRACT",
+          "status": "COMPLETE_LOCAL",
           "evidence": []
         },
         {
@@ -1964,7 +1964,7 @@
   ],
   "package_kind": "STOCK_SERVER_BETA_SCOPED_ACCEPTANCE",
   "progress": {
-    "completed": 121,
+    "completed": 122,
     "total": 127,
     "removed": 3,
     "flagged": 2

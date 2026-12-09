@@ -4,6 +4,140 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
+WEB-163 corrects the QSV hardware-frame handoff for selected CPU YADIF/BWDIF
+filters. Explicit frame download retains hardware decode/encode while reporting
+the filter stage as Software; GPU-only QSV and other vendors keep their paths.
+Native Windows185 qualification and exact installed scope remain in TASKS.md.
+
+WEB-154 adds a bounded client-only repair for native HLS that reports buffered
+media but presents no new pictures or clock progress for20 seconds. It preserves
+the existing producer and actual position, respects fallback/foreground/user
+intent, and does not restart FFmpeg or modify stock Core. Actual iPhone
+before/after control and qualification scope are in results/WEB-154/RESULT.md.
+
+WEB-152/shared ADAPT-006 removes a lifetime two-successful-switch limit. Exact
+presented handoffs reset consecutive attempts, not cooldown or the saved maximum.
+The conservative startup rate can now recover toward the ceiling while real
+buffer reserve permits. Stock232 Chrome reaches8000 in seven automatic changes;
+independent encoded packets measure8097.6kbps. See results/WEB-152/RESULT.md for
+current host-engine/pressure qualification and physical-phone/network limits.
+
+WEB-150 changes new/reset browser preferences to30s Buffer Target, Auto
+Startup Segments and Unified Graphics On (experimental; reconnect). Existing
+saved targets/graphics choices survive. Choices match Android SETTINGS-006;
+native Safari and provider limits remain authoritative, not a guaranteed fill.
+
+WEB-149 gives ordinary transcoded file producers per-session backpressure,
+similar to Android Push: fill the configured browser reserve promptly, then
+slow production as the reserve fills. Existing state reports carry the target;
+no extra browser timer, encoder restart or bitrate/quality reduction is used.
+The portable pipe gate uses an original-video copy, not a second encode, and
+reuses the existing caption outlet when enabled. Copy/DVD/pipe/concat keep
+their established policies. Missing/stale feedback has a conservative progress
+budget rather than a permanent stall. Stock SageTV Core stays unchanged.
+
+WEB-147 makes **Continuous HTTP MPEG-TS / MSE** the default for new or reset
+Web preferences. Existing saved delivery selections are preserved. Unsupported
+playback retains the existing permission-controlled HLS fallback; automatic
+bitrate adjustment and DVD retain their qualified HLS routes. This changes no
+Android setting and does not imply every browser/network starts faster.
+
+Development WEB-146 adds a negotiated decoder-local forward seek for completed
+ordinary recordings already buffered, with fresh presented-frame and exact
+source/seek/flush custody. Both STV and browser captions must be known Off,
+with no selected file subtitles; backward/live/DVD/unknown/out-of-buffer and
+native STV seeks retain the existing owned replacement. A real target frame,
+not API acceptance, completes the transaction. Refusal/timeout falls back once.
+An actual frame witness survives delayed server confirmation without an early
+fake ACK. Older clients/providers retain ordinary playback. See the
+[latency methodology](docs/STREAMING_LATENCY.md); physical Safari is separate.
+An optional per-UI monotonic request sequence also refuses an older overlapping
+browser seek that arrives after the newer intent; absent sequences keep the
+legacy route without a new required dependency.
+
+Development WEB-145 reduces startup preparation: matching successful hardware
+proof survives idle browser connections, and a successful real QSV pipeline
+avoids a second encoder initialization. Runtime/settings/failure invalidation,
+strict fallback and bounded unpublished retry remain. A source-authorized hint
+loads only the selected browser library during server preparation; native HLS
+does not download an unnecessary MSE library. Startup uses a compact actual
+readiness snapshot, then resumes full diagnostics. Existing reserve and media
+attachment ordering are preserved. Early empty-MSE attachment was withdrawn
+after a WebKit trial stall; do not infer a universal startup latency or physical
+iPhone/VPN qualification. See the current [latency methodology](docs/STREAMING_LATENCY.md).
+
+Development WEB-143 adds compact Network ACT/AVG/PEAK statistics: recent payload
+activity, rolling10s average and visible-session peak. HLS byte intervals and
+MPEG-TS library recent rates are distinguished; stale/native-browser observations
+are unknown. This is display-only, not a bandwidth-driven bitrate policy.
+Fixed-width/mobile and actual Chrome/WebKit transport/seek/hide-show checks pass
+their documented scope in artifacts/results/WEB-143/RESULT.md.
+
+Development WEB-142 ports applicable Android startup/seek work without copying
+Android-specific clock or protocol assumptions. A successful complete GPU
+decode/filter/encode probe no longer repeats its standalone decoder test;
+failed or absent GPU filters retain independent capability checks. Buffer
+feedback has receipt-clock jitter margin, and shared MIM ADAPT-005 preserves a
+confirmed healthy rate across ordinary segment-refill dips and seeks. HLS
+remains adaptive; HTTP/experimental WebSocket comparisons and simulated remote
+limits have separate measurements. Cold probes, browser decoder attachment
+and stock-owned seek replacement still have real costs. See
+[latency methodology](docs/STREAMING_LATENCY.md); no physical iPhone/VPN or
+universal Android-equivalent timing is implied.
+
+Unreleased WP15-002 adds an optional revision5 Client Extension DVD provider
+profile. Its H.264/AAC feature is packaged as copy-only HLS; native menus and
+missing/older/failed providers keep native playback. Both browser preferences
+default off, and the selected UI's administrator-enabled navigator hook remains
+separate. Feature encoder/bitrate use provider policy. See
+[the DVD provider contract](docs/DVD_PROVIDER_CONTRACT.md) for selection,
+physical audio/subtitle identity, title clocks, recovery and qualification limits.
+
+WEB-121 follow-up2026-12-01 corrects passive feedback to identify the loaded
+playback asset (web139.2), with a drift-rejecting source contract. Installed
+stock232 Chrome/WebKit recover actual pictures/clock on the same producer after
+a25s browser HLS delivery outage; this is not a reproduction or explanation of
+the historical broken-pipe cause, physical Safari or VPN certification.
+See artifacts/results/WEB-121/NON_PHONE_2026-12-01.md and
+[browser-only casting boundaries](docs/VIDEO_CASTING.md). User requests continued
+non-phone work; actual native-Safari and receiver rows remain pending, not PASS.
+
+Development WEB-139 keeps successful hardware capability for the connection,
+invalidates it on hardware settings/runtime/failure/disconnect, and permits one
+bounded unpublished fresh-probe retry. Bitrate-only adaptation retains cache.
+Short-underrun feedback and shared ADAPT-003 pressure history now qualify eventual
+800kbps recovery in both host engines; user floors/ceilings remain authoritative.
+Cold first checks and initial adaptation can still take time. See
+artifacts/results/WEB-139 for timings, failed intermediates and network/DVD-clock
+limits, not universal VPN/iPhone/all-DVD certification. WEB-138's remote-first
+startup/seek policy and original comparison remain in artifacts/results/WEB-138.
+
+Development WEB-135 adds an opt-in **WebSocket / MPEG-TS (Fixed, Experimental)**
+transport. It reuses the same owned producer with bounded byte-resume delivery;
+Continuous HTTP MPEG-TS is the new/reset default; HLS remains the fallback
+and the route for automatic bitrate adjustment.
+No stock Core/FFmpeg/Jetty replacement or extra encoder is needed. Diagnostics
+distinguish selected/actual delivery and main-thread WebSocket IO from regular
+worker-based TS. WEB-137 can resume a cold socket or lazy-refill connection
+through authenticated HTTP at the verified next byte of that same producer,
+without resetting the decoder or captions. Strict refusal remains available.
+See [transport details](docs/WEBSOCKET_TRANSPORT.md) and its
+own qualification result; this is not yet a public release or physical-iPhone
+certification.
+
+The [latency comparison](docs/STREAMING_LATENCY.md) records both clients'
+disposition for every finding. HLS remains the adaptation/fallback route;
+optional continuous delivery is not a claim that every connection starts
+faster. Host WebKit results do not certify physical Safari or VPN behavior.
+
+Development WEB-134 adds Android-style compact fixed-width statistics with
+independent graph/information icons. Health and bitrate use paired values and
+anchored units; signed Buffer Rate distinguishes filling from draining. Native
+Safari target/CPU remain unknown; encoder target is not measured bitrate.
+Existing preferences, HLS/MSE/native playback and shared MIM policy are retained.
+Both-engine local and installed stock232 HLS/seek checks pass; no new physical
+iPhone or publication claim. See artifacts/results/WEB-134/RESULT.md.
+
 Development WEB-133 restores compact General, Playback, Transport, Input,
 Diagnostics and Recovery tabs, removes verbose descriptions and duplicate
 selected-value rows, and keeps narrow phone titles in one scrollable row. Existing
@@ -19,7 +153,11 @@ official generated catalog/checksum refreshed; refresh the plugin list for updat
 Current development uses only the **STV/SageMC MiniClient**. Old index/client
 bookmarks redirect there; legacy/Wasm players are no longer offered or cached.
 Transcoding has a simpler **Fixed (Adjusted)** switch with adjacent Minimum/
-Maximum bitrate. Off uses Maximum; On starts at Maximum, uses HLS and reports
+Maximum bitrate. Off uses Maximum. With the optional ADAPT-002 provider, On
+starts HLS conservatively (one quarter of Maximum, bounded to 1000..2000kbps
+and the user's Minimum/Maximum), not at a LAN-sized rate. Same-source seeks
+retain a recent healthy rate without raising a pressure-reduced rate. An old
+provider retains the previous Maximum startup. The browser reports
 buffer state to shared MIM ADAPT-001. MIM decides changes within the supplied
 range; no bandwidth estimate is required, including native Safari. Missing
 capability retains Fixed playback. Changes use existing Save/Apply semantics.

@@ -5,10 +5,11 @@ Record reservation, deletion, watched-state clearing or server setting change.
 Stock Watch of a currently airing TV file may resume its live capture; the exact
 owned UI is stopped at teardown, never a scheduled recording cancellation.
 """
-import argparse,importlib.util,json,os,time
+import argparse,importlib.util,json,os,time,re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
+expected_revision=re.search(r'js/miniclient-playback\.js\?v=3\.3\.0-(web\d+\.\d+)',(root/'src/main/webapp/miniclient.html').read_text()).group(1)
 spec=importlib.util.spec_from_file_location('commission',root/'scripts/commission-mobile.py')
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c);cfg=c.configuration()
 p=argparse.ArgumentParser();p.add_argument('--run-stock232',action='store_true');p.add_argument('--media-id',type=int,required=True);p.add_argument('--health-seconds',type=int,default=0);p.add_argument('--recovery-probe',action='store_true');args=p.parse_args()
@@ -97,7 +98,7 @@ try:
             wait(lambda:page.locator('#videoPlane').evaluate('v=>v.readyState>=2&&!v.paused&&v.currentTime>.5'),90)
             first_frames=page.locator('#videoPlane').evaluate('v=>v.getVideoPlaybackQuality().totalVideoFrames');page.wait_for_timeout(3000)
             last_frames=page.locator('#videoPlane').evaluate('v=>v.getVideoPlaybackQuality().totalVideoFrames');current_producer=producer()
-            if last_frames<=first_frames or current_producer.get('streamHealth',{}).get('browserRevision')!='web121.4':
+            if last_frames<=first_frames or current_producer.get('streamHealth',{}).get('browserRevision')!=expected_revision:
                 raise RuntimeError('Replacement lacks real decoded progress or exact loaded revision')
             report['rows'].append({'gate':'single-async-recovery-real-decoded-output','passed':True,'acceptanceMs':latency,
                 'targetMs':target,'frames':last_frames-first_frames,'before':previous,'after':current_producer})

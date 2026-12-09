@@ -62,7 +62,7 @@ async def evaluate(session,expression):
   # Bounded relative re-positioning is explicit test setup, never a click,
   # guessed absolute location, replay of an uncertain command or touch event.
   await owner.arm()
-  for dx,dy in ((100,100),(-200,-200),(200,100),(-100,100)):
+  for dx,dy in ((100,100),(-100,-100),(100,100),(-100,100)):
    await owner.send('mouse',dx=dx,dy=dy,wheel=0,click=False);await asyncio.sleep(.3)
    if await ev('__phoneInput.moves')>0:break
   await owner.close()

@@ -1,0 +1,2 @@
+/* Retire only this restored observer; no playback or settings commands. */
+(()=>{const s=window.__iphoneGate;if(!s||s.companionForm||localStorage.getItem('sagetvWebMiniClientSettings.v1')!==s.settings||localStorage.getItem('sagetvWebStreaming.v1')!==s.streaming)throw Error('Preserve changed/borrowed owner');s.cleanup();delete window.__iphoneGate;return{observerRemoved:true,profilesUnchanged:true}})()

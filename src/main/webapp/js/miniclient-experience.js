@@ -46,6 +46,16 @@
         if(this.intent.phase!=='presented'||state.error||state.pending)
           this.intent.phase=state.error?'failed':state.pending?'preparing':state.producerReady?'waiting-for-browser':'waiting-for-segments';
         this.intent.error=state.error||null;this.note(this.intent.phase);
+        const proof=this.intent.bufferedFrame;
+        if(proof&&!state.pending&&!state.error&&state.producerReady&&proof.producer===this.producer&&
+            proof.epoch===JSON.stringify([this.key,state.source.seekGeneration,state.source.flushGeneration])&&
+            Number(state.bufferedSeekCompleted)>proof.completed){
+          // The target frame was genuinely observed while the server ACK was
+          // in flight. A slow control connection must not erase that witness
+          // or require playback to return to the target a second time.
+          this.intent.phase='presented';this.intent.presentedMs=proof.elapsed;
+          this.displayed=proof.timeMs;this.note('presented');this.intent.bufferedFrame=null;
+        }
       }
       return true;
     }
@@ -63,7 +73,7 @@
       const intent={id:'web_'+(++this.serial),target,accepted:null,phase:'sending',startedAt:this.clock(),error:null};
       this.intent=intent;this.draft=null;this.note('sending');if(this.o.changed)this.o.changed();
       try{
-        const reply=await this.o.seek({requestId:intent.id,sourceGeneration:state.source.sourceGeneration,timeMs:target});
+        const reply=await this.o.seek({requestId:intent.id,requestSequence:this.serial,sourceGeneration:state.source.sourceGeneration,timeMs:target});
         if(this.intent!==intent||this.key!==key)return false;
         intent.ackMs=Math.max(0,this.clock()-intent.startedAt);
         if(!reply||reply.ok===false)throw new Error(reply&&reply.stale?'Recording changed; choose the position again.':'Seek was not accepted.');
@@ -75,7 +85,14 @@
       }finally{if(this.o.changed)this.o.changed();}
     }
     presented(producer,timeMs){
-      if(!this.state||this.state.pending||producer!==this.producer||!finite(timeMs)||timeMs<0)return;
+      if(!this.state||producer!==this.producer||!finite(timeMs)||timeMs<0)return;
+      if(this.state.pending){
+        const i=this.intent,offer=this.state.bufferedSeek;
+        if(i&&offer&&offer.requestId===i.id&&offer.producer===producer&&!i.bufferedFrame&&Math.abs(timeMs-Number(i.accepted))<1000)
+          i.bufferedFrame={producer,timeMs,elapsed:this.clock()-i.startedAt,completed:Number(this.state.bufferedSeekCompleted)||0,
+            epoch:JSON.stringify([this.key,this.state.source.seekGeneration,this.state.source.flushGeneration])};
+        return;
+      }
       this.displayed=timeMs;
       const intent=this.intent;
       if(intent&&intent.phase!=='failed'&&this.state.requestId===intent.id&&!this.state.pending&&Math.abs(timeMs-Number(intent.accepted))<2000){

@@ -6,9 +6,12 @@ import java.util.*;
 /** One input, browser-compatible output, and optional original-video CC tap. No shell or raw user arguments. */
 final class StreamCommand {
     static List<String> build(TranscoderManager.Probe p,File input,boolean concat,boolean pipe,double start,File dir,StreamPlan plan) {
+        return build(p,input,concat,pipe,start,dir,plan,false);
+    }
+    static List<String> build(TranscoderManager.Probe p,File input,boolean concat,boolean pipe,double start,File dir,StreamPlan plan,boolean bufferGate) {
         StreamOptions o=plan.options;List<String> c=new ArrayList<String>();
         add(c,p.executable,"-hide_banner","-loglevel","warning","-y","-nostats","-progress",new File(dir,"progress.log").getAbsolutePath());
-        boolean runtimeRate=o.runtimeBitrateControl&&!pipe&&!o.ts()&&!plan.copyVideo&&o.bFrames==0&&"h264_qsv".equals(p.videoEncoder)&&RuntimeRateControlBridge.enabled();
+        boolean runtimeRate=o.runtimeBitrateControl&&!pipe&&!o.ts()&&!plan.copyVideo&&o.bFrames==0&&RuntimeRateControlBridge.supportsEncoder(p.videoEncoder)&&RuntimeRateControlBridge.enabled();
         if(runtimeRate){
             add(c,"-sagetvruntimebitrate");
             // Otherwise a fast GPU can encode minutes ahead before the first
@@ -26,16 +29,23 @@ final class StreamCommand {
         boolean scale=transcoding&&!"source".equals(o.resolution);
         boolean frameRate=transcoding&&!"source".equals(o.fps);
         boolean gpuFilterPath=usesGpuFilters(p,plan);
-        addHardwareDecode(c,p,gpuFilterPath);
+        // QSV decoding can retain hardware surfaces even without an explicit
+        // output-format option. CPU YADIF/BWDIF/scale cannot consume those
+        // surfaces through an implicit swscale conversion (FFmpeg -40).
+        // Request a known hardware frame format and download it explicitly;
+        // retain QSV decoding/encoding rather than silently CPU-decoding.
+        boolean downloadQsvFrames=transcoding&&!gpuFilterPath&&p.hardwareDecode&&
+                p.decodeAccelerator!=null&&p.decodeAccelerator.toLowerCase(Locale.ROOT).contains("qsv");
+        addHardwareDecode(c,p,gpuFilterPath||downloadQsvFrames);
         if(transcoding&&"h264_vaapi".equals(p.videoEncoder)&&!gpuFilterPath)
-            add(c,"-vaapi_device",System.getProperty("sagetv.webplayer.vaapiDevice","/dev/dri/renderD128"));
+            add(c,"-vaapi_device",HardwareDeviceBridge.renderDevice());
 
         if(concat)add(c,"-f","concat","-safe","0");
         add(c,"-i",pipe?"pipe:0":input.getAbsolutePath(),"-map","0:v:0","-map",plan.audioMap,"-sn","-dn");
 
         if(plan.copyVideo)add(c,"-c:v","copy");
         else {
-            String vf=gpuFilterPath?gpuVideoFilter(p.videoEncoder,o,plan,deinterlace,scale,frameRate):softwareVideoFilter(p.videoEncoder,o,plan,deinterlace,scale,frameRate);
+            String vf=gpuFilterPath?gpuVideoFilter(p.videoEncoder,o,plan,deinterlace,scale,frameRate):softwareVideoFilter(p.videoEncoder,o,plan,deinterlace,scale,frameRate,downloadQsvFrames);
             if(!vf.isEmpty())add(c,"-vf",vf);
             add(c,"-c:v",p.videoEncoder);
             if("libx264".equals(p.videoEncoder))add(c,"-preset","veryfast","-tune","zerolatency");
@@ -46,7 +56,14 @@ final class StreamCommand {
             // output CFR after GPU decode/VPP so frames stay hardware-backed.
             if(gpuFilterPath&&frameRate&&("h264_nvenc".equals(p.videoEncoder)||"h264_vaapi".equals(p.videoEncoder)))
                 add(c,"-r",fps(o.fps),"-fps_mode","cfr");
-            add(c,"-b:v",o.videoKbps+"k","-maxrate",Math.round(o.videoKbps*1.25)+"k","-bufsize",(o.videoKbps*2)+"k","-bf",String.valueOf(o.bFrames));
+            boolean boundedQsv=boundedQsvRate(p.videoEncoder,System.getProperty("os.name",""),o.bFrames);
+            add(c,"-b:v",o.videoKbps+"k","-maxrate",(boundedQsv?o.videoKbps:Math.round(o.videoKbps*1.25))+"k","-bufsize",(o.videoKbps*2)+"k","-bf",String.valueOf(o.bFrames));
+            if(boundedQsv) {
+                // Match the independently qualified owned MIM QSV budget.
+                // No silent resolution/FPS change; low Source budgets trade
+                // detail for bandwidth. Other vendors/Windows/Copy unchanged.
+                add(c,"-bitrate_limit","0","-look_ahead","0","-async_depth","1");
+            }
             int rate=(int)Math.ceil("source".equals(o.fps)?sourceFps(plan.video):Double.parseDouble(o.fps));
             int gop=Math.max(1,Math.min(600,rate*o.keyFrameSeconds));
             add(c,"-g",String.valueOf(gop),"-force_key_frames","expr:gte(t,n_forced*"+o.keyFrameSeconds+")");
@@ -80,13 +97,17 @@ final class StreamCommand {
             add(c,"-f","hls","-hls_time",String.valueOf(segmentSeconds),"-hls_init_time","1","-hls_segment_type","mpegts","-hls_list_size","0","-hls_playlist_type","event");
             add(c,"-hls_flags",plan.copyVideo?"temp_file":"independent_segments+temp_file","-hls_segment_filename",new File(dir,"seg_%05d.ts").getAbsolutePath(),new File(dir,"stream.m3u8").getAbsolutePath());
         }
-        if(o.captionsEnabled()) {
+        if(o.captionsEnabled()||bufferGate) {
             // Stream-copy, not a second video encode. Original A/53 bytes bypass
             // encoder-specific caption preservation. A Java drain extracts only
             // timed CC triples; original video is never sent twice to the browser.
             add(c,"-map","0:v:0","-c:v","copy","-an","-sn","-dn","-muxdelay","0","-muxpreload","0","-flush_packets","1","-avoid_negative_ts","make_zero","-f","mpegts","pipe:1");
         }
         return c;
+    }
+
+    static boolean boundedQsvRate(String encoder,String os,int bFrames) {
+        return bFrames==0&&"h264_qsv".equals(encoder)&&os.toLowerCase(Locale.ROOT).contains("linux");
     }
 
     private static void addHardwareDecode(List<String> c,TranscoderManager.Probe p,boolean gpuFrames){
@@ -97,7 +118,7 @@ final class StreamCommand {
         }else if(d.contains("qsv")){
             add(c,"-hwaccel","qsv");if(gpuFrames)add(c,"-hwaccel_output_format","qsv");
         }else if(d.contains("vaapi")){
-            add(c,"-hwaccel","vaapi","-hwaccel_device",System.getProperty("sagetv.webplayer.vaapiDevice","/dev/dri/renderD128"));if(gpuFrames)add(c,"-hwaccel_output_format","vaapi");
+            add(c,"-hwaccel","vaapi","-hwaccel_device",HardwareDeviceBridge.renderDevice());if(gpuFrames)add(c,"-hwaccel_output_format","vaapi");
         }else if(d.contains("d3d11"))add(c,"-hwaccel","d3d11va");
         else if(d.contains("dxva2"))add(c,"-hwaccel","dxva2");
         else if(d.contains("videotoolbox"))add(c,"-hwaccel","videotoolbox");
@@ -131,8 +152,9 @@ final class StreamCommand {
         return join(chain,",");
     }
 
-    private static String softwareVideoFilter(String encoder,StreamOptions o,StreamPlan plan,boolean deinterlace,boolean scale,boolean frameRate){
+    private static String softwareVideoFilter(String encoder,StreamOptions o,StreamPlan plan,boolean deinterlace,boolean scale,boolean frameRate,boolean downloadQsvFrames){
         StringBuilder vf=new StringBuilder();
+        if(downloadQsvFrames)vf.append("hwdownload,format=nv12,");
         if(deinterlace)vf.append("bwdif".equals(o.deinterlaceFilter)?"bwdif":"yadif").append("=mode=send_frame:parity=auto:deint=").append("on".equals(o.deinterlace)?"all":"interlaced").append(',');
         if(scale)vf.append("scale=w=-2:h='min(ih,").append(o.resolution).append(")':force_divisible_by=2,");
         if(frameRate)vf.append("fps=").append(fps(o.fps)).append(',');

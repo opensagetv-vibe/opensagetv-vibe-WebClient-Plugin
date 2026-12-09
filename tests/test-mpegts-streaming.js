@@ -21,6 +21,33 @@ function fixture(){
 }
 (async()=>{
  let count=0;async function test(name,fn){await fn();console.log('PASS '+name);count++;}
+ await test('explicit WebSocket keeps byte-resume loader on main IO and reports actual delivery',async()=>{
+  const f=fixture();f.lib.BaseLoader=class{};f.player.o.WebSocket=class{};
+  await f.start('ws',{streamUrl:'socket/'+'a'.repeat(32)+'/stream.ts',streamSettings:{requested:{...Streaming.DEFAULTS,player:'websocket'}}});
+  assert.equal(f.fallbacks.length,0);assert.equal(typeof f.instances[0].config.customLoader,'function');
+  assert.equal(f.instances[0].config.enableWorker,false);assert.equal(f.player.snapshot().delivery,'websocket');assert.equal(f.player.snapshot().workerRequested,false);f.player.stop();
+ });
+ await test('unavailable WebSocket loader uses the existing single owned HLS fallback',async()=>{
+  const f=fixture();await f.start('ws',{streamSettings:{requested:{...Streaming.DEFAULTS,player:'websocket'}}});
+  assert.equal(f.fallbacks.length,1);assert.equal(f.instances.length,0);f.player.stop();
+ });
+ await test('same-producer HTTP loader status preserves decoder/pause/offset/quality and reports actual worker policy',async()=>{
+  const f=fixture(),id='a'.repeat(32);f.lib.BaseLoader=class{};f.player.o.WebSocket=class{};
+  const real=Streaming.webSocketLoader;let options;
+  Streaming.webSocketLoader=(lib,socket,opts)=>{options=opts;return real(lib,socket,opts);};
+  try{
+   await f.start(id,{streamUrl:'socket/'+id+'/stream.ts',startSeconds:120,paused:true,streamSettings:{requested:{...Streaming.DEFAULTS,player:'websocket',videoKbps:2000}}});
+   f.player.control('pause');const original=f.instances[0],serial=f.player.generation;
+   assert(options.allowHttpFallback);assert.equal(options.connectionTimeoutMs,2000);options.onHttpFallback('connect-timeout',5000);
+   assert.equal(f.instances.length,1);assert(!original.destroyed);assert.equal(f.player.id,id);assert.equal(f.player.generation,serial);
+   assert.equal(f.player.startSeconds,120);assert(f.player.intentPaused);assert(f.video.paused);
+   assert.equal(f.player.streamSettings.requested.videoKbps,2000);assert.equal(f.player.streamSettings.requested.player,'websocket');
+   assert.equal(f.player.snapshot().delivery,'mpegts');assert.equal(f.player.snapshot().workerRequested,false);
+   assert.equal(f.fallbacks.length,0);assert.equal(f.recoveries.length,0);
+   const oldCallback=options.onHttpFallback;await f.start('new');oldCallback('late',0);
+   assert.equal(f.player.snapshot().socketHttpFallbackAttempted,false);assert.equal(f.player.snapshot().workerRequested,true);f.player.stop();
+  }finally{Streaming.webSocketLoader=real;}
+ });
  await test('web settings match validated server ranges, migrate schema 1, and preserve literal CEA choices',()=>{const legacy={videoKbps:4000,audioKbps:128,encoder:'qsv',audioLanguage:'es',captions:'708',captionService:2,audioTrack:4};const normalized=Streaming.normalize(legacy);assert.equal(normalized.profileSchemaVersion,8);assert.equal(normalized.captionAuthority,'off');assert.equal(normalized.captions,'708');assert.equal(normalized.captionService,2);const p=Streaming.toParams(normalized);assert.equal(p.stream_videoKbps,4000);assert.equal(p.stream_audioKbps,128);assert.equal(p.stream_encoder,'qsv');assert.equal(p.stream_captionService,2);assert.equal(p.stream_subtitleTrack,-1);assert.equal(p.stream_subtitleMode,'off');assert.equal(p.stream_subtitleForcedOnly,false);assert.throws(()=>Streaming.normalize({videoKbps:'1;bad'}));assert.throws(()=>Streaming.normalize({captions:'608',captionService:5}));const tele=Streaming.normalize({captions:'teletext',captionPage:888,captionLanguage:'eng'});assert.equal(tele.captionPage,888);assert.equal(tele.captionLanguage,'eng');});
  await test('MPEG-TS startup is independent of large reserve and never uses HLS segment gate',async()=>{const f=fixture();f.st.segments=0;await f.start();await flush();assert.equal(f.instances.length,1);assert.equal(f.instances[0].config.enableStashBuffer,false);assert.equal(f.instances[0].config.lazyLoadMaxDuration,180);assert.equal(f.instances[0].source.isLive,false);assert.equal(f.player.snapshot().transport,'mpegts');assert(f.player.attached);f.player.stop();});
  await test('DVR lazy loading is enabled instead of live-edge chasing with unbounded download',()=>{const c=Streaming.mpegtsConfig(300);assert.equal(c.isLive,false);assert(c.lazyLoad);assert.equal(c.lazyLoadMaxDuration,300);assert.equal(c.lazyLoadRecoverDuration,285);assert.equal(c.liveBufferLatencyChasing,false);assert.equal(c.liveSync,false);assert.equal(c.seekType,'param');assert.equal(c.seekParamStart,'bstart');});
@@ -31,6 +58,44 @@ function fixture(){
  await test('strict no-fallback policy stops with useful error instead of changing codec',async()=>{const f=fixture();await f.start('a',{streamSettings:{requested:{allowFallback:'false'}}});await f.player.fallbackTs('unsupported');assert.equal(f.fallbacks.length,0);assert(f.player.intentPaused);assert(f.messages.some(m=>m.includes('disabled')));f.player.stop();});
  await test('old asynchronous mpegts vendor load cannot attach over a replacement stream',async()=>{const f=fixture();let resolve;f.player.o.loadMpegts=()=>new Promise(r=>resolve=r);const old=f.start('old');await flush();f.player.o.loadMpegts=async()=>f.lib;await f.start('new');resolve(f.lib);await old;assert.equal(f.instances.length,1);assert(f.instances[0].source.url.includes('new'));f.player.stop();});
  await test('TS seek tears down old MSE owner and preserves paused state',async()=>{const f=fixture();await f.start('a');f.player.control('pause');await f.start('b',{seek:true,startSeconds:50});assert(f.instances[0].destroyed);assert(f.player.intentPaused);assert.equal(f.player.absoluteTime(),50000);f.player.stop();});
+ await test('Stop pauses immediately but drains queued vendor callbacks before destroying the old owner',async()=>{
+  const f=fixture();await f.start('old');const old=f.instances[0];let callbackFinished=false;
+  const queued=Promise.resolve().then(()=>{assert(!old.destroyed);callbackFinished=true;old.handlers.media({});old.handlers.error('network','retired');});
+  f.player.stop();assert(f.video.paused);assert.equal(f.player.tsPlayer,null);assert(!old.destroyed);
+  await queued;await flush();assert(callbackFinished);assert(old.destroyed);assert.equal(f.player.tsRetirement,null);assert.equal(f.errors.length,0);assert.equal(f.fallbacks.length,0);
+ });
+ await test('replacement cannot attach until old destruction finishes and cannot be detached later',async()=>{
+  const f=fixture();await f.start('old');const old=f.instances[0];let destroys=0;
+  old.destroy=()=>{destroys++;old.destroyed=true;f.video.removeAttribute();};
+  const original=f.lib.createPlayer;f.lib.createPlayer=(...args)=>{assert(old.destroyed);return original(...args);};
+  const replacement=f.start('new');assert(f.video.paused);assert(!old.destroyed);
+  await replacement;assert.equal(destroys,1);assert.equal(f.player.id,'new');assert.equal(f.instances.length,2);
+  await flush();assert.equal(destroys,1);assert(!f.instances[1].destroyed);f.player.stop();await flush();
+ });
+ await test('overlapping replacement and Stop retire once and never attach a superseded source',async()=>{
+  const f=fixture();await f.start('old');const old=f.instances[0];let destroys=0;
+  old.destroy=()=>{old.destroyed=true;destroys++;};
+  const first=f.start('superseded'),second=f.start('newest');await Promise.all([first,second]);
+  assert.equal(destroys,1);assert.equal(f.instances.length,2);assert(f.instances[1].source.url.includes('newest'));
+  f.player.stop();f.player.stop();await flush();assert(f.instances[1].destroyed);assert.equal(f.player.tsRetirement,null);
+ });
+ await test('TS to HLS and native replacement wait for teardown without changing the selected playback route',async()=>{
+  for(const native of [false,true]){
+   const f=fixture();await f.start('old');const old=f.instances[0];let attaches=0;
+   f.st={playlistReady:true,segments:10,hlsSeconds:20,running:true,endList:false};
+   class Hls{
+    static isSupported(){return true;}static Events={ERROR:'error',MANIFEST_PARSED:'manifest'};
+    constructor(config){this.config=config;}on(){}loadSource(){}
+    attachMedia(){assert(old.destroyed);attaches++;}destroy(){}
+   }
+   f.player.o.loadHls=async()=>native?null:Hls;f.video.canPlayType=()=>native?'maybe':'';
+   f.player.o.resolveUrl=u=>{assert(old.destroyed);return u;};
+   await f.player.start({hlsSession:'replacement',transport:'hls',playlistUrl:'replacement.m3u8',
+    durationMs:600000,streamSettings:{requested:{player:native?'native':'hls'}}});
+   assert(old.destroyed);assert.equal(f.player.transport,'hls');assert(f.player.attached);
+   assert.equal(attaches,native?0:1);assert.equal(f.player.tsRetirement,null);f.player.stop();
+  }
+ });
  await test('completed TS production with an unplayed reserve does not trigger recovery',async()=>{const f=fixture();await f.start();f.st.running=false;f.st.endList=true;f.st.hlsSeconds=600;f.video.currentTime=5;f.video.ranges=[[0,185]];await f.player.hlsHealth();assert.equal(f.recoveries.length,0);assert.equal(f.fallbacks.length,0);f.player.stop();});
  await test('unsupported MSE invokes compatibility fallback without claiming playback',async()=>{const f=fixture();f.lib.getFeatureList=()=>({mseLivePlayback:false});await f.start();assert.equal(f.instances.length,0);assert.equal(f.fallbacks.length,1);f.player.stop();});
  global.window=global;require('../src/main/webapp/js/atsc-captions.js');

@@ -8,4 +8,10 @@ class Timestamp(unittest.TestCase):
     def test_newer_and_unchanged_are_safe(self):
         c['require_new_war_timestamp']((2026,11,22,12,0,0),(2026,11,20,12,0,0),True)
         c['require_new_war_timestamp']((2026,11,20,12,0,0),(2026,11,20,12,0,0),False)
+    def test_new_archive_can_still_predate_extracted_application(self):
+        for epoch in (1000,2000):
+            with self.assertRaises(RuntimeError):c['require_fresh_extraction_timestamp'](epoch,2000,True)
+    def test_fresh_extraction_timestamp_and_unchanged_archive(self):
+        c['require_fresh_extraction_timestamp'](2001,2000,True)
+        c['require_fresh_extraction_timestamp'](1000,2000,False)
 if __name__=='__main__':unittest.main()

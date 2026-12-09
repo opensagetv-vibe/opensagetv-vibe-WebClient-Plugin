@@ -49,6 +49,7 @@ final class DvdNativeSession {
     // command: a later subtitle update must not silently choose default audio.
     private int audioWireCode = -1;
     private int dvdFormat = -1;
+    private DvdRepresentation representation=DvdRepresentation.NATIVE;
 
     DvdNativeSession() { this(DEFAULT_CAPACITY); }
     DvdNativeSession(int capacity) {
@@ -75,6 +76,7 @@ final class DvdNativeSession {
             lastStc45k = -1L;
             streamType = streamPosition = dvdFormat = -1;
             audioWireCode = -1;
+            representation=DvdRepresentation.NATIVE;
             clock.resetAll();
             inspector.resetSource();
         }
@@ -103,6 +105,17 @@ final class DvdNativeSession {
     synchronized long mediaTimeMs() { return clock.currentMillis(); }
     synchronized DvdPtsClock clock() { return clock; }
     synchronized DvdSpuSession spu() { return spu; }
+    synchronized DvdRepresentation representation(){return representation;}
+    void openRepresentation(DvdRepresentation next){
+        long generation;
+        synchronized(this){
+            if(!pending)throw new IllegalStateException("DVD INIT required");
+            if(input==null||failed){input=new DvdPushBuffer(capacity);failed=false;failure="";}
+            else if(totalPushedBytes>0){input.flush();epochPushedBytes=0;postDataFlushReady=true;clock.beginDiscontinuity();inspector.resetEpoch();}
+            representation=next;generation=input.generation();
+        }
+        spu.onGeneration(generation);spu.representation(next);
+    }
 
     private synchronized boolean ensureActive() {
         if (!pending || failed) return false;
@@ -128,7 +141,7 @@ final class DvdNativeSession {
             else if (commandBody.length >= buffSize + 8) dataOffset = 8;
             else { failLocked("truncated DVD PUSH payload"); return 0; }
 
-            boolean looksLikeDvd = (flags & 0x180) != 0 || containsMpegPsPackHeader(commandBody, dataOffset, buffSize);
+            boolean looksLikeDvd = representation.transformed || (flags & 0x180) != 0 || containsMpegPsPackHeader(commandBody, dataOffset, buffSize);
             if (!active && looksLikeDvd) ensureActive();
             // SageTV's four 16-KiB startup bandwidth probes are not MPEG-PS and
             // must never create/activate the DVD session.
@@ -145,7 +158,11 @@ final class DvdNativeSession {
             }
             long observedGeneration;
             synchronized (this) {
-                inspector.observe(commandBody,dataOffset,buffSize,clock);
+                // A transformed TS carries a new encoder-relative PTS origin.
+                // Only the companion's nav_v1 SETSTC owns its title clock;
+                // feeding those PES through the native PS observer can rebase
+                // a post-FLUSH seek/chapter back to title zero.
+                if(!representation.transformed)inspector.observe(commandBody,dataOffset,buffSize,clock);
                 observedGeneration=pipe.generation();
                 totalPushedBytes += buffSize;
                 epochPushedBytes += buffSize;
@@ -210,7 +227,7 @@ final class DvdNativeSession {
             continuationCount++;
             clock.beginDiscontinuity();
             inspector.resetEpoch();
-            inspector.observe(queued,0,queued.length,clock);
+            if(!representation.transformed)inspector.observe(queued,0,queued.length,clock);
         }
         // Preserve NEWCELL/STC/CLUT/selection metadata. Parsed next-cell SPU
         // belonged to the ended consumer; replay the still-queued bytes once
@@ -321,7 +338,7 @@ final class DvdNativeSession {
     synchronized String json() {
         DvdPushBuffer p = input;
         return "{\"pending\":"+pending+",\"active\":"+active+",\"failed\":"+failed+
-                ",\"failure\":\""+HttpUtil.json(failure)+"\",\"videoFormat\":"+videoFormat+
+                ",\"representation\":"+representation.json()+",\"failure\":\""+HttpUtil.json(failure)+"\",\"videoFormat\":"+videoFormat+
                 ",\"capacity\":"+capacity+",\"queued\":"+(p==null?0:p.queuedBytes())+
                 ",\"free\":"+(p==null?capacity:p.freeBytes())+",\"generation\":"+(p==null?0:p.generation())+
                 ",\"totalPushedBytes\":"+totalPushedBytes+",\"epochPushedBytes\":"+epochPushedBytes+

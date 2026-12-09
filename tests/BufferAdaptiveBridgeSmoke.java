@@ -2,6 +2,10 @@ package org.opensagetv.webplayer;
 public final class BufferAdaptiveBridgeSmoke {
  public static void main(String[] args)throws Exception{
   if(!BufferAdaptiveBridge.available())throw new AssertionError("new provider not negotiated");
+  if(!BufferAdaptiveBridge.producerReady(14000,10000,1000,false,true)
+      ||BufferAdaptiveBridge.producerReady(14000,10000,1000,false,false)
+      ||BufferAdaptiveBridge.producerReady(14000,10000,10001,false,true)
+      ||BufferAdaptiveBridge.producerReady(11000,10000,0,false,true))throw new AssertionError("shared producer readiness");
   BufferAdaptiveBridge policy=new BufferAdaptiveBridge(1000,4000,false);
   String result=policy.report(1,500,false,true,true,4000);
   if(!result.contains("\"minimumKbps\":1000")||!result.contains("\"maximumKbps\":4000")||!result.contains("\"targetKbps\":0"))throw new AssertionError(result);

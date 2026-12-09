@@ -21,13 +21,13 @@ class BuildInfoTests(unittest.TestCase):
 
     def test_version_and_development_boundary(self):
         self.assertEqual(self.info['version'], (ROOT / 'VERSION').read_text().strip())
-        self.assertEqual('2026-11-26', self.info['release_date'])
-        self.assertIn('QUALIFIED-SCOPES-RELEASED', self.info['phase'])
+        self.assertEqual('2026-12-09', self.info['release_date'])
+        self.assertIn(self.info['phase'], ('STOCK-SERVER-BETA-QUALIFIED-SCOPES-RELEASED', 'UNRELEASED-SCOPED-HOST-QUALIFIED', 'UNRELEASED-IMPLEMENTATION-IN-PROGRESS'))
 
     def test_clean_ci_has_verified_real_provider_dependency(self):
         workflow = (ROOT / '.github/workflows/repository-checks.yml').read_text()
-        self.assertIn('releases/download/v0.1.36/SageTVFFmpegPlugin-jar-0.1.36.zip', workflow)
-        self.assertIn('60d58439250eec189fd3002088a0f869389bd16a2b901cb3054f9286705a9274', workflow)
+        self.assertIn('releases/download/v0.1.42/SageTVFFmpegPlugin-jar-0.1.42.zip', workflow)
+        self.assertIn('aaa17e87e58e5b5a546cb8651ed68a30fb64e2db62ed26dc30b58115331473fe', workflow)
         self.assertIn('sha256sum --check --strict', workflow)
         self.assertIn('SAGETV_FFMPEG_PLUGIN_JAR: ${{ runner.temp }}', workflow)
         helper = (ROOT / 'scripts/prepare-process-control-tests.sh').read_text()
@@ -56,6 +56,12 @@ class BuildInfoTests(unittest.TestCase):
             self.assertEqual(ET.parse(self.package / name).findtext('Package/MD5'), md5)
 
     def test_epoch_and_manifest_version(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('field_candidate', ROOT / 'scripts/field_candidate.py')
+        field = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(field)
+        self.assertEqual('v=' + self.info['version'] + '-' + self.info['asset_versions']['playback'], field.playback_revision(ROOT))
+        self.assertEqual(self.info['asset_versions']['playback'], self.info['passive_playback_asset_revision'])
         values = dict(line.split('=', 1) for line in (ROOT / 'release.properties').read_text().splitlines() if '=' in line)
         self.assertEqual(int(values['SOURCE_DATE_EPOCH']), self.info['source_date_epoch'])
         for name in ('sagetv-webplayer.xml', 'sagetv-webplayer-windows.xml'):
@@ -65,7 +71,7 @@ class BuildInfoTests(unittest.TestCase):
             dependency = next(d for d in manifest.findall('Dependency') if d.findtext('Plugin') == provider)
             platform = 'WINDOWS' if 'windows' in name else 'LINUX'
             self.assertEqual(dependency.findtext('MinVersion'), values.get('FFMPEG_PLUGIN_'+platform+'_MIN_VERSION', values['FFMPEG_PLUGIN_VERSION']))
-            self.assertEqual(dependency.findtext('MinVersion'), '0.1.35' if platform=='WINDOWS' else '0.1.32')
+            self.assertEqual(dependency.findtext('MinVersion'), '0.1.42')
 
 
 if __name__ == '__main__':

@@ -60,7 +60,10 @@ final class StockCaptionState {
     }
     static boolean localServer(String host){
         if("localhost".equalsIgnoreCase(host)||"127.0.0.1".equals(host)||"::1".equals(host))return true;
-        try{return java.net.NetworkInterface.getByInetAddress(java.net.InetAddress.getByName(host))!=null;}
+        // Ubuntu commonly resolves its own hostname to127.0.1.1. The entire
+        // loopback range is local even without a literal interface alias.
+        if(host==null||host.trim().isEmpty())return false;
+        try{java.net.InetAddress address=java.net.InetAddress.getByName(host);return address.isLoopbackAddress()||java.net.NetworkInterface.getByInetAddress(address)!=null;}
         catch(Exception unavailable){return false;}
     }
     private StockCaptionState(){}

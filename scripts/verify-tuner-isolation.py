@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """WEB-121 bounded, read-only existing-phone/source observation. No playback input."""
-import argparse,json,runpy,time,uuid
+import argparse,json,runpy,time,uuid,re
 from pathlib import Path
 from urllib.request import urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
+EXPECTED_REVISION=re.search(r'js/miniclient-playback\.js\?v=\d+\.\d+\.\d+-(web\d+\.\d+)',(ROOT/'src/main/webapp/miniclient.html').read_text()).group(1)
 
 def main():
     p=argparse.ArgumentParser()
@@ -29,7 +30,7 @@ def main():
             with urlopen('http://192.168.10.48/status.json',timeout=8) as response:tuners=json.load(response)
             row={'elapsed':round(time.monotonic()-began,2),'health':s,'tuners':tuners};report['samples'].append(row)
             if time.time()*1000-s['atMs']>10000:raise RuntimeError('Producer observation is stale')
-            if s['mediaId']!=a.media_id or s['browserRevision']!='web121.4':raise RuntimeError('Source/revision changed')
+            if s['mediaId']!=a.media_id or s['browserRevision']!=EXPECTED_REVISION:raise RuntimeError('Source/revision changed')
             if not s['processAlive'] or not s['recording'] or s['browserEnded'] or s['intentPaused']:
                 raise RuntimeError('Playback/source state changed; preserve it, never replay input')
             if s['browserFeedbackAgeMs']>5000:raise RuntimeError('No fresh phone feedback')

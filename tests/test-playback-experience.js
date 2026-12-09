@@ -23,7 +23,30 @@ await test('requested, accepted and genuinely presented stages remain distinct',
 await test('latest request wins over reordered HTTP responses',async()=>{
  const pending=[];const t=new Timeline({seek:p=>new Promise(resolve=>pending.push({p,resolve}))});t.receive(state());const a=t.request(40000),b=t.request(10000);
  pending[1].resolve({ok:true,state:state(2,{requestId:'web_2',acceptedPositionMs:10000,pending:true})});await b;
+ assert.deepEqual(pending.map(x=>x.p.requestSequence),[1,2]);
  pending[0].resolve({ok:true,state:state(1,{requestId:'web_1',acceptedPositionMs:40000,pending:true})});await a;assert.equal(t.model().requested,10000);assert.equal(t.state.source.seekGeneration,2);
+});
+await test('real buffered target frame survives a delayed server acknowledgement without a fake early confirmation',async()=>{
+ let now=0;const t=new Timeline({clock:()=>now,seek:async p=>({ok:true,state:state(0,{requestId:p.requestId,pending:true,acceptedPositionMs:p.timeMs,bufferedSeek:{requestId:p.requestId,producer:'first',timeMs:p.timeMs}})})});
+ t.receive(state());await t.request(30000);now=75;t.presented('first',30050);
+ assert.equal(t.model().pending,true);assert.equal(t.model().displayed,null);assert.equal(t.model().timing.requestToPresentedMs,null);
+ now=4000;t.receive(state(0,{requestId:'web_1',acceptedPositionMs:30000,bufferedSeekCompleted:1}));
+ assert.equal(t.model().phase,'presented');assert.equal(t.model().pending,false);assert.equal(t.model().timing.requestToPresentedMs,75);
+});
+await test('buffered frame witness cannot confirm another source producer seek flush request failure or missing completion',async()=>{
+ for(const changed of ['source','producer','seek','flush','request','failure','counter']){
+  const t=new Timeline({clock:()=>0,seek:async p=>({ok:true,state:state(0,{requestId:p.requestId,pending:true,acceptedPositionMs:p.timeMs,bufferedSeek:{requestId:p.requestId,producer:'first',timeMs:p.timeMs}})})});
+  t.receive(state());await t.request(30000);t.presented('first',30050);
+  const reply=state(0,{requestId:'web_1',acceptedPositionMs:30000,bufferedSeekCompleted:1});
+  if(changed==='source')reply.source={...reply.source,sourceGeneration:2};
+  if(changed==='producer')reply.producer='other';
+  if(changed==='seek')reply.source={...reply.source,seekGeneration:1};
+  if(changed==='flush')reply.source={...reply.source,flushGeneration:1};
+  if(changed==='request')reply.requestId='different';
+  if(changed==='failure')reply.error='failed';
+  if(changed==='counter')reply.bufferedSeekCompleted=0;
+  t.receive(reply);assert.notEqual(t.model().phase,'presented',changed);
+ }
 });
 await test('native seek supersedes local intent and source changes retire callbacks',async()=>{
  let resolve;const t=new Timeline({seek:()=>new Promise(r=>resolve=r)});t.receive(state());const p=t.request(50000);

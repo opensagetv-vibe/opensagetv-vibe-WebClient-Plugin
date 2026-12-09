@@ -18,7 +18,7 @@ Clock=importlib.util.module_from_spec(clock_spec);clock_spec.loader.exec_module(
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--engine',choices=('chromium','webkit'),required=True)
 p.add_argument('--source-candidate',action='store_true');p.add_argument('--encoder',choices=('qsv','software'),default='qsv')
 p.add_argument('--stv',choices=('sagemc','stock'),default='sagemc')
-p.add_argument('--task',choices=('WEB-113','WEB-114','WEB-115','WEB-116','WEB-117'),default='WEB-113')
+p.add_argument('--task',choices=('WEB-113','WEB-114','WEB-115','WEB-116','WEB-117','WEB-139'),default='WEB-113')
 p.add_argument('--chapter-only',action='store_true',help='Observe one chapter replacement, no transport search')
 p.add_argument('--chapter-transitions',type=int,choices=range(1,9),default=1,help='Bounded normal chapter source replacements, reader chapter is not a presentation oracle')
 p.add_argument('--segment-delay-ms',type=int,choices=(0,150,500),default=0,help='Synthetic start delay only for this isolated browser context segment requests; not WAN acceptance')
@@ -92,6 +92,8 @@ def settled_title_clock(producer):
   page.wait_for_timeout(200);now=dict(video=sample(),native=state(),wall=time.monotonic())
   if now['video']['source']!=baseline['video']['source']:raise RuntimeError('Chapter source superseded during clock observation')
   elapsed=now['wall']-baseline['wall'];dv=now['video']['frameTime']-baseline['video']['frameTime'];dn=(now['native']['rawMediaTimeMs']-baseline['native']['rawMediaTimeMs'])/1000
+  report.setdefault('clockObservations',[]).append(dict(elapsed=elapsed,videoDelta=dv,nativeDelta=dn,video=now['video']['frameTime'],native=now['native']['rawMediaTimeMs'],chapter=now['native'].get('dvdChapter')))
+  report['clockObservations']=report['clockObservations'][-80:]
   if dn<0 or dv<0:baseline=now;continue
   if elapsed>=1.5 and dv>=.5 and dn>=.5 and abs(dv-dn)<1:
    return dict(before=baseline,after=now)

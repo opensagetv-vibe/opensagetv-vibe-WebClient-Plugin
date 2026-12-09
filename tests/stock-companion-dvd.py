@@ -3,17 +3,23 @@
 import importlib.util
 import json
 import os
+import re
+import subprocess
 import time
 from urllib.parse import parse_qs,urlparse
 from urllib.error import URLError
+from urllib.request import urlopen
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
+TRANSFORMED=os.environ.get('SAGETV_DVD_TRANSFORMED_GATE')=='1'
+COPY_PROVIDER=os.environ.get('SAGETV_DVD_COPY_PROVIDER_GATE')=='1'
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 identity='da92a86446be';owned=None;page=None;passed=False;rows=[];borrowed=[];hook=False;errors=[];cleanup=[]
 bookmark_fingerprint=None;bookmark_pending=False;wire_commands=[];subtitle_observations=[];subtitle_borrowed=False;state_observation={}
+last_hls=''
 OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-055')).resolve()
 if not OUT.is_relative_to((ROOT/'artifacts/active').resolve()):raise SystemExit('Output must stay in active task artifacts')
 OUT.mkdir(parents=True,exist_ok=True);stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
@@ -30,12 +36,14 @@ def mcp(action,**values):
 def api(action,**values):return C.request(cfg,'/SageTVWebPlayer/api/miniclient',dict(action=action,session=owned,**values))
 def record(name,**values):rows.append(dict(gate=name,passed=True,**values));print('PASS '+name,flush=True)
 def observe(response):
-    global owned
+    global owned,last_hls
     if '/api/subtitles' in response.url:
         try:
             value=response.json();spu=value.get('dvdSpu')
+            candidate=parse_qs(urlparse(response.url).query).get('session',[''])[0]
+            if re.fullmatch('[0-9a-f]{32}',candidate):last_hls=candidate
             if value.get('scope')=='dvd' and isinstance(spu,dict):
-                row={k:spu.get(k) for k in ('selected','decoded','cues','clears','malformed')}
+                row={k:spu.get(k) for k in ('selected','decoded','cues','clears','malformed','transformedDvb')}
                 row.update(queue=value.get('queue'),requestTimeMs=parse_qs(urlparse(response.url).query).get('timeMs',[''])[0],
                            deliveredBitmaps=sum(bool(c.get('data')) for c in value.get('cues',[])))
                 subtitle_observations.append(row)
@@ -67,6 +75,23 @@ def change(key,value):
     mcp('companion.config_set',setting=key,expected=before,value=value,confirm='true')
     borrowed.append((key,before,value))
 
+def provider_proof():
+    assert re.fullmatch('[0-9a-f]{32}',last_hls),'Owned DVD subtitle poll must identify current producer'
+    state=C.request(cfg,'/SageTVWebPlayer/api/hls?action=status&session='+last_hls)
+    assert state.get('inputMode')=='dvd-provider-mpegts-push' and state.get('encoder')=='copy',state
+    base=cfg['web_base_url'].rstrip('/')+'/SageTVWebPlayer/hls/'+last_hls+'/'
+    authorization={'Authorization':'Basic '+C.base64.b64encode((cfg['web_username']+':'+cfg['web_password']).encode()).decode()}
+    response=page.request.get(base+'stream.m3u8',headers=authorization);assert response.ok,'Owned playlist unavailable'
+    playlist=response.text()
+    segments=[line for line in playlist.splitlines() if line and not line.startswith('#')]
+    assert segments and re.fullmatch(r'seg_[0-9]+\.ts',segments[0]),segments
+    response=page.request.get(base+segments[0],headers=authorization);assert response.ok,'Owned segment unavailable'
+    packet=response.body()
+    probe=subprocess.run(['/usr/bin/ffprobe','-v','error','-show_entries','stream=codec_type,codec_name,id','-of','json','-i','pipe:0'],input=packet,capture_output=True,timeout=15,check=True)
+    streams=json.loads(probe.stdout).get('streams',[])
+    assert any(s.get('codec_name')=='h264' for s in streams) and any(s.get('codec_name')=='aac' for s in streams),streams
+    record('actual-provider-h264-aac-copy-only-hls',inputMode=state['inputMode'],webEncoder=state['encoder'],representation=state.get('dvdRepresentation'),streams=streams)
+
 def natural_eof_menu(label):
     # Observe natural completion, not a replayed Menu/Seek or an old still.
     page.evaluate("()=>{const s=window.DVD_EOF_FIELD={source:videoPlane.currentSrc,frames:0,done:false};const f=(n,m)=>{if(s.done)return;if(videoPlane.currentSrc!==s.source)s.frames++;videoPlane.requestVideoFrameCallback(f);};videoPlane.requestVideoFrameCallback(f);}")
@@ -88,6 +113,8 @@ def wait_until(predicate,label,seconds=30):
         # cannot discover the start response even though the page connected.
         page.wait_for_timeout(200)
     if page:
+        try:print(json.dumps({'failedGate':label,'companionStatus':page.locator('#dvdCompanionStatus').text_content(),'connection':api('status').get('connection',{}),'browserProfile':page.evaluate("localStorage.getItem('sagetvWebStreaming.v1')")}),flush=True)
+        except Exception as diagnostic:print('Read-only failure diagnostic unavailable: '+type(diagnostic).__name__,flush=True)
         page.screenshot(path=str(OUT/(stamp+'-companion-dvd-failure.png')))
         if label=='production key arms native Time Scroll':
             page.locator('#settingsToggle').click();page.locator('#settings-tab-diagnostics').click()
@@ -113,17 +140,19 @@ try:
             if(s.pending.length>1048576)s.pending='';let i;while((i=s.pending.indexOf('\n'))>=0){const line=s.pending.slice(0,i);s.pending=s.pending.slice(i+1);
               try{const e=JSON.parse(line);if(e.type==='menuHint'){DVD_NATIVE_HINTS.push(String(e.value).slice(0,256));if(DVD_NATIVE_HINTS.length>16)DVD_NATIVE_HINTS.shift();}}catch(_){}}}return r;};})()""")
         page.add_init_script("""localStorage.setItem('sagetvWebMiniClientId','DA92A86446BE');
-          localStorage.setItem('sagetvWebStreaming.v1',JSON.stringify({player:'hls',videoMode:'transcode',videoKbps:1200,resolution:'480',deinterlace:'on',companionDvd:true}));""")
+          localStorage.setItem('sagetvWebStreaming.v1',JSON.stringify({player:'hls',videoMode:'transcode',videoKbps:1200,resolution:'480',deinterlace:'on',companionDvd:true,companionDvdTransform:TRANSFORMED}));""".replace('TRANSFORMED','true' if TRANSFORMED else 'false'))
         page.goto(cfg['web_base_url'].rstrip('/')+'/SageTVWebPlayer/miniclient.html',wait_until='domcontentloaded')
         wait_until(lambda:owned is not None and identity in mcp('ui.list').get('contexts',[]),'owned native registration')
         wait_until(lambda:api('status').get('connection',{}).get('startupEvents',{}).get('firstFrameCompleted'),'first native frame')
         contracts=api('status').get('connection',{}).get('capabilities',{}).get('extensionContracts',{})
         assert contracts.get('schemaVersion')==1 and contracts.get('modifiedCoreRequired') is False,'Current stock-contract candidate not loaded'
         assert contracts.get('transformedMainFeature') is False and contracts.get('privateMediaStateUrl') is False,'False private Core capability'
+        if TRANSFORMED:assert contracts.get('companionDvdTransformedProfileSupported')=='web-mpegts-v1','Stale loaded application: new profile absent'
         record('installed-stock-contract-diagnostics',contracts=contracts)
         before_hook=mcp('companion.dvd_hook',context=identity)
         assert before_hook['playerClass']=='','Refuse replacing a previous DVD player'
-        for key,value in [('enabled','true'),('dvd.owned_navigation','true'),('dvd.client_controls','true'),('dvd.owned_mode','copy')]:change(key,value)
+        provider_mode='transcode' if TRANSFORMED and not COPY_PROVIDER else 'copy'
+        for key,value in [('enabled','true'),('dvd.owned_navigation','true'),('dvd.client_controls','true'),('dvd.owned_mode',provider_mode)]:change(key,value)
         selected=mcp('companion.dvd_hook',context=identity,expected='',enabled='true',confirm='true')
         assert selected.get('ownedNavigatorSelected');hook=True
         if os.environ.get('SAGETV_DVD_BOOKMARK_GATE')=='1':
@@ -132,8 +161,8 @@ try:
             record('read-only-proof-no-preexisting-owned-bookmark')
         saved=page.evaluate("localStorage.getItem('sagetvWebStreaming.v1')")
         mcp('media.watch',context=identity,media_id=media['mediaFileId'],wait_ms=0)
-        wait_until(lambda:'ready-native-ps' in page.locator('#dvdCompanionStatus').text_content(),'explicit browser-native profile',45)
-        record('negotiated-revision4-native-program-stream',configuredServerMode='copy',browserProfile='web-mpegps-v1')
+        wait_until(lambda:('ready-transformed-feature' if TRANSFORMED else 'ready-native-ps') in page.locator('#dvdCompanionStatus').text_content(),'explicit browser profile',45)
+        record('negotiated-revision5-transformed-profile' if TRANSFORMED else 'negotiated-revision4-native-program-stream',configuredServerMode=provider_mode,browserProfile='web-mpegts-v1' if TRANSFORMED else 'web-mpegps-v1')
         wait_until(lambda:page.evaluate("()=>videoPlane.videoWidth>0||!document.querySelector('#dvdStillFrame').hidden"),'DVD decoded background',60)
         wait_until(lambda:mcp('ui.state',context=identity).get('dvd') is True,'stock DVD load state')
         native=mcp('ui.state',context=identity)
@@ -177,6 +206,17 @@ try:
             feature=mcp('ui.state',context=identity)
             assert feature.get('dvdTitle',0)>0 and feature.get('dvdChapter',0)>0,feature
             record('actual-authored-title-chapter-and-advancing-feature',title=feature['dvdTitle'],chapter=feature['dvdChapter'],newSourceGenerationProven=True)
+            if TRANSFORMED and COPY_PROVIDER:
+                dvd=api('status').get('connection',{}).get('dvd',{})
+                assert dvd.get('representation',{}).get('input')=='mpegps',dvd
+                record('browser-copy-policy-retains-native-ps',representation=dvd['representation'])
+            elif TRANSFORMED:
+                status=api('status');dvd=status.get('connection',{}).get('dvd',{})
+                assert dvd.get('representation',{}).get('input')=='mpegts',dvd
+                stream=page.locator('#videoPlane').evaluate('v=>v.currentSrc')
+                record('provider-mpegts-feature-decoded',dvd=dvd,sourceChanged=stream!=menu_source)
+                wait_until(lambda:last_hls and C.request(cfg,'/SageTVWebPlayer/api/hls?action=status&session='+last_hls).get('inputMode')=='dvd-provider-mpegts-push','provider HLS poll belongs to feature',10)
+                provider_proof()
             if os.environ.get('SAGETV_DVD_EOF_GATE')=='1':natural_eof_menu('owned-natural-feature-eof-new-menu-picture')
             if os.environ.get('SAGETV_DVD_CHAPTER_GATE')=='1':
                 previous=page.locator('#videoPlane').evaluate('v=>v.currentSrc')
@@ -299,6 +339,11 @@ try:
                         next_spu_notice[0]=time.monotonic()+5
                     return subtitle_observations and not subtitle_off(subtitle_observations[-1].get('selected')) and alpha>100
                 wait_until(visible_title_subtitle,'actual title SPU physical selection and rendered pixels',25)
+                if TRANSFORMED and not COPY_PROVIDER:
+                    assert api('status').get('connection',{}).get('dvd',{}).get('representation',{}).get('input')=='mpegts'
+                    actual=subtitle_observations[-1].get('transformedDvb')
+                    assert actual and actual.get('active') and actual.get('cues',0)>0 and actual.get('malformed')==0,actual
+                    record('provider-dvb-physical-service-rendered',decoder=actual,alphaPixels=subtitle_pixels())
                 assert mcp('ui.state',context=identity).get('dvdMenu') is False
                 record('title-spu-physical-selection-and-real-canvas-pixels',selected=subtitle_observations[-1]['selected'],alphaPixels=subtitle_pixels(),subtitleState=subtitle_observations[-1],firstPresented=first_presented,settledPresented=settled_presented,nativeTimeMs=mcp('ui.state',context=identity).get('mediaTimeMs'))
                 page.screenshot(path=str(OUT/(stamp+'-title-subtitles.png')))
@@ -306,6 +351,15 @@ try:
                     mcp('ui.command',context=identity,command='DVD Subtitle Toggle');subtitle_borrowed=False
                     wait_until(lambda:subtitle_off(subtitle_observations[-1].get('selected')) and subtitle_pixels()==0,'subtitle Off clears actual title pixels',10)
                     record('native-subtitle-off-restored-no-ghost-pixels')
+            if TRANSFORMED and not COPY_PROVIDER and os.environ.get('SAGETV_DVD_FAILURE_GATE')=='1':
+                with urlopen('http://'+cfg['address']+':31910/v1/dvd/status',timeout=5) as reply:provider=json.load(reply)
+                assert provider.get('mode')=='web' and provider.get('state') not in ('closed','failed'),provider
+                old_source=page.locator('#videoPlane').evaluate('v=>v.currentSrc')
+                fault=mcp('plugin.dvd_fail_process',context=identity,plugin_id='sagetvffmpegpluginlinux',expected_session=str(provider['sessionId']),confirm='true')
+                assert fault.get('failureRequested') is True,fault
+                wait_until(lambda:api('status').get('connection',{}).get('dvd',{}).get('representation',{}).get('input')=='mpegps','failed provider recovers native representation',30)
+                wait_until(lambda:page.locator('#videoPlane').evaluate('old=>videoPlane.currentSrc!==old&&videoPlane.videoWidth>0&&videoPlane.currentTime>.3&&!videoPlane.paused',old_source),'native recovery decoded playback',60)
+                record('exact-provider-child-failure-native-recovery',providerSession=provider['sessionId'])
             # Public stock controls, routed through the production browser
             # command handler. Return to the authored menu then title again.
             assert api('command',command=67).get('ok') is True

@@ -10,15 +10,20 @@ final class StreamOptions {
     final String player, videoMode, encoder, resolution, fps, deinterlace, deinterlaceFilter, audioCodec, audioChannels, audioFallback;
     final String audioLanguage, captions, captionLanguage, subtitleLanguage, captionAuthority, subtitleMode;
     final int profileSchemaVersion, videoKbps, keyFrameSeconds, bFrames, audioKbps, audioTrack, audioOffsetMs, captionService, captionPage, captionPid, captionCompositionPage, captionOffsetMs, subtitleTrack, subtitleOffsetMs;
-    final boolean allowFallback, hevcSupported, ac3Supported, subtitleForcedOnly, nativeHlsSupported, browserCaptionRendering,companionDvd,runtimeBitrateControl;
+    final boolean allowFallback, hevcSupported, ac3Supported, subtitleForcedOnly, nativeHlsSupported, browserCaptionRendering,companionDvd,companionDvdTransform,runtimeBitrateControl;
     private final Map<String,String> values;
     final boolean adaptiveQuality;
     final int adaptiveMinimumKbps;
+    /** Internal immutable ceiling, not a request flag or a persisted UI key. */
+    final int videoCeilingKbps;
 
     private StreamOptions(Function<String,String> read) {
+        this(read,0);
+    }
+    private StreamOptions(Function<String,String> read,int ceiling) {
         Map<String,String> v = new LinkedHashMap<String,String>();
         profileSchemaVersion=number(read,v,"profileSchemaVersion",8,1,8);
-        String selectedPlayer = choice(read,v,"player","auto","auto","mpegts","hls","native");
+        String selectedPlayer = choice(read,v,"player","mpegts","auto","mpegts","hls","native","websocket");
         player = Boolean.parseBoolean(get(read,"adaptiveQuality","false"))&&!"native".equals(selectedPlayer)?"hls":selectedPlayer;
         v.put("player",player);
         String requestedVideoMode = choice(read,v,"videoMode","auto","auto","transcode","copy","mpeg2copy");
@@ -33,6 +38,8 @@ final class StreamOptions {
         deinterlace = choice(read,v,"deinterlace","auto","auto","on","off");
         deinterlaceFilter = choice(read,v,"deinterlaceFilter","auto","auto","yadif","bwdif");
         videoKbps = number(read,v,"videoKbps",8000,250,50000);
+        videoCeilingKbps=ceiling==0?videoKbps:ceiling;
+        if(videoCeilingKbps<videoKbps||videoCeilingKbps>50000)throw new IllegalArgumentException("Invalid internal bitrate ceiling");
         adaptiveQuality=bool(read,v,"adaptiveQuality",false);
         adaptiveMinimumKbps=number(read,v,"adaptiveMinimumKbps",250,250,50000);
         if(adaptiveMinimumKbps>videoKbps)throw new IllegalArgumentException("Minimum bitrate exceeds Maximum bitrate");
@@ -72,6 +79,7 @@ final class StreamOptions {
         nativeHlsSupported = bool(read,v,"nativeHlsSupported",false);
         browserCaptionRendering = bool(read,v,"browserCaptionRendering",false);
         companionDvd=bool(read,v,"companionDvd",false);
+        companionDvdTransform=bool(read,v,"companionDvdTransform",false);
         if("native".equals(player)&&!nativeHlsSupported)throw new IllegalArgumentException("Native HLS is not reported by this browser; choose Automatic or HLS instead");
         values=java.util.Collections.unmodifiableMap(v);
     }
@@ -106,6 +114,12 @@ final class StreamOptions {
         return fromMap(next);
     }
     StreamOptions forNextRecording(){Map<String,String> m=new LinkedHashMap<String,String>(values);m.put("audioTrack","-1");m.put("subtitleTrack","-1");return fromMap(m);}
+    StreamOptions adaptiveStart(int kbps){
+        if(!adaptiveQuality||ts()||"copy".equals(videoMode))return this;
+        if(kbps<adaptiveMinimumKbps||kbps>videoKbps)throw new IllegalArgumentException("Startup bitrate outside range");
+        Map<String,String> next=new LinkedHashMap<String,String>(values);next.put("videoKbps",Integer.toString(kbps));
+        return new StreamOptions(next::get,videoCeilingKbps);
+    }
     /** Session-only reduction. All track, caption, GPU and offset choices
      * stay owned by the active stream; no browser form/default is reapplied. */
     StreamOptions reducedQuality(int kbps,int height){
@@ -131,7 +145,7 @@ final class StreamOptions {
             if(kbps<videoKbps)limit=Math.min(limit,"source".equals(resolution)?Integer.MAX_VALUE:Integer.parseInt(resolution));
             next.put("resolution",Integer.toString(Math.min(limit,height)));
         }
-        return fromMap(next);
+        return new StreamOptions(next::get,ceiling.videoCeilingKbps);
     }
     boolean ts() { return !"hls".equals(player)&&!"native".equals(player)&&!("auto".equals(player)&&nativeHlsSupported); }
     boolean captionsEnabled() { return "608".equals(captions)||"708".equals(captions); }

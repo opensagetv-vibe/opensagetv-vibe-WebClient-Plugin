@@ -3,4 +3,5 @@ package org.opensagetv.vibe.ffmpeg;
 public final class RuntimeBitrateControl {
     public static int protocolVersion(){return 1;}
     public static boolean enabled(){return !Boolean.getBoolean("vibe.test.rateDisabled");}
+    public static boolean supportsEncoder(String name){return "h264_qsv".equals(name)||("h264_nvenc".equals(name)&&!Boolean.getBoolean("vibe.test.nvencDisabled"));}
 }

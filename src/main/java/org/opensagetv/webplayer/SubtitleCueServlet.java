@@ -25,7 +25,7 @@ public final class SubtitleCueServlet extends HttpServlet {
                 // starts again near0 after a chapter/seek; its local time is
                 // not the title position. Reuse the existing anchor without
                 // mutating it or making caption polling a playback control.
-                time=s.dvdSource.clock().subtitlePresentationMillis(time);
+                if(!s.dvdSource.representation().transformed)time=s.dvdSource.clock().subtitlePresentationMillis(time);
                 // Flush between the first check and token read cannot let an
                 // old HLS reader consume the replacement's queue. A later
                 // flush invalidates token inside drainDue itself.

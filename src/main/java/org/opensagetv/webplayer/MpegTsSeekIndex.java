@@ -47,6 +47,22 @@ final class MpegTsSeekIndex {
 
     private MpegTsSeekIndex(){}
 
+    /** Bounded primary-video PTS span, never the unrelated auxiliary mux clock. */
+    static long observedVideoSpanMs(final java.io.File file) throws IOException {
+        final long length=file.length();if(length<188*8)return -1;
+        Sources sources=new Sources(){
+            public int segmentCount(){return 1;}
+            public SeekableMediaSource open(int index)throws IOException{return new DirectFileSource(file);}
+        };
+        List<Long> lengths=java.util.Collections.singletonList(Long.valueOf(length));
+        Sample first=sampleAt(sources,lengths,0,length,0,-1);
+        if(first==null)return -1;
+        Sample last=sampleAt(sources,lengths,length-1,length,first.pts90k,first.packetSize);
+        if(last==null)return -1;
+        long span=unwrap(last.pts90k,first.pts90k)-first.pts90k;
+        return span<0?-1:span/90;
+    }
+
     static Result resolve(Sources sources,long requestedMs) throws IOException {
         requestedMs=Math.max(0,requestedMs);
         if(requestedMs==0)return new Result(true,0,0,0,1,188,"recording start");

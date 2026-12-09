@@ -1,5 +1,19 @@
 # Third-party components
 
+## Optional WebSocket media delivery (WEB-135)
+
+Jetty WebSocket API/common/servlet/server/client and HTTP client9.4.58.v20250814
+are Apache-2.0 OR EPL-1.0, distributed inside this plugin WAR with embedded
+license notices. Exact Maven coordinates/SHA256 pins and bundled versus compile-
+only scope are in third_party/websocket-dependencies.json. Host Jetty server/
+HTTP/util/io/servlet are not replaced. Matching compiler-provided JARs are build
+inputs only, never server seeds. The bundled websocket-server JAR omits only
+META-INF/services/javax.servlet.ServletContainerInitializer because endpoints
+are explicitly registered; every class/license/other service retains upstream
+bytes. Upstream original pins stay authoritative and signed JARs refuse this
+filtered packaging. Project: https://jetty.org/ ; source:
+https://github.com/jetty/jetty.project .
+
 ## libmedia 1.3.1
 
 The browser software-decoding path is designed around the pinned `zhaohappy/libmedia` 1.3.1 runtime and codec modules. libmedia is LGPL-3.0-or-later and its decoder modules are derived in part from FFmpeg/libavcodec; individual upstream components retain their own licenses.

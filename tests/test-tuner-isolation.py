@@ -12,7 +12,7 @@ class IsolationTest(unittest.TestCase):
         now=[0.0];producer='a'*32
         def request(cfg,path):
             self.assertEqual(path,'/SageTVWebPlayer/api/support?action=streamHealth')
-            s=dict(atMs=1000000+now[0]*1000,mediaId=12,browserRevision='web121.4',
+            s=dict(atMs=1000000+now[0]*1000,mediaId=12,browserRevision=m.EXPECTED_REVISION,
                 processAlive=True,recording=True,browserEnded=False,intentPaused=False,
                 browserFeedbackAgeMs=50,nativeTransportError='none',inputError='none',
                 inputBytes=100+int(now[0]*100000),browserTimeMs=2000+int(now[0]*1000),

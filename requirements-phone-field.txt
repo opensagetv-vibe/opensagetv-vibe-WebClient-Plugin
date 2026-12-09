@@ -1,0 +1,8 @@
+# Optional Windows physical-phone field tooling; never shipped in the WAR.
+# Use the existing ESP32 bridge's pinned PMD virtual environment, not another
+# interpreter/ADB installation. SSH is read-only encoded-output verification.
+-r ../ESP32-IOS-Bridge/requirements-wireless.txt
+paramiko==5.0.0
+bcrypt==5.1.0
+invoke==3.0.3
+pynacl==1.6.2

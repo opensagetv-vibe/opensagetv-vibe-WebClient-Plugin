@@ -42,9 +42,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/vibe-deps"
           curl --fail --location --retry 2 \
-            https://github.com/opensagetv-vibe/opensagetv-vibe-FFmpeg-Plugin/releases/download/v0.1.36/SageTVFFmpegPlugin-jar-0.1.36.zip \
+            https://github.com/opensagetv-vibe/opensagetv-vibe-FFmpeg-Plugin/releases/download/v0.1.42/SageTVFFmpegPlugin-jar-0.1.42.zip \
             --output "$RUNNER_TEMP/vibe-deps/provider.zip"
-          printf '%s  %s\n' 60d58439250eec189fd3002088a0f869389bd16a2b901cb3054f9286705a9274 "$RUNNER_TEMP/vibe-deps/provider.zip" | sha256sum --check --strict
+          printf '%s  %s\n' aaa17e87e58e5b5a546cb8651ed68a30fb64e2db62ed26dc30b58115331473fe "$RUNNER_TEMP/vibe-deps/provider.zip" | sha256sum --check --strict
           unzip -p "$RUNNER_TEMP/vibe-deps/provider.zip" SageTVFFmpegPlugin.jar > "$RUNNER_TEMP/vibe-deps/SageTVFFmpegPlugin.jar"
 
       - name: Build package

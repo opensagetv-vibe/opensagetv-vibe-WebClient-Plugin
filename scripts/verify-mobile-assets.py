@@ -4,6 +4,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import argparse
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -11,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('commission', ROOT/'scripts/commission-mobile.py')
 C = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(C)
-cfg = C.configuration()
+parser=argparse.ArgumentParser();parser.add_argument('--output');parser.add_argument('--server',choices=('vibe','ubuntu_gpu','windows_rtx','windows_wsl'),default='vibe');args=parser.parse_args()
+cfg = C.configuration(args.server)
 results = []
 for name in ('miniclient.html', 'css/miniclient.css', 'js/miniclient.js',
              'js/miniclient-core.js', 'js/miniclient-input.js', 'js/miniclient-app.js', 'js/miniclient-support.js',
@@ -30,5 +32,11 @@ for name in ('miniclient.html', 'css/miniclient.css', 'js/miniclient.js',
     expected = (ROOT/'src/main/webapp'/name).read_bytes()
     same = served == expected
     results.append({'asset': name, 'bytes': len(served), 'sha256': hashlib.sha256(served).hexdigest(), 'matchesSource': same})
-print(json.dumps({'passed': all(row['matchesSource'] for row in results), 'results': results}, indent=2))
+report={'passed': all(row['matchesSource'] for row in results), 'results': results}
+if args.output:
+    target=(ROOT/args.output).resolve()
+    if not target.is_relative_to((ROOT/'artifacts/active').resolve()) or target.exists():
+        raise RuntimeError('New task-owned active output path required')
+    target.parent.mkdir(parents=True,exist_ok=True);target.write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps(report, indent=2))
 raise SystemExit(0 if all(row['matchesSource'] for row in results) else 1)

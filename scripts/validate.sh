@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 python3 tests/test_project_manifest.py
 SERVLET_JAR="${SERVLET_API_JAR:-/usr/share/java/servlet-api.jar}"
+WEBSOCKET_CP="$(python3 scripts/prepare-websocket.py)"
 node --check src/main/webapp/js/app.js
 node --check src/main/webapp/js/advanced-ui.js
 node --check src/main/webapp/js/session-state.js
@@ -16,6 +17,9 @@ node --check src/main/webapp/js/commercial-skip.js
 node --check src/main/webapp/js/remote-navigation.js
 node --check src/main/webapp/js/pwa.js
 node --check src/main/webapp/js/miniclient-core.js
+node tests/test-compact-stats.js
+node tests/test-websocket-loader.js
+node tests/test-websocket-http-loader.js
 node --check src/main/webapp/js/miniclient-input.js
 node --check src/main/webapp/js/miniclient-streaming.js
 node --check src/main/webapp/js/miniclient-caption-authority.js
@@ -56,6 +60,15 @@ node tests/test-stv-caption-control.js
 node tests/test-ordinary-subtitles.js
 node tests/test-p14-support.js
 python3 tests/test-field-read-only.py
+python3 tests/test-commission-targets.py
+python3 tests/test_remote_link.py
+python3 tests/test-windows-growing-guard.py
+python3 tests/test_commission_control.py
+python3 tests/test_wsl_qualification.py
+python3 tests/test_installed_playback_cleanup.py
+python3 tests/test_playback_measurement.py
+python3 tests/test_windows_encoder_evidence.py
+python3 tests/test-tuner-isolation.py
 python3 tests/test-stock-dvd-angle-capability.py
 python3 tests/test-baseline-war-search.py
 python3 -m unittest discover -s tests/parity -p 'test_*_sync.py'
@@ -94,9 +107,9 @@ manifest=manifest_path.read_text()
 windows_manifest_path=root/'dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-windows.xml'
 ET.parse(windows_manifest_path)
 windows_manifest=windows_manifest_path.read_text()
-m=re.search(r'<Version(?:\s+[^>]*)?>([^<]+)</Version>',manifest); assert m and m.group(1)=='3.3.0'
+m=re.search(r'<Version(?:\s+[^>]*)?>([^<]+)</Version>',manifest); assert m and m.group(1)=='3.4.0'
 m2=re.search(r'<MD5>([0-9a-f]+)</MD5>',manifest)
-pkg=root/'dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-3.3.0.zip'
+pkg=root/'dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-3.4.0.zip'
 actual=hashlib.md5(pkg.read_bytes()).hexdigest()
 assert m2 and m2.group(1)==actual,(m2.group(1) if m2 else None,actual)
 with zipfile.ZipFile(pkg) as z:
@@ -107,7 +120,7 @@ with zipfile.ZipFile(root/'dist/SageTVWebPlayer.war') as z:
         assert required in names, required
     for cls in ['MiniClientCrypto','ContinuousStreamServlet','StreamOptions','StreamPlan','StreamCommand','A53CaptionTap','CaptionsServlet','MediaProbe','ContinuousFilePump','PlaybackSessionContext','SubtitleCue','SubtitleCueQueue','SubtitleClock','SubtitleCapabilities','SubtitleSourceBranch','TsServiceInventoryProbe','SubtitleCueServlet','SubtitleLimits','SubtitleWorkBudget','TeletextSubtitleSession','TeletextSourcePump','DvbBitmapDecoder','DvbSubtitleSession','DvbSourcePump','LegacyExtenderCaptionBridge','TeletextCea608Bridge','OrdinarySubtitleSession','DvdPtsClock','DvdPushBuffer','DvdNativeSession','DvdAudioStreamCode','DvdPsInspector','MiniClientCapabilityPolicy','MediaUrlPath','AuthorizedPathMatcher','AuthorizedMediaResolver','DiscCapabilityProbe','DiscSourceInfo','DiscMetadataHealth','DiscTitleProbe','DiscInspection','DiscInfoServlet','MpegTsSeekIndex','AudioTrackPolicy','GfxOpcodeLedger','DiagnosticSupport','DiagnosticSupportServlet','CodecHlsTestManager','CodecHlsTestServlet','CodecHlsTestMediaServlet']:
         assert 'WEB-INF/classes/org/opensagetv/webplayer/'+cls+'.class' in names,cls
-    assert '3.3.0' in z.read('miniclient.html').decode()
+    assert '3.4.0' in z.read('miniclient.html').decode()
     assert '<Plugin>SageTVFFmpegPluginLinux</Plugin>' in manifest
     assert '<OS>Linux</OS>' in manifest
     assert '<Plugin>SageTVFFmpegPluginWinx64</Plugin>' in windows_manifest
@@ -119,15 +132,17 @@ with zipfile.ZipFile(root/'dist/SageTVWebPlayer.war') as z:
 PY
 first_artifact_hashes="$(sha256sum \
   dist/SageTVWebPlayer.war \
-  dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-3.3.0.zip \
+  dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-3.4.0.zip \
   dist/local-install/SageTVPluginsDev.d/sagetv-webplayer.xml \
   dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-windows.xml)"
 python3 tests/test-build-info.py
 bash scripts/build-local.sh >/dev/null
+bash scripts/test-web138.sh
+python3 tests/test-websocket-package.py
 python3 scripts/package-local-plugin.py >/dev/null
 second_artifact_hashes="$(sha256sum \
   dist/SageTVWebPlayer.war \
-  dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-3.3.0.zip \
+  dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-3.4.0.zip \
   dist/local-install/SageTVPluginsDev.d/sagetv-webplayer.xml \
   dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-windows.xml)"
 if [[ "$first_artifact_hashes" != "$second_artifact_hashes" ]]; then
@@ -138,13 +153,15 @@ fi
 echo 'PASS deterministic WAR, plugin ZIP, and Linux/Windows manifests'
 javap -verbose build/manual/classes/org/opensagetv/webplayer/HealthServlet.class | grep 'major version: 52'
 mkdir -p build/manual/test-classes
+javac --release 8 -cp "build/manual/classes:$SERVLET_JAR:$WEBSOCKET_CP" -d build/manual/test-classes tests/WebSocketMediaSmoke.java
+java -cp "build/manual/classes:build/manual/test-classes:$SERVLET_JAR:$WEBSOCKET_CP" org.opensagetv.webplayer.WebSocketMediaSmoke
 bash scripts/prepare-process-control-tests.sh
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/OriginalCaptionInventory.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.OriginalCaptionInventory --self-test
 javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/manual/test-classes tests/HlsDiskPressureSmoke.java
 # Actual private-tmpfs execution is explicit: scripts/verify-hls-disk-pressure.py.
 # Ordinary CI must never pressure its shared filesystem or contact a server.
-for test in StockCaptionStateSmoke StockClientPlaybackSmoke StockDvdReconfigureSmoke StockClientInfoSmoke MobileLibrarySmoke ChannelLogoSmoke CaptionSelectionSmoke HlsOnePictureManifestSmoke; do
+for test in StockCaptionStateSmoke StockClientPlaybackSmoke StockDvdReconfigureSmoke StockClientInfoSmoke MobileLibrarySmoke ChannelLogoSmoke CaptionSelectionSmoke HlsOnePictureManifestSmoke SelectedAudioOnlySmoke BoundedQsvRateSmoke; do
   javac --release 8 -cp build/manual/classes:"$SERVLET_JAR" -d build/manual/test-classes "tests/$test.java"
   java -cp build/manual/classes:build/manual/test-classes:"$SERVLET_JAR" "org.opensagetv.webplayer.$test"
 done
@@ -156,8 +173,20 @@ javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/Pl
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.PlaybackArchitectureSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/HardwarePipelineSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.HardwarePipelineSmoke
+javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/HardwareDeviceBridgeSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.HardwareDeviceBridgeSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/MediaProbeCacheSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.MediaProbeCacheSmoke
+javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/StartupPhasesSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.StartupPhasesSmoke
+javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/EncoderProbeLeaseSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.EncoderProbeLeaseSmoke
+javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/HardwareProbeDedupSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.HardwareProbeDedupSmoke
+javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/BrowserPrepareSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.BrowserPrepareSmoke
+javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/StartupReadinessSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.StartupReadinessSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/TranscoderPluginResolutionSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.TranscoderPluginResolutionSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/DiscSourceSmoke.java
@@ -183,7 +212,7 @@ if [[ -x "${TEST_FFMPEG:-/usr/bin/ffmpeg}" ]]; then
   javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/P12AvCalibrationSmoke.java
   java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.P12AvCalibrationSmoke "${TEST_FFMPEG:-/usr/bin/ffmpeg}"
   javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/P12QualityRuntimeSmoke.java
-  java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.P12QualityRuntimeSmoke "${TEST_FFMPEG:-/usr/bin/ffmpeg}" "artifacts/active/WP12-005/generated-$(date -u +%Y%m%dT%H%M%SZ)"
+  java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.P12QualityRuntimeSmoke "${TEST_FFMPEG:-/usr/bin/ffmpeg}" "${SAGETV_ARTIFACT_DIR:-artifacts/active/VALIDATION-001}/generated-$(date -u +%Y%m%dT%H%M%SZ)"
 fi
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/DvdNativeProtocolSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.DvdNativeProtocolSmoke
@@ -208,6 +237,11 @@ java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/MiniClientProtocolSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.MiniClientProtocolSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/BrowserFramePacerSmoke.java
+java_profile_cp="build/manual/classes:build/manual/test-classes"
+javac --release 8 -cp "$java_profile_cp" -d build/manual/test-classes tests/ProducerBufferGateSmoke.java
+java -cp "$java_profile_cp" org.opensagetv.webplayer.ProducerBufferGateSmoke
+javac --release 8 -cp "$java_profile_cp" -d build/manual/test-classes tests/PrimaryOutputClockSmoke.java
+java -cp "$java_profile_cp" org.opensagetv.webplayer.PrimaryOutputClockSmoke
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.BrowserFramePacerSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/BrowserTransportLeaseSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.BrowserTransportLeaseSmoke
@@ -216,6 +250,10 @@ javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/ma
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.MiniClientFramePacingSmoke
 javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/manual/test-classes tests/MiniClientNativeSeekSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.MiniClientNativeSeekSmoke
+javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/manual/test-classes tests/BufferedSeekSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.BufferedSeekSmoke
+javac --release 8 -cp "build/manual/classes:build/manual/test-classes:$SERVLET_JAR" -d build/manual/test-classes tests/HlsControlProfileSmoke.java tests/BufferedSeekServletSmoke.java
+java -cp "build/manual/classes:build/manual/test-classes:$SERVLET_JAR" org.opensagetv.webplayer.BufferedSeekServletSmoke
 javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/manual/test-classes tests/MiniClientEndOfStreamSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.MiniClientEndOfStreamSmoke
 javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/manual/test-classes tests/LiveRolloverSmoke.java
@@ -236,6 +274,8 @@ javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/ma
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.WebQualityHandoffSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/CompanionDvdSmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.CompanionDvdSmoke
+javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/DvdProviderSmoke.java
+java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.DvdProviderSmoke
 javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/MiniClientRecoverySmoke.java
 java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.MiniClientRecoverySmoke
 javac --release 8 -cp build/manual/classes:build/manual/test-classes -d build/manual/test-classes tests/MiniClientStartupSmoke.java
@@ -294,6 +334,7 @@ else
   echo 'SKIP P06 ordinary subtitle integration: FFmpeg missing'
 fi
 if [[ "${RUN_BROWSER_TESTS:-0}" == 1 ]]; then
+  python tests/browser-default-transport.py
   python tests/browser-settings-parity.py
   # Unified DEV supplies its pinned Chrome wrapper, not /usr/bin/chromium.
   # Honor an explicit caller override and retain portable system fallback.

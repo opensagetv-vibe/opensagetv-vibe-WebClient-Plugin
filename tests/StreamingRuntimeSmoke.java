@@ -29,7 +29,12 @@ public final class StreamingRuntimeSmoke {
     static byte[] join(byte[]... pieces)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();for(byte[] p:pieces)out.write(p);return out.toByteArray();}
     public static void main(String[] args)throws Exception {
         Path root=Files.createTempDirectory("webplayer-stream-tests-");
-        StreamOptions d=StreamOptions.defaults();check(d.ts()&&d.videoKbps==8000&&d.audioKbps==192&&d.captions.equals("off"),"defaults");
+        StreamOptions d=StreamOptions.defaults();check(d.ts()&&d.player.equals("mpegts")&&d.videoKbps==8000&&d.audioKbps==192&&d.captions.equals("off"),"continuous HTTP MPEG-TS defaults");
+        check(options("nativeHlsSupported","true").ts(),"new default remains HTTP TS on HLS-capable browsers");
+        check(!options("player","auto","nativeHlsSupported","true").ts(),"saved Auto retains native HLS preference");
+        check(!options("player","hls").ts()&&!options("player","native","nativeHlsSupported","true").ts(),"explicit saved HLS choices preserved");
+        check(!options("adaptiveQuality","true").ts(),"adjusted bitrate keeps HLS");
+        check(d.hlsFallback().player.equals("hls")&&d.hlsFallback().videoKbps==d.videoKbps,"default retains ordinary HLS fallback");
         rejects(()->options("encoder","sh -c bad"));rejects(()->options("videoKbps","NaN"));rejects(()->options("audioKbps","900"));rejects(()->options("captionService","5","captions","608"));rejects(()->options("audioLanguage","en;bad"));
         check(options("audioTrack","3").forNextRecording().audioTrack==-1,"per-recording audio index leaked");pass("validated per-browser options reject unsafe/invalid values and reset audio indices between recordings");
         String flat="streams.stream.0.index=0\nstreams.stream.0.codec_type=\"video\"\nstreams.stream.0.codec_name=\"h264\"\nstreams.stream.0.field_order=\"progressive\"\nstreams.stream.1.index=2\nstreams.stream.1.codec_type=\"audio\"\nstreams.stream.1.codec_name=\"aac\"\nstreams.stream.1.channels=2\nstreams.stream.1.tags.language=\"eng\"\nstreams.stream.2.index=3\nstreams.stream.2.codec_type=\"audio\"\nstreams.stream.2.codec_name=\"ac3\"\nstreams.stream.2.channels=6\nstreams.stream.2.tags.language=\"spa\"\n";

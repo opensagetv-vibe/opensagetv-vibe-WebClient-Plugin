@@ -6,8 +6,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
 DEV = DIST / 'local-install' / 'SageTVPluginsDev.d'
 WAR = DIST / 'SageTVWebPlayer.war'
-VERSION = '3.3.0'
-PKG = DEV / f'sagetv-webplayer-{VERSION}.zip'
 MANIFEST = DEV / 'sagetv-webplayer.xml'
 WINDOWS_MANIFEST = DEV / 'sagetv-webplayer-windows.xml'
 
@@ -15,6 +13,8 @@ release_properties = dict(line.split('=',1) for line in
     (ROOT / 'release.properties').read_text(encoding='utf-8').splitlines()
     if '=' in line and not line.startswith('#'))
 source_date_epoch = int(release_properties['SOURCE_DATE_EPOCH'])
+VERSION = release_properties['PLUGIN_VERSION']
+PKG = DEV / f'sagetv-webplayer-{VERSION}.zip'
 ffmpeg_plugin_version = release_properties['FFMPEG_PLUGIN_VERSION']
 ffmpeg_plugin_linux_min = release_properties.get('FFMPEG_PLUGIN_LINUX_MIN_VERSION', ffmpeg_plugin_version)
 ffmpeg_plugin_windows_min = release_properties.get('FFMPEG_PLUGIN_WINDOWS_MIN_VERSION', ffmpeg_plugin_version)
@@ -38,19 +38,26 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <Description>Browser MiniClient and media player for stock SageTV servers. Uses the required OpenSageTV Vibe FFmpeg Plugin for transcoding while preserving the stock Sage.jar and stock ffmpeg.</Description>
   <Author>OpenSageTV Vibe</Author>
   <CreationDate>2026.09.22</CreationDate>
-  <ModificationDate>2026.11.26</ModificationDate>
+  <ModificationDate>2026.12.09</ModificationDate>
   <Version beta="true">{VERSION}</Version>
   <OS>Linux</OS>
   <Desktop>false</Desktop>
   <ResourcePath>sagetvwebplayer</ResourcePath>
   <ReleaseNotes><![CDATA[
+3.4.0
+- Faster continuous MPEG-TS and HLS startup/seeking, buffered seeks and bounded producer read-ahead.
+- Shared optional buffer-driven bitrate adjustment, selected-audio continuity and hardware encoder controls.
+- Improved mobile/PWA navigation, live playback recovery, captions and compact ACT/AVG/PEAK diagnostics.
+- Stock SageTV remains unchanged; optional provider capabilities negotiate safe fallback.
+- Intel, NVIDIA and RX5500 results are platform-specific; experimental WSL Mesa work is not production-qualified.
+
 3.3.0
 - Compact General/Playback/Transport/Input/Diagnostics/Recovery tabs, shorter phone settings and independent graph/information controls.
 - Preserve stock SageTV with client-owned recovery, live segment handling, bounded seeking and shared optional MIM buffer-driven bitrate adjustment.
 - Add the MiniClient Home Screen PWA, safe-area/mobile layouts, Safari installation help, explicit wake lock and Media Session controls.
 - Add configurable keyboard tap/hold/repeat and one/two/three-finger, edge and corner mappings.
 - Add a 25 ms audio-offset slider, diagnostic destination/share choices and backward-compatible version2 profile backups.
-- Prefer native HLS automatically when reported, and offer explicit native/MSE transports without copying Android-only decoder settings.
+- Default new/reset Web preferences to continuous HTTP MPEG-TS; retain saved Auto/native/HLS choices, HLS adaptation and compatibility fallback.
 - Resolve English-first CEA/Teletext/DVB virtual slots and exact-local stock STV caption selection; separate broadcast/file/DVD caption epochs and clocks.
 - Bound concurrent transcoding Apply requests and reject changes belonging to a retired recording.
 
@@ -384,7 +391,7 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <PluginType>Standard</PluginType>
   <Package>
     <PackageType>System</PackageType>
-    <Location>https://local.invalid/sagetv-webplayer-{VERSION}.zip</Location>
+    <Location>https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin/releases/download/v{VERSION}/sagetv-webplayer-{VERSION}.zip</Location>
     <MD5>{md5}</MD5>
     <Overwrite>true</Overwrite>
   </Package>

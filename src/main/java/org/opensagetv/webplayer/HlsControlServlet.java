@@ -12,7 +12,7 @@ public class HlsControlServlet extends HttpServlet {
         if ("status".equalsIgnoreCase(action)) {
             HlsSessionManager.Session s = HlsSessionManager.get(request.getParameter("session"));
             if (s == null) { HttpUtil.jsonError(response, 404, "HLS session not found"); return; }
-            write(response, HlsSessionManager.json(s));
+            write(response, "startup".equals(request.getParameter("view"))?HlsSessionManager.startupJson(s):HlsSessionManager.json(s));
             return;
         }
         HttpUtil.jsonError(response, 400, "Unsupported HLS action: " + action);

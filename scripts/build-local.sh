@@ -10,7 +10,8 @@ if [[ ! -f "$SERVLET_JAR" ]]; then
 fi
 rm -rf "$BUILD"
 mkdir -p "$ROOT/dist" "$BUILD/classes" "$BUILD/war/WEB-INF/classes"
-javac --release 8 -cp "$SERVLET_JAR" -d "$BUILD/classes" $(find "$ROOT/src/main/java" -name '*.java')
+WEBSOCKET_CP="$(python3 "$ROOT/scripts/prepare-websocket.py" "$BUILD/war/WEB-INF/lib")"
+javac --release 8 -cp "$SERVLET_JAR:$WEBSOCKET_CP" -d "$BUILD/classes" $(find "$ROOT/src/main/java" -name '*.java')
 cp -a "$ROOT/src/main/webapp/." "$BUILD/war/"
 cp -a "$BUILD/classes/." "$BUILD/war/WEB-INF/classes/"
 if [[ ! "$SOURCE_DATE_EPOCH" =~ ^[0-9]+$ ]]; then

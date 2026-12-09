@@ -1,5 +1,22 @@
 # P15 stock-server contract boundary
 
+## Superseding optional profile - 2026-12-01
+
+WP15-002 now implements the separately negotiated public-plugin revision5
+`web-mpegts-v1` contract with VCE-026 / DVD-WEB-001. Provider H.264/AAC is
+packaged as copy-only HLS, with physical audio/SPU inventories, NAV-owned title
+clock and native menu/failure recovery. Revision4 and normal native playback
+remain available; no private Core property is advertised. Both preferences
+default off. The provider's fixed modern packaging-engine capability prevents
+global MIM policy from adding a second encode. See
+[current contract](../DVD_PROVIDER_CONTRACT.md) and
+[qualification](../../artifacts/results/WP15-002/RESULT.md).
+
+The dated table below preserves the **previous2026-11-20 boundary**. Its
+WP15-002 unavailable statement is historical, not the current implementation.
+
+## Previous qualification - 2026-11-20
+
 2026-11-20. User requests completion of P15–P17; the standing stock-server and
 publication policies still apply. This document records supported alternatives,
 not permission to replace Core or a claim that private Core features now exist.

@@ -12,7 +12,7 @@ function fixture(settings={}){
  class Hls{
   static version='fixture';static isSupported=()=>true;static Events={ERROR:'error',MANIFEST_PARSED:'manifest',FRAG_LOADING:'loading',FRAG_LOADED:'loaded',FRAG_BUFFERED:'buffered'};static ErrorTypes={NETWORK_ERROR:'network',MEDIA_ERROR:'media'};
   constructor(config){this.config=config;this.handlers={};this.loads=[];this.destroyed=false;instances.push(this);}
-  on(e,f){this.handlers[e]=f;}loadSource(url){this.url=url;}attachMedia(media){this.video=media;this.handlers.manifest?.();}startLoad(p){this.loads.push(p);}destroy(){this.destroyed=true;}recoverMediaError(){this.fixed=true;}
+  on(e,f){this.handlers[e]=f;}loadSource(url){this.url=url;this.sourceLoads=(this.sourceLoads||0)+1;this.handlers.manifest?.();}attachMedia(media){this.video=media;}startLoad(p){this.loads.push(p);}destroy(){this.destroyed=true;}recoverMediaError(){this.fixed=true;}
  }
  const f={clock,v,instances,errors,messages,recoveries,fallbacks,Hls,cfg:settings,st:{playlistReady:true,segments:1,hlsSeconds:3,hlsFillRate:2,running:true,endList:false}};
  f.p=new Playback({video:v,clock,settings:()=>f.cfg,status:async id=>({...f.st,session:id}),loadHls:async()=>Hls,resolveUrl:u=>u,
@@ -21,11 +21,112 @@ function fixture(settings={}){
 }
 (async()=>{
  let count=0;async function test(name,fn){await fn();console.log('PASS '+name);count++;}
+ await test('buffered forward proposal retains exact producer only after fresh frame, full range and captions-Off proof',async()=>{
+  const f=fixture();await f.start();Object.assign(f.v,{currentTime:10,readyState:4,seeking:false,paused:false});f.v.ranges=[[0,30]];
+  f.p.status={session:'a',activeRecording:false};f.p.observePresentedFrame('a',10000);
+  const state={bufferedSeekRevision:1,producer:'a',source:{sessionId:'source',sourceGeneration:1,seekGeneration:0,flushGeneration:0},seekable:true,pending:false,liveEdgeMs:null};
+  const proposal=f.p.bufferedProposal(state,20000,true);assert(proposal);assert.equal(proposal.wire.rangeEndMs,30000);
+  assert.equal(f.p.bufferedProposal(state,20000,false),null);assert.equal(f.p.bufferedProposal(state,31000,true),null);
+  assert.equal(f.p.bufferedProposal(state,5000,true),null);assert.equal(f.p.bufferedProposal({...state,liveEdgeMs:300000},20000,true),null);
+  const reply={...state,pending:true,bufferedSeek:{requestId:'local',producer:'a',timeMs:20000}};
+  assert(f.p.applyBufferedSeek(proposal,reply,true));assert.equal(f.v.currentTime,20);assert.equal(f.instances.length,1);assert.equal(f.p.id,'a');f.p.stop();
+ });
+ await test('late buffered acknowledgement cannot seek after Flush Pause Stop caption change or lost buffer',async()=>{
+  for(const action of ['flush','pause','stop','caption','range','stale','source','token']){
+   const f=fixture();await f.start();Object.assign(f.v,{currentTime:10,readyState:4,seeking:false,paused:false});f.v.ranges=[[0,30]];
+   f.p.status={session:'a',activeRecording:false};f.p.observePresentedFrame('a',10000);
+   const state={bufferedSeekRevision:1,producer:'a',source:{sessionId:'source',sourceGeneration:1,seekGeneration:0,flushGeneration:0},seekable:true,pending:false,liveEdgeMs:null};
+   const proposal=f.p.bufferedProposal(state,20000,true),reply={...state,pending:true,bufferedSeek:{producer:'a',timeMs:20000}};
+   if(['flush','pause','stop'].includes(action))f.p.control(action);
+   if(action==='range')f.v.ranges=[[0,15]];
+   if(action==='stale')f.clock.t+=1001;
+   if(action==='source')await f.start('new');
+   if(action==='token')reply.source={...state.source,flushGeneration:1};
+   assert.equal(f.p.applyBufferedSeek(proposal,reply,action!=='caption'),false,action);f.p.stop();
+  }
+ });
+ await test('startup requests the compact readiness view; ongoing health retains full diagnostics and legacy adapters',async()=>{
+  const f=fixture();let brief=0,full=0;
+  f.p.o.startupStatus=async id=>{brief++;return {...f.st,session:id,startupSnapshotRevision:1};};
+  f.p.o.status=async id=>{full++;return {...f.st,session:id};};
+  await f.start();assert.equal(brief,1);assert.equal(full,0);
+  await f.p.hlsHealth();assert.equal(full,1);f.p.stop();
+ });
+ await test('authorized preparation hints load only the selected library without touching current playback',async()=>{
+  const f=fixture(),calls=[];f.p.o.loadHls=async()=>calls.push('hls');f.p.o.loadMpegts=async()=>calls.push('ts');
+  for(const player of ['native','auto']){
+   await f.p.prepare({transport:'hls',streamSettings:{requested:{player,nativeHlsSupported:true}}});
+  }
+  assert.deepEqual(calls,[]);
+  await f.p.prepare({transport:'hls',streamSettings:{requested:{player:'hls'}}});
+  await f.p.prepare({transport:'mpegts',streamSettings:{requested:{player:'websocket'}}});
+  assert.deepEqual(calls,['hls','ts']);assert.equal(f.instances.length,0);assert.equal(f.v.playCount,0);assert.equal(f.p.id,'');
+  f.p.o.loadHls=async()=>{throw Error('owned load failure');};await f.p.prepare({transport:'hls'});
+  assert.equal(f.errors.length,0);assert.equal(f.p.id,'');
+ });
+ await test('selected library preparation overlaps readiness but MSE and Play wait for the qualified gate',async()=>{
+  const f=fixture(),ready=deferred();f.p.o.status=()=>ready.promise;
+  const starting=f.start();await flush();
+  assert.equal(f.instances.length,0);assert.equal(f.p.attached,false);assert.equal(f.v.playCount,0);
+  ready.resolve({...f.st,session:'a'});await starting;
+  assert.equal(f.instances[0].url,'hls/a/stream.m3u8');assert(f.p.attached);f.p.stop();
+ });
+ await test('Stop before readiness cannot create a late MSE or load its retired source',async()=>{
+  const f=fixture(),ready=deferred();f.p.o.status=()=>ready.promise;
+  const starting=f.start();await flush();f.p.stop();
+  ready.resolve({...f.st,session:'a'});await starting;
+  assert.equal(f.instances.length,0);assert.equal(f.v.playCount,0);
+ });
+ await test('payload activity observes in-flight HLS bytes, flushes once, ignores retired callbacks and resets',async()=>{
+  const f=fixture();await f.start();const h=f.instances[0],stats={loaded:0,loading:{first:0,end:1000}};
+  h.handlers.loading('loading',{frag:{stats}});stats.loaded=10000;
+  assert.equal(f.p.snapshot().network.activity.bytes,10000);
+  assert.equal(f.p.snapshot().network.activity.bytes,10000);
+  stats.loaded=20000;h.handlers.loaded('loaded',{frag:{stats}});
+  assert.equal(f.p.snapshot().network.activity.bytes,20000);assert.equal(f.p.networkFragments.size,0);
+  await f.start('replacement');h.handlers.loaded('loaded',{frag:{stats:{loaded:50000}}});
+  assert.equal(f.p.snapshot().network.activity.bytes,0);
+  f.p.stop();assert.equal(f.p.snapshot().network.activity.kind,'unavailable');assert.equal(f.p.networkBytes,0);
+ });
+ await test('TS library speed is recent KiB/s, stale/native values stay unavailable',async()=>{
+  const f=fixture();assert.equal(f.p.snapshot().network.activity.kind,'unavailable');
+  f.p.tsPlayer={destroy(){}};f.p.attached=true;f.p.tsStats={speed:100};f.p.tsStatsAt=f.clock.now();
+  assert.equal(f.p.snapshot().network.activity.kbps,819.2);
+  f.clock.t+=2501;assert.equal(f.p.snapshot().network.activity.kind,'unavailable');f.p.stop();
+ });
  await test('completed HLS idle loader refills near target without changing ceiling or startup',async()=>{
   const f=fixture({maxBufferSeconds:30});await f.start();const h=f.instances[0];h.handlers.buffered();
   f.v.currentTime=10;f.v.ranges=[[0,33]];f.st.activeRecording=false;f.st.hlsSeconds=100;
   f.p.lastLoaderWake=-10000;f.clock.t+=2500;await f.p.hlsHealth();
   assert.equal(f.p.loaderWakeups,1);assert.equal(h.config.maxMaxBufferLength,30);assert.equal(f.p.startSeconds,0);assert.equal(f.recoveries.length,0);f.p.stop();
+ });
+ await test('fatal initial manifest outage reloads the same source without replacing producer or spending recovery budget',async()=>{
+  const f=fixture();await f.start();const h=f.instances[0];f.v.currentTime=0;
+  h.handlers.error('error',{type:'network',details:'manifestLoadError',fatal:true});
+  f.clock.t+=8001;await f.p.hlsHealth();
+  assert.equal(h.sourceLoads,2);assert.equal(h.config.startPosition,0);assert.equal(f.instances.length,1);
+  assert.equal(f.p.id,'a');assert.equal(f.recoveries.length,0);assert.equal(f.p.budget.count,0);f.p.stop();
+ });
+ await test('repeated fatal fragment outage uses paced same-loader retries and actual bytes restore normal refill',async()=>{
+  const f=fixture();await f.start();const h=f.instances[0];f.v.currentTime=12;f.st.hlsSeconds=60;
+  for(let i=0;i<8;i++){
+   h.handlers.error('error',{type:'network',details:'fragLoadError',fatal:true});
+   const before=h.loads.length;await f.p.hlsHealth();assert.equal(h.loads.length,before);
+   f.clock.t+=8001;await f.p.hlsHealth();assert.equal(h.loads.length,before+1);
+  }
+  assert.equal(h.sourceLoads,1);assert.equal(f.recoveries.length,0);assert.equal(f.p.budget.count,0);
+  h.handlers.loaded('loaded',{frag:{stats:{loaded:30000}}});assert.equal(f.p.hlsNetworkFault,false);assert.equal(f.p.localNetworkRetries,0);f.p.stop();
+ });
+ await test('network delivery retry preserves paused intent and rejects stopped stale or failed producer',async()=>{
+  for(const kind of ['pause','stop','stale','failed']){
+   const f=fixture();await f.start();const h=f.instances[0];h.handlers.error('error',{type:'network',details:'manifestLoadTimeOut',fatal:true});
+   if(kind==='pause')f.p.control('pause');if(kind==='stop')f.p.stop();
+   const st={...f.st,session:kind==='stale'?'other':'a'};if(kind==='failed')st.error='encoder failed';
+   f.clock.t+=8001;const plays=f.v.playCount;f.p.maintainBuffer(st);
+   if(kind==='pause'){assert.equal(h.sourceLoads,2);assert(f.v.paused);assert.equal(f.v.playCount,plays);}
+   else assert.equal(h.sourceLoads,1,kind);
+   f.p.stop();
+  }
  });
  await test('early top-up preserves live unknown DVD active-fragment and no-published-reserve guards',async()=>{
   for(const kind of ['live','unknown','dvd','fragment','no-reserve']){
@@ -51,7 +152,10 @@ function fixture(settings={}){
  await test('server health feedback reports actual element buffer independently of pause intent',async()=>{
   const f=fixture();f.p.id='owned';f.p.intentPaused=false;Object.assign(f.v,{currentTime:10,readyState:2,networkState:2,seeking:true,paused:true});f.v.ranges=[[0,12.5]];
   const s=f.p.state();assert.equal(s.bufferAheadMs,2500);assert.equal(s.elementPaused,true);assert.equal(s.paused,false);assert.equal(s.seeking,true);assert.equal(s.expectedHlsSession,'owned');assert.equal(s.readyState,2);assert.equal(s.networkState,2);
-  assert.equal(s.playbackRevision,'web121.4');assert.equal(f.v.playCount,0);assert.equal(f.recoveries.length,0);
+  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/main/webapp/miniclient.html'),'utf8');
+  const assetRevision=html.match(/js\/miniclient-playback\.js\?v=\d+\.\d+\.\d+-(web\d+\.\d+)/)[1];
+  assert.equal(s.playbackRevision,assetRevision,'feedback must identify the loaded playback asset, not an old schema');
+  assert.equal(f.v.playCount,0);assert.equal(f.recoveries.length,0);
  });
  await test('accepted asynchronous recovery waits for replacement and preserves retry budget',async()=>{
   const f=fixture();await f.start();await flush();f.v.currentTime=23;
@@ -99,6 +203,40 @@ function fixture(settings={}){
    if(why==='progress')f.p.lastPlayProgress=15000;if(why==='buffered')f.v.ranges=[[30,35]];
    d.resolve(f.Hls);assert.equal(await pending,false,why);assert.equal(f.instances.length,0,why);assert.equal(f.recoveries.length,0,why);f.p.stop();
   }
+ });
+ async function bufferedNativeFreeze(){
+  const f=fixture();f.v.canPlayType=()=> 'probably';f.p.o.nativePreferred=true;
+  await f.start('native',{streamSettings:{requested:{player:'native'}}});await flush();
+  Object.assign(f.v,{currentTime:30,readyState:3,paused:false});f.v.ranges=[[0,39]];
+  Object.assign(f.p,{firstFrameMs:100,lastTime:30,lastPlayProgress:1000,presentedFrame:{id:'native',timeMs:30000,at:1000}});f.clock.t=22001;
+  f.p.status=f.st={...f.st,session:'native',dvd:false,playlistUrl:'hls/native/stream.m3u8',hlsSeconds:80,running:true};return f;
+ }
+ await test('native buffered silent freeze repairs same producer at actual position without encoder or server seek',async()=>{
+  const f=await bufferedNativeFreeze();assert(await f.p.tryNativeBufferRepair(f.p.generation,f.st));
+  assert.equal(f.p.id,'native');assert.equal(f.instances.length,1);assert.equal(f.p.resumeSeconds,30);
+  assert.equal(f.recoveries.length,0);assert.equal(f.fallbacks.length,0);assert(f.p.nativeBufferRepairAttempted);f.p.stop();
+ });
+ await test('buffered native freeze requires independent stale pictures clock foreground and running source',async()=>{
+  for(const why of ['short','no-frame','frame-owner','fresh-frame','frame-position','clock-progress','foreground','element-paused','producer-ended']){
+   const f=await bufferedNativeFreeze();
+   if(why==='short')f.clock.t=15001;if(why==='no-frame')f.p.presentedFrame=null;if(why==='frame-owner')f.p.presentedFrame.id='old';
+   if(why==='fresh-frame')f.p.presentedFrame.at=21000;if(why==='frame-position')f.p.presentedFrame.timeMs=10000;
+   if(why==='clock-progress')f.p.lastPlayProgress=21000;if(why==='foreground')f.p.o.nativeWatchdogVisible=()=>false;
+   if(why==='element-paused')f.v.paused=true;if(why==='producer-ended')f.st.running=false;
+   assert.equal(await f.p.tryNativeBufferRepair(f.p.generation,f.st),false,why);assert.equal(f.instances.length,0,why);assert.equal(f.recoveries.length,0,why);f.p.stop();
+  }
+ });
+ await test('late native buffered repair respects restored pictures and foreground changes',async()=>{
+  for(const why of ['frame','foreground']){
+   const f=await bufferedNativeFreeze(),d=deferred();f.p.o.loadHls=()=>d.promise;
+   const pending=f.p.tryNativeBufferRepair(f.p.generation,f.st);await flush();
+   if(why==='frame')f.p.observePresentedFrame('native',30000);else f.p.o.nativeWatchdogVisible=()=>false;
+   d.resolve(f.Hls);assert.equal(await pending,false,why);assert.equal(f.instances.length,0,why);f.p.stop();
+  }
+ });
+ await test('strict native policy reattaches native once and never forces an MSE decoder',async()=>{
+  const f=await bufferedNativeFreeze();f.p.streamSettings.requested.allowFallback=false;let calls=0;f.p.o.loadHls=async()=>{calls++;return f.Hls;};
+  assert(await f.p.tryNativeBufferRepair(f.p.generation,f.st));assert.equal(calls,0);assert.equal(f.instances.length,0);assert.equal(f.p.resumeSeconds,30);assert(f.p.nativeBufferRepairAttempted);f.p.stop();
  });
  await test('passive video diagnostic distinguishes element state from intent without media URLs',async()=>{
   const f=fixture();Object.assign(f.v,{currentTime:.121333,duration:90,readyState:3,networkState:2,seeking:false,playbackRate:1,src:'https://user:secret@host/video?token=private',getVideoPlaybackQuality:()=>({totalVideoFrames:95,droppedVideoFrames:2})});
@@ -302,9 +440,18 @@ function fixture(settings={}){
   listeners[1].callback();assert.equal(f.v.currentTime,6.25);assert.equal(f.p.resumeSeconds,0);f.p.stop();
  });
  await test('ready startup exposes separate discovery/library/attach timings',async()=>{const f=fixture();await f.start();const timing=f.p.snapshot().startupTiming;assert.equal(timing.readyObservedMs,0);assert.equal(timing.libraryWaitMs,0);assert.equal(timing.attachedMs,0);assert.equal(timing.polls,1);f.p.stop();});
- await test('early published segment is found within the bounded 100ms phase',async()=>{const f=fixture();f.st.playlistReady=false;f.st.segments=0;const pending=f.start();await flush();assert.equal(f.instances.length,0);f.st.playlistReady=true;f.st.segments=1;f.clock.advance(100);await pending;assert.equal(f.instances.length,1);assert.equal(f.p.snapshot().startupTiming.readyObservedMs,100);f.p.stop();});
- await test('manual startup threshold respected without blocking',async()=>{const f=fixture({startSegments:3});const pending=f.start();await flush();assert.equal(f.instances.length,0);f.st.segments=3;f.clock.advance(250);await pending;assert.equal(f.instances.length,1);f.p.stop();});
+ await test('early published segment is found within the bounded 100ms phase',async()=>{const f=fixture();f.st.playlistReady=false;f.st.segments=0;const pending=f.start();await flush();assert.equal(f.instances.length,0);assert.equal(f.v.playCount,0);f.st.playlistReady=true;f.st.segments=1;f.clock.advance(100);await pending;assert.equal(f.instances.length,1);assert.equal(f.p.snapshot().startupTiming.readyObservedMs,100);f.p.stop();});
+ await test('manual startup threshold respected without blocking',async()=>{const f=fixture({startSegments:3});const pending=f.start();await flush();assert.equal(f.instances.length,0);assert.equal(f.p.attached,false);f.st.segments=3;f.clock.advance(250);await pending;assert.equal(f.instances.length,1);assert(f.p.attached);f.p.stop();});
+ await test('failed first-segment readiness never attaches MSE or requests a manifest',async()=>{const f=fixture();f.st={...f.st,playlistReady:false,running:false,error:'owned failure'};await f.start();assert.equal(f.instances.length,0);assert.equal(f.p.hls,null);assert.equal(f.v.playCount,0);f.p.stop();});
  await test('short completed media does not wait for nonexistent segments',async()=>{const f=fixture({startSegments:10});f.st.endList=true;f.st.running=false;await f.start();assert.equal(f.instances.length,1);f.p.stop();});
+ await test('short underruns remain observable between three-second buffer reports',async()=>{
+  const f=fixture();await f.start();await flush();f.v.ranges=[];
+  await f.p.hlsHealth();await f.p.hlsHealth();assert.equal(f.p.snapshot().bufferUnderruns,1,'one ongoing starvation is one event');
+  f.v.ranges=[[0,4]];await f.p.hlsHealth();await flush();assert(!f.p.rebuffering);
+  assert.equal(f.p.snapshot().bufferUnderruns,1,'refill must not erase pressure before a report');
+  f.v.ranges=[];await f.p.hlsHealth();assert.equal(f.p.snapshot().bufferUnderruns,2);
+  await f.start('replacement');assert.equal(f.p.snapshot().bufferUnderruns,0,'different producer cannot inherit pressure');f.p.stop();
+ });
  await test('starvation pauses, replenished buffer resumes without undefined variable',async()=>{const f=fixture();await f.start();await flush();f.v.ranges=[];await f.p.hlsHealth();assert(f.p.rebuffering);assert(f.v.paused);f.v.ranges=[[0,4]];await f.p.hlsHealth();await flush();assert(!f.p.rebuffering);assert(!f.v.paused);f.p.stop();});
  await test('user pause is not overridden by buffer refill',async()=>{const f=fixture();await f.start();await flush();f.p.control('pause');f.v.ranges=[[0,20]];const before=f.v.playCount;await f.p.hlsHealth();assert.equal(f.v.playCount,before);assert.equal(f.p.state().paused,true);f.p.stop();});
  await test('rebuffering reports play intent, not temporary video.pause',async()=>{const f=fixture();await f.start();await flush();await f.p.hlsHealth();assert(f.v.paused);assert.equal(f.p.state().paused,false);f.p.stop();});
@@ -423,16 +570,16 @@ function fixture(settings={}){
  await test('old interrupted play promise cannot mutate replacement',async()=>{const f=fixture(),d=deferred();f.v.play=()=>d.promise;await f.start('old');f.v.play=()=>Promise.resolve();await f.start('new');await flush();d.reject(Object.assign(new Error('old'),{name:'NotAllowedError'}));await flush();assert(!f.p.blocked);f.p.stop();});
  await test('completed recording duration replaces scheduled duration',async()=>{const f=fixture();await f.start();f.st={...f.st,durationMs:5000,running:false,endList:true,hlsSeconds:5};f.v.currentTime=5;await f.p.hlsHealth();assert.equal(f.p.durationMs,5000);assert.equal(f.recoveries.length,0);f.p.stop();});
 
- await test('first appended fragment expands 6s startup target to 180s without reloading',async()=>{const f=fixture();await f.start();const h=f.instances[0];assert.equal(h.config.maxBufferLength,6);h.handlers.buffered();await flush();assert.equal(h.config.maxBufferLength,180);assert.equal(h.config.maxMaxBufferLength,180);assert.deepEqual(h.loads,[0]);assert.equal(f.p.snapshot().bufferPhase,'reserve');assert.equal(f.v.currentTime,0);f.p.stop();});
+ await test('first appended fragment expands 6s startup target to 30s without reloading',async()=>{const f=fixture();await f.start();const h=f.instances[0];assert.equal(h.config.maxBufferLength,6);h.handlers.buffered();await flush();assert.equal(h.config.maxBufferLength,30);assert.equal(h.config.maxMaxBufferLength,30);assert.deepEqual(h.loads,[0]);assert.equal(f.p.snapshot().bufferPhase,'reserve');assert.equal(f.v.currentTime,0);f.p.stop();});
  await test('low-delay startup still fills a large ongoing reserve',async()=>{const f=fixture({bufferPreset:'lowdelay',maxBufferSeconds:300});await f.start();f.instances[0].handlers.buffered();assert.equal(f.p.snapshot().bufferTargetSeconds,300);f.p.stop();});
  await test('forward reserve change applies while playing without resetting playback',async()=>{const f=fixture();await f.start();const h=f.instances[0];h.handlers.buffered();f.v.currentTime=45;f.cfg.maxBufferSeconds=420;f.p.updateBufferSettings();assert.equal(h.config.maxBufferLength,420);assert.deepEqual(h.loads,[0]);assert.equal(f.v.currentTime,45);f.p.stop();});
- await test('settings unrelated to buffering preserve a library memory reduction',async()=>{const f=fixture();await f.start();const h=f.instances[0];h.handlers.buffered();h.config.maxMaxBufferLength=90;f.cfg.showStats=true;f.p.updateBufferSettings();assert.equal(h.config.maxMaxBufferLength,90);assert.equal(f.p.snapshot().bufferTargetSeconds,90);f.p.stop();});
+ await test('settings unrelated to buffering preserve a library memory reduction',async()=>{const f=fixture({maxBufferSeconds:180});await f.start();const h=f.instances[0];h.handlers.buffered();h.config.maxMaxBufferLength=90;f.cfg.showStats=true;f.p.updateBufferSettings();assert.equal(h.config.maxMaxBufferLength,90);assert.equal(f.p.snapshot().bufferTargetSeconds,90);f.p.stop();});
  await test('loader is woken with 20s still buffered instead of waiting to stall',async()=>{const f=fixture();await f.start();const h=f.instances[0];h.handlers.buffered();f.v.currentTime=10;f.v.ranges=[[0,30]];f.st.hlsSeconds=150;f.clock.t+=9000;await f.p.hlsHealth();assert.deepEqual(h.loads,[0,10]);assert.equal(f.p.loaderWakeups,1);assert.equal(f.recoveries.length,0);assert(!f.v.paused);f.p.stop();});
  await test('refill continues while paused without autoplaying',async()=>{const f=fixture();await f.start();await flush();f.p.control('pause');const h=f.instances[0];h.handlers.buffered();f.v.ranges=[[0,10]];f.st.hlsSeconds=250;const before=f.v.playCount;f.clock.t+=9000;await f.p.hlsHealth();assert.equal(f.p.loaderWakeups,1);assert(f.v.paused);assert.equal(f.v.playCount,before);f.p.stop();});
- await test('normal appends fill reserve and continue topping up during long playback',async()=>{const f=fixture();await f.start();const h=f.instances[0];h.handlers.buffered();for(let i=0;i<240;i++){f.clock.t+=1000;f.v.currentTime=i;f.v.ranges=[[Math.max(0,i-30),i+Math.min(180,3+i*3)]];f.st.hlsSeconds=i+Math.min(360,3+i*4);h.handlers.loading();h.handlers.loaded();h.handlers.buffered();await f.p.hlsHealth();}assert.equal(f.p.snapshot().ahead,180);assert.equal(f.p.snapshot().bufferTargetSeconds,180);assert.equal(f.p.loaderWakeups,0);assert.deepEqual(h.loads,[0]);assert.equal(f.recoveries.length,0);f.p.stop();});
+ await test('normal appends fill reserve and continue topping up during long playback',async()=>{const f=fixture({maxBufferSeconds:180});await f.start();const h=f.instances[0];h.handlers.buffered();for(let i=0;i<240;i++){f.clock.t+=1000;f.v.currentTime=i;f.v.ranges=[[Math.max(0,i-30),i+Math.min(180,3+i*3)]];f.st.hlsSeconds=i+Math.min(360,3+i*4);h.handlers.loading();h.handlers.loaded();h.handlers.buffered();await f.p.hlsHealth();}assert.equal(f.p.snapshot().ahead,180);assert.equal(f.p.snapshot().bufferTargetSeconds,180);assert.equal(f.p.loaderWakeups,0);assert.deepEqual(h.loads,[0]);assert.equal(f.recoveries.length,0);f.p.stop();});
  await test('no refill restart at target or when producer has no additional data',async()=>{const f=fixture();await f.start();const h=f.instances[0];h.handlers.buffered();f.v.ranges=[[0,180]];f.st.hlsSeconds=500;f.clock.t+=9000;await f.p.hlsHealth();assert.equal(f.p.loaderWakeups,0);f.v.ranges=[[0,15]];f.st.hlsSeconds=15;f.p.status={...f.st};f.clock.t+=9000;await f.p.hlsHealth();assert.equal(f.p.loaderWakeups,0);f.p.stop();});
- await test('active slow fragment gets its timeout before a loader wakeup',async()=>{const f=fixture();await f.start();const h=f.instances[0];h.handlers.buffered();f.v.ranges=[[0,30]];f.st.hlsSeconds=300;h.handlers.loading();f.clock.t+=15000;await f.p.hlsHealth();assert.equal(f.p.loaderWakeups,0);f.clock.t+=6000;await f.p.hlsHealth();assert.equal(f.p.loaderWakeups,1);f.p.stop();});
- await test('buffer quota pressure reduces reserve and remains reduced',async()=>{const f=fixture();await f.start();const h=f.instances[0];h.handlers.buffered();h.handlers.error('error',{type:'media',details:'bufferFullError',fatal:false});assert(f.p.quotaLimited);assert.equal(f.p.snapshot().bufferTargetSeconds,90);f.cfg.maxBufferSeconds=600;f.p.updateBufferSettings();assert.equal(h.config.maxMaxBufferLength,90);f.p.stop();});
+ await test('active slow fragment gets its timeout before a loader wakeup',async()=>{const f=fixture({maxBufferSeconds:180});await f.start();const h=f.instances[0];h.handlers.buffered();f.v.ranges=[[0,30]];f.st.hlsSeconds=300;h.handlers.loading();f.clock.t+=15000;await f.p.hlsHealth();assert.equal(f.p.loaderWakeups,0);f.clock.t+=6000;await f.p.hlsHealth();assert.equal(f.p.loaderWakeups,1);f.p.stop();});
+ await test('buffer quota pressure reduces reserve and remains reduced',async()=>{const f=fixture({maxBufferSeconds:180});await f.start();const h=f.instances[0];h.handlers.buffered();h.handlers.error('error',{type:'media',details:'bufferFullError',fatal:false});assert(f.p.quotaLimited);assert.equal(f.p.snapshot().bufferTargetSeconds,90);f.cfg.maxBufferSeconds=600;f.p.updateBufferSettings();assert.equal(h.config.maxMaxBufferLength,90);f.p.stop();});
  await test('new recording resets phase and ignores old buffered callbacks',async()=>{const f=fixture();await f.start();const old=f.instances[0];old.handlers.buffered();await f.start('new');old.handlers.buffered();assert.equal(f.p.snapshot().bufferPhase,'startup');assert.equal(f.instances[1].config.maxBufferLength,6);f.p.stop();});
  await test('available server reserve is not discarded when producer stops advancing',async()=>{const f=fixture();await f.start();f.st.hlsSeconds=100;f.p.status={...f.st};f.p.lastProduced=100;f.p.lastProduceProgress=f.clock.now();f.p.starvedAt=1;f.clock.t=15000;await f.p.hlsHealth();assert.equal(f.recoveries.length,0);assert.equal(f.p.loaderWakeups,1);assert.equal(f.instances[0].loads.length,2,'proactive and reactive watchdogs must not duel');f.p.stop();});
 

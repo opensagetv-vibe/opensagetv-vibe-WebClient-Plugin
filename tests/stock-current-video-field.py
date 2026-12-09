@@ -104,7 +104,7 @@ try:
         data=archive.read('report.json');report=json.loads(data)
         if hashlib.sha256(data).hexdigest()+'  report.json' not in archive.read('hashes.sha256').decode():raise RuntimeError('Report hash mismatch')
     snap=report.get('browser',{})
-    if not snap.get('failureSnapshot') or snap.get('version')!='3.3.0':raise RuntimeError('Failure context lost before export')
+    if not snap.get('failureSnapshot') or snap.get('version')!='3.4.0':raise RuntimeError('Failure context lost before export')
     if not isinstance((snap.get('serverConnection') or {}).get('connection',{}).get('captionAuthority'),dict):raise RuntimeError('Last native caption diagnostics lost from ZIP')
     # The raw report is local active evidence only; inspect structure, never
     # print bearer/basic headers, session IDs, media or caption content.

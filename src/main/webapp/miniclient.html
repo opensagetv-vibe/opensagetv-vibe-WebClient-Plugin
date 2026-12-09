@@ -10,13 +10,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>OpenSageTV Vibe · Web Client 3.3.0</title>
-<link rel="stylesheet" href="css/miniclient.css?v=3.3.0-web133.1">
+  <title>OpenSageTV Vibe · Web Client 3.4.0</title>
+<link rel="stylesheet" href="css/miniclient.css?v=3.4.0-web143.1">
 </head>
 <body>
 <div id="app" class="mc-app">
   <header id="toolbar" class="mc-toolbar">
-    <div class="mc-title">SageTV Vibe <span class="mc-subtitle">Web Client 3.3.0</span></div>
+    <div class="mc-title">SageTV Vibe <span class="mc-subtitle">Web Client 3.4.0</span></div>
     <div class="mc-toolbar-actions">
       <span id="connectionStatus" class="mc-status" role="status">Connecting…</span>
       <span id="bufferStatus" class="mc-status"></span>
@@ -135,12 +135,13 @@
         <p class="mc-note">Vibe Android-style controls, adapted for browser playback. Settings belong to this browser, not to global SageTV or MIM configuration.</p>
         <fieldset id="companionDvdSection" data-settings-group="video" hidden><legend>Optional DVD navigator</legend>
           <label class="mc-check"><input id="stream_companionDvd" type="checkbox"> Use installed Client Extension DVD controls on the next DVD load</label>
+          <label class="mc-check"><input id="stream_companionDvdTransform" type="checkbox"> Use provider-transformed DVD feature (optional; next load)</label>
           <p id="dvdCompanionStatus" class="mc-note" role="status">Optional service off/unavailable. Normal stock DVD controls remain available.</p>
           <div class="mc-panel-tools"><button type="button" data-companion-dvd="beginning" disabled>Start feature</button><button type="button" data-companion-dvd="save_resume" disabled>Save DVD position</button><button type="button" data-companion-dvd="resume" disabled>Resume DVD</button><button type="button" data-companion-dvd="clear_resume" disabled>Clear DVD position</button></div>
-          <p class="mc-note">Requires an explicitly enabled server-plugin hook for this Web UI and its supported browser profile. This never enables server/global settings. Missing/old/off service keeps native playback. Browser transcoding remains owned by the existing Web/FFmpeg path, not a second DVD transform.</p>
+          <p class="mc-note">Optional per-load Client Extension profile. Menus and unavailable services keep native playback. A transformed feature uses provider H.264/AAC and copy-only browser HLS packaging.</p>
         </fieldset>
         <fieldset id="streamVideoSection" data-settings-group="transcoding"><legend>Transcoding</legend>
-          <label>Player<select id="stream_player"><option value="auto">Automatic — native HLS where supported</option><option value="mpegts">MPEG-TS / MSE</option><option value="hls">HLS / MSE (native fallback)</option><option value="native">Native HLS (Safari / supported browsers)</option></select></label>
+          <label>Player<select id="stream_player"><option value="mpegts">Continuous HTTP MPEG-TS / MSE (default)</option><option value="auto">Automatic — native HLS where supported</option><option value="hls">HLS / MSE (native fallback)</option><option value="native">Native HLS (Safari / supported browsers)</option><option value="websocket">WebSocket / MPEG-TS (Fixed, Experimental)</option></select></label>
           <label>Video processing<select id="stream_videoMode"><option value="auto">Transcode when needed</option><option value="transcode">Always transcode</option><option value="copy">Copy</option></select></label>
           <label>Hardware Encoder<select id="stream_encoder"><option value="auto">Auto (Hardware first)</option><option value="qsv">Intel Quick Sync (QSV)</option><option value="nvenc">NVIDIA NVENC</option><option value="vaapi">VAAPI (Linux)</option><option value="amf">AMD AMF (Windows)</option><option value="videotoolbox">Apple VideoToolbox (macOS)</option><option value="software">Software Only (libx264)</option></select></label>
           <label>Maximum video bitrate (kbps)<input id="stream_videoKbps" type="number" min="250" max="50000" step="250" list="videoBitrates"></label>
@@ -154,13 +155,13 @@
           <label>Deinterlace filter<select id="stream_deinterlaceFilter"><option value="auto">Automatic — GPU preferred</option><option value="yadif">YADIF (Software filter)</option><option value="bwdif">BWDIF (Software filter)</option></select></label>
           <label class="mc-check"><input id="stream_allowFallback" type="checkbox"> Allow hardware → software / MPEG-TS → HLS fallback</label>
           <label class="mc-check"><input id="adaptiveQuality" type="checkbox"> Fixed (Adjusted) — MIM adjusts bitrate from buffer reports (HLS)</label>
-          <label class="mc-check"><input id="stream_runtimeBitrateControl" type="checkbox"> Prefer in-place bitrate control (next HLS stream; enable Linux QSV control in FFmpeg plugin). Unsupported paths retain bounded handoff.</label>
-          <div><button type="button" id="runRuntimeRateTest">Test server bitrate adaptation</button> <button type="button" id="readRuntimeRateTest">Refresh test result</button><output id="runtimeRateTestResult" aria-live="polite">Synthetic Linux QSV test; stop playback first. Report is saved on the server.</output></div>
+          <label class="mc-check"><input id="stream_runtimeBitrateControl" type="checkbox"> Prefer in-place bitrate control (next HLS stream; enable Linux QSV/NVENC control in FFmpeg plugin). Unsupported paths retain bounded handoff.</label>
+          <div><button type="button" id="runRuntimeRateTest">Test server bitrate adaptation</button> <button type="button" id="readRuntimeRateTest">Refresh test result</button><output id="runtimeRateTestResult" aria-live="polite">Synthetic Linux QSV/NVENC test; stop playback first. Report is saved on the server.</output></div>
           <label class="mc-check"><input id="scrubPreviews" type="checkbox"> Small scrub previews (optional shared source images)</label>
           <p class="mc-note">At most16 small decoded-frame previews per recording. No extra transcoding or playback seeks. Unviewed positions and unsupported/protected video have no preview.</p>
           <p id="qualityRecommendation" class="mc-note" role="status">Buffer adjustment available during supported transcoded playback.</p>
           <button id="applyQualityRecommendation" type="button" disabled>Apply recommended quality once</button>
-          <p class="mc-note">Off: Fixed uses Maximum bitrate. On: start at Maximum, lower after sustained buffer drain/rebuffering, and recover slowly within Minimum–Maximum. No bandwidth measurement needed, including Safari. Resolution, captions and audio stay unchanged. Copy/DVD are not adapted; producer failures do not trigger quality changes. Bounded replacement allows at most two attempts per recording; supported in-place control keeps one encoder.</p>
+          <p class="mc-note">Off: Fixed uses Maximum bitrate. On: start conservatively, lower after sustained buffer drain/rebuffering, and recover slowly within Minimum–Maximum. No bandwidth measurement needed, including Safari. Resolution, captions and audio stay unchanged. Copy/DVD are not adapted; producer failures do not trigger quality changes. Only one replacement may be pending. Confirmed successful changes can continue toward Maximum; consecutive unconfirmed attempts remain bounded. Supported in-place control keeps one encoder.</p>
           <p class="mc-note">Bitrate is a target, not an exact measured rate. Encoder and video bitrate apply only when video is transcoded. Copy keeps the source video codec and remuxes/resegments it without video encoding. With Copy, Automatic fallback may restart as H.264 if the browser advances playback but produces no video frames. Copy requires Source resolution/FPS and Deinterlace Auto/Off.</p>
         </fieldset>
         <fieldset id="streamAudioSection" data-settings-group="audio"><legend>Audio</legend>
@@ -218,7 +219,7 @@
       </details>
       <label>Buffer profile<select id="bufferPreset"><option value="auto">Fast start, then fill reserve</option><option value="lowdelay">Fast start / quicker resume</option><option value="stable">Larger startup safety buffer</option></select></label>
       <label>Startup segments<select id="startSegments"><option value="0">Automatic (first published segment)</option><option value="1">1 segment</option><option value="2">2 segments</option><option value="3">3 segments</option><option value="4">4 segments</option><option value="6">6 segments</option><option value="10">10 segments</option></select></label>
-      <label>Browser buffer target<select id="maxBufferSeconds"><option value="30">30 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="180">180 seconds</option><option value="300">300 seconds</option><option value="600">600 seconds</option></select></label>
+      <label>Browser buffer target<select id="maxBufferSeconds"><option value="30">30 seconds (Default)</option><option value="50">50 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="180">180 seconds</option><option value="300">300 seconds</option><option value="600">600 seconds</option></select></label>
       <p class="mc-note">Playback starts from a small buffer, then continues filling the selected forward reserve. HLS reserve changes apply immediately; MPEG-TS buffer changes apply on the next recording/seek or Apply now. Startup-segment choices apply only to HLS; MPEG-TS starts on available decodable data. Browser memory may reduce the achievable reserve. Native Safari controls its own buffer.</p>
       <label>Open local remote<select id="osdTrigger"><option value="left_long">Left click / touch hold (575 ms)</option><option value="right_long">Right click hold</option><option value="left_double">Left double click</option><option value="right_double">Right double click</option><option value="center_click">Middle click</option></select></label>
       <label>SageTV click behavior<select id="clickMode"><option value="native">Native move + press + release + click</option><option value="press_release">Press / release only</option><option value="double_select">First click focuses; second selects</option></select></label>
@@ -266,20 +267,20 @@
   <button id="reconnectAfterExit" type="button">Reconnect to SageTV</button>
 </section>
 <template id="lastChannelIcon"><img src="icons/vibe/last_channel.svg" alt="" draggable="false"></template>
-<script src="js/miniclient-core.js?v=3.3.0-web132.1"></script>
-<script src="js/miniclient-input.js?v=3.3.0-web117.1"></script>
-<script src="js/miniclient-streaming.js?v=3.3.0-web132.1"></script>
-<script src="js/atsc-captions.js?v=3.3.0-web094.1"></script>
-<script src="js/miniclient-caption-authority.js?v=3.3.0"></script>
-<script src="js/miniclient-captions.js?v=3.3.0-web100.1"></script>
-<script src="js/miniclient-subtitles.js?v=3.3.0"></script>
-<script src="js/miniclient-dvd-spu.js?v=3.3.0"></script>
-<script src="js/miniclient-playback.js?v=3.3.0-web132.1"></script>
-<script src="js/miniclient-support.js?v=3.3.0-web132.1"></script>
-<script src="js/miniclient-experience.js?v=3.3.0-web124.1"></script>
-<script src="js/miniclient-mobile.js?v=3.3.0-web079.3"></script>
-<script src="js/miniclient-cast.js?v=3.3.0-web122.1"></script>
-<script src="js/miniclient.js?v=3.3.0-web133.1"></script>
-<script src="js/miniclient-app.js?v=3.3.0-web133.1"></script>
+<script src="js/miniclient-core.js?v=3.4.0-web150.1"></script>
+<script src="js/miniclient-input.js?v=3.4.0-web117.1"></script>
+<script src="js/miniclient-streaming.js?v=3.4.0-web161.2"></script>
+<script src="js/atsc-captions.js?v=3.4.0-web094.1"></script>
+<script src="js/miniclient-caption-authority.js?v=3.4.0"></script>
+<script src="js/miniclient-captions.js?v=3.4.0-web100.1"></script>
+<script src="js/miniclient-subtitles.js?v=3.4.0"></script>
+<script src="js/miniclient-dvd-spu.js?v=3.4.0"></script>
+<script src="js/miniclient-playback.js?v=3.4.0-web161.3"></script>
+<script src="js/miniclient-support.js?v=3.4.0-web132.1"></script>
+<script src="js/miniclient-experience.js?v=3.4.0-web146.2"></script>
+<script src="js/miniclient-mobile.js?v=3.4.0-web079.3"></script>
+<script src="js/miniclient-cast.js?v=3.4.0-web122.1"></script>
+<script src="js/miniclient.js?v=3.4.0-web158.1"></script>
+<script src="js/miniclient-app.js?v=3.4.0-web133.1"></script>
 </body>
 </html>

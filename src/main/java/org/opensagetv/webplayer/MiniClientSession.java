@@ -154,7 +154,9 @@ final class MiniClientSession {
     boolean acknowledgeFrame(long sequence){return browserFrames.acknowledge(sequence);}
     Integer stockCaptionState(String expected){
         if(!alive||closed.get()||!mediaBridge.ownsBrowserStream(expected))return null;
-        return StockCaptionState.read(clientId,localCaptionServer);
+        Integer state=StockCaptionState.read(clientId,localCaptionServer);
+        mediaBridge.observeStockCaptionState(expected,state);
+        return state;
     }
     Boolean stockDvdMenu(String expected){
         if(!alive||closed.get()||!mediaBridge.ownsBrowserStream(expected))return null;
@@ -795,7 +797,7 @@ final class MiniClientSession {
     boolean subtitleCallbacksEnabled(){return subtitleCallbacks;}
     long subtitleCallbackEvents(){return subtitleCallbackEvents;}
     long subtitleCallbackBytes(){return subtitleCallbackBytes;}
-    String captionDiagnosticsJson(){return "{\"captionAuthority\":"+mediaBridge.captionAuthorityJson()+",\"subtitleCallbackEvents\":"+subtitleCallbackEvents+",\"subtitleCallbackBytes\":"+subtitleCallbackBytes+"}";}
+    String captionDiagnosticsJson(){return "{\"localCaptionServer\":"+localCaptionServer+",\"captionAuthority\":"+mediaBridge.captionAuthorityJson()+",\"subtitleCallbackEvents\":"+subtitleCallbackEvents+",\"subtitleCallbackBytes\":"+subtitleCallbackBytes+"}";}
 
     void sendMediaPlayerUpdate() throws IOException {
         synchronized (eventLock) {

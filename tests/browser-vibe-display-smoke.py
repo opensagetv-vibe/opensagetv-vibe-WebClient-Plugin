@@ -154,7 +154,7 @@ def test_current(browser,origin):
     p.locator('#statsToggle').click();passed('info, scoped playback check, stats and nested Escape are functional')
     open_remote(p)
     before_reports=len(requests(p,['report']));p.locator('#diagnosticsBtn').click();p.locator('#downloadReport').click();p.wait_for_function('(n)=>TEST.requests.filter(r=>r[0]==="report").length>n',arg=before_reports)
-    payload=requests(p,['report'])[-1][1];report=json.loads(payload['browserJson']);assert report['version']=='3.3.0' and report['videoLayout']['presentation']['kind']=='fullscreen'
+    payload=requests(p,['report'])[-1][1];report=json.loads(payload['browserJson']);assert report['version']=='3.4.0' and report['videoLayout']['presentation']['kind']=='fullscreen'
     assert 'clientId' not in report and payload['saveToServer']=='false'
     passed('diagnostic ZIP request contains redacted browser snapshot, placement and P14 version')
     p.locator('#closeSettings').click()

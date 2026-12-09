@@ -134,7 +134,7 @@ with sync_playwright() as p:
  passed('source replacement cancels the old video test without seeking/playing or restoring audio onto the new recording')
  page.locator('#closeVideoInfo').click();before=page.evaluate('TEST.reports.length');page.locator('#diagnosticsBtn').click();page.locator('#downloadReport').click();page.wait_for_function('(n)=>TEST.reports.length>n',arg=before)
  report_req=page.evaluate('TEST.reports.slice(-1)[0]');snap=json.loads(report_req['browserJson'])
- assert snap['version']=='3.3.0' and 'clientId' not in snap and snap['diagnostics']['effectiveTranscode']['encoder']=='h264_qsv'
+ assert snap['version']=='3.4.0' and 'clientId' not in snap and snap['diagnostics']['effectiveTranscode']['encoder']=='h264_qsv'
  assert snap['diagnostics']['timestampEpoch']['sourceGeneration']==2 and report_req['saveToServer']=='false'
  assert 'smb://' not in json.dumps(report_req).lower() and 'password' not in json.dumps(report_req).lower()
  passed('manual ZIP report carries effective transcode/timestamp counters without client identity, SMB URL or credentials')

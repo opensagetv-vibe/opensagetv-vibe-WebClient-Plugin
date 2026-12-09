@@ -107,8 +107,19 @@ public final class MiniClientServlet extends HttpServlet {
                 resp.getOutputStream().write(image.jpeg);return;
             }
             if("timelineSeek".equals(action)){
-                boolean accepted=s.media().timelineSeek(longParam(req,"sourceGeneration",-1),param(req,"requestId",""),longParam(req,"timeMs",-1));
+                // Older stock servers omit VIDEO_CC_STATE on the wire. The
+                // existing supported UI read is authoritative, not a browser
+                // assertion that its local renderer happens to be empty.
+                String bufferedProducer=param(req,"bufferedProducer","");
+                if(!bufferedProducer.isEmpty()&&s.stockCaptionState(bufferedProducer)==null)bufferedProducer="";
+                boolean accepted=s.media().timelineSeek(longParam(req,"sourceGeneration",-1),param(req,"requestId",""),longParam(req,"timeMs",-1),
+                    bufferedProducer,longParam(req,"seekGeneration",-1),longParam(req,"flushGeneration",-1),
+                    longParam(req,"observedMs",-1),longParam(req,"rangeStartMs",-1),longParam(req,"rangeEndMs",-1),longParam(req,"requestSequence",-1));
                 json(resp,"{\"ok\":"+accepted+",\"stale\":"+(!accepted)+",\"state\":"+s.media().playbackStateJson()+"}");return;
+            }
+            if("bufferedSeekRejected".equals(action)){
+                boolean accepted=s.media().rejectBufferedSeek(param(req,"requestId",""),param(req,"expectedHlsSession",""));
+                json(resp,"{\"ok\":"+accepted+"}");return;
             }
             if("frameAck".equals(action)){json(resp,"{\"ok\":"+s.acknowledgeFrame(longParam(req,"sequence",-1L))+"}");return;}
             if("stop".equals(action)){MiniClientSessionManager.stop(id);json(resp,"{\"ok\":true}");return;}
@@ -158,6 +169,8 @@ public final class MiniClientServlet extends HttpServlet {
                 float volume=1f; try{volume=Float.parseFloat(param(req,"volume","1"));}catch(Exception ignored){}
                 s.reportBrowserState(param(req,"expectedHlsSession",""),time,HttpUtil.optionalInt(req.getParameter("videoWidth"),0,"videoWidth"),HttpUtil.optionalInt(req.getParameter("videoHeight"),0,"videoHeight"),volume,"true".equalsIgnoreCase(req.getParameter("paused")),"true".equalsIgnoreCase(req.getParameter("ended")));
                 s.media().reportPresented(param(req,"expectedHlsSession",""),longParam(req,"presentedTimeMs",-1));
+                s.media().reportProducerBuffer(param(req,"expectedHlsSession",""),time,longParam(req,"bufferTargetMs",-1),
+                    "true".equalsIgnoreCase(req.getParameter("elementPaused")),"true".equalsIgnoreCase(req.getParameter("seeking")),HttpUtil.optionalInt(req.getParameter("readyState"),-1,"readyState"),longParam(req,"bufferAheadMs",-1));
                 s.media().reportStreamHealth(param(req,"expectedHlsSession",""),time,longParam(req,"bufferAheadMs",-1),
                     HttpUtil.optionalInt(req.getParameter("readyState"),-1,"readyState"),HttpUtil.optionalInt(req.getParameter("networkState"),-1,"networkState"),
                     "true".equalsIgnoreCase(req.getParameter("elementPaused")),"true".equalsIgnoreCase(req.getParameter("ended")),"true".equalsIgnoreCase(req.getParameter("seeking")),HttpUtil.optionalInt(req.getParameter("recoveryAttempts"),0,"recoveryAttempts"));

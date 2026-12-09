@@ -16,6 +16,10 @@ public final class RuntimeRateCommandSmoke {
         List<String> c=command(values,"h264_qsv",false);
         check(c.contains("-sagetvruntimebitrate")&&c.indexOf("-readrate")<c.indexOf("-i"),"eligible input must be paced");
         check(c.get(c.indexOf("-readrate_initial_burst")+1).equals("6"),"bounded startup burst");
+        check(command(values,"h264_nvenc",false).contains("-sagetvruntimebitrate"),"qualified NVIDIA opt-in");
+        System.setProperty("vibe.test.nvencDisabled","true");
+        check(!command(values,"h264_nvenc",false).contains("-sagetvruntimebitrate"),"old/unqualified NVIDIA runtime");
+        System.clearProperty("vibe.test.nvencDisabled");
         for(String mutation:new String[]{"site-off","opt-out","copy","pipe","other-encoder","ts","b-frames"}){
             Map<String,String> v=new HashMap<>(values);String codec="h264_qsv";boolean pipe=false;
             if(mutation.equals("site-off"))System.setProperty("vibe.test.rateDisabled","true");

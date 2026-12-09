@@ -29,10 +29,11 @@ with sync_playwright() as p:
  })();""")
  for fn in ['miniclient-core.js','miniclient-input.js','miniclient-streaming.js','miniclient-caption-authority.js','atsc-captions.js','miniclient-captions.js','miniclient-subtitles.js','miniclient-dvd-spu.js','miniclient-playback.js','miniclient-experience.js','miniclient-support.js']:
   page.evaluate((WEB/'js'/fn).read_text())
+ page.evaluate("TEST.storage['sagetvWebMiniClientSettings.v1']=JSON.stringify({unifiedGraphics:false})")
  page.evaluate("(function(location,localStorage){\n"+(WEB/'js/miniclient.js').read_text()+"\n})({href:'https://fixture.test/miniclient.html',origin:'https://fixture.test',search:''},{getItem:k=>TEST.storage[k]||null,setItem:(k,v)=>TEST.storage[k]=v})")
  page.wait_for_function('TEST.starts.length===1')
- assert page.evaluate("TEST.starts[0].unifiedGraphics")=='false';passed('unified graphics is OFF in the production connection by default')
- page.locator('#settingsToggle').click();page.locator('#unifiedGraphics').check();page.wait_for_function('TEST.starts.length===2')
+ assert page.evaluate("TEST.starts[0].unifiedGraphics")=='false';passed('explicit saved unified graphics OFF survives the new ON default')
+ page.locator('#settingsToggle').click();page.locator('#settings-tab-transcoding').click();page.locator('#unifiedGraphics').check();page.wait_for_function('TEST.starts.length===2')
  assert page.evaluate("TEST.starts[1].unifiedGraphics")=='true';passed('browser opt-in reconnects and scopes UNIFIED capability to the replacement session')
  page.locator('#closeSettings').click();sid=page.evaluate("'p13-'+TEST.starts.length")
  # YUV red-ish 2x1 image, then draw it enlarged.
@@ -65,7 +66,7 @@ with sync_playwright() as p:
  page.wait_for_function('TEST.beacons.length===1');assert current in page.evaluate('TEST.beacons[0].body');passed('pagehide retires its own native session with a session-scoped beacon')
  page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
  page.wait_for_function('TEST.starts.length===3');assert page.evaluate("TEST.starts[2].unifiedGraphics")=='true';passed('bfcache pageshow opens a fresh generation and preserves explicit unified preference')
- page.locator('#settingsToggle').click();page.locator('#unifiedGraphics').uncheck();page.wait_for_function('TEST.starts.length===4')
+ page.locator('#settingsToggle').click();page.locator('#settings-tab-transcoding').click();page.locator('#unifiedGraphics').uncheck();page.wait_for_function('TEST.starts.length===4')
  assert page.evaluate("TEST.starts[3].unifiedGraphics")=='false'
  page.locator('#closeSettings').click();passed('explicit OFF reconnect restores historical empty unified capability behavior')
  # Network-first shell contains every MiniClient module used by the page.

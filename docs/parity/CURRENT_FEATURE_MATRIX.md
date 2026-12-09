@@ -1,5 +1,54 @@
 # Current Vibe Android → HTML5 reconciliation
 
+WEB-150/152 and SETTINGS-006/TRANSPORT-030 review2026-12-03: current Android
+inventory288 preferences (two added buffer target/startup keys; profile title
+renamed, no removed keys). Both clients retain shared30s/Auto/saved choices;
+each has independent scoped actual media/adaptive qualification in its compact
+results. Inventory remains INVENTORIED_NOT_CERTIFIED: no full/native-Safari/
+physical-WAN/device parity is inferred from source refresh.
+
+WEB-141/TRANSPORT-013 review2026-12-01: reference0.5.117 now has286 preferences.
+The one new key, mim_direct/delivery, selects native HLS/HTTP TS/WS; Web already
+offers these delivery choices, rather than requiring Android decoder APIs.
+Selected-source audio UI changes are qualified separately by AUDIO-007/WEB-140.
+Inventory refresh records reviewed source, not automatic physical parity.
+TRANSPORT-007..013 are authorized on Non-Pro, superseding the older hold below.
+Native compact TRANSPORT-013 now records implemented/already-present/inapplicable
+dispositions for WEB-138/139/121, selected audio and WP15-002. Actual native
+transport/pressure/cache and final009/client015/016 gates now pass to recorded
+Non-Pro/Linux scopes, not browser PASS inherited by Android. Exact1213,
+869client Core/shared tests, Exo/GSY tails and two QSV comparison rounds are in
+Android results/TRANSPORT-009. WEB-141 qualifies the shared bounded Linux QSV
+command; target acknowledgements alone are not measured output/quality proof.
+
+WEB-121 follow-up2026-12-01: installed stock232132025/WARc7aae17e identifies
+the actual playback asset in passive feedback, with source/field contract
+checks. Current Chrome/WebKit recover same-producer decoded frames/clock after
+25s owned-browser HLS GET loss. This is not the historical pipe-cause proof,
+native Safari or Android parity. docs/VIDEO_CASTING.md records supported versus
+unavailable browser-only receiver paths. User continues without phone; physical
+rows remain pending, not PASS. The optional WP15-002 provider was subsequently
+qualified to host-browser scope; see its current compact result. No publication.
+
+WEB-139 review2026-12-01: connection-scoped positive hardware cache/bounded retry
+and short-underrun/shared ADAPT-003 pressure corrections are scoped host-browser
+qualified, not automatic Android parity. TRANSPORT-011/012/010 now have native
+cache/owner regression and actual constrained-link HLS/Push down/up/seek proof.
+STREAMING_LATENCY F09-F11 and the native compact results record exact scope,
+failed intermediates, replay-custody and shaped-LAN versus physical-VPN limits.
+Final native009/015/016 is scoped complete; publication and physical field rows
+remain separately tracked. Closed-file late Seek/Play is not promised.
+
+WEB-134 review2026-12-01: current Android reference0.5.117 has285 preference
+entries versus283 in0.5.115. Only two added XML keys are native automatic
+incident opt-in/status; no existing preference changed. Reviewed source changes
+also include ActivePlayerAdjustmentsDialog and VERSION. Inventory refreshed
+as INVENTORIED_NOT_CERTIFIED, not a new automatic-upload parity claim. Current
+Web statistics adapt the signed reserve-rate/compact format and retain existing
+independent graph/info keys; browser CPU/native target unknown stays unknown.
+No claim that Android-only automatic logcat incident controls are implemented
+by this statistics update. See WEB-134 compact result for affected evidence.
+
 Latest P15 stock qualification2026-11-20: manager151352/WAR4bf65fda installed
 via the ordinary plugin manager. Four stock-alternative gates complete;
 WP15-002 transformed-DVD input remains unavailable, not private Core parity.

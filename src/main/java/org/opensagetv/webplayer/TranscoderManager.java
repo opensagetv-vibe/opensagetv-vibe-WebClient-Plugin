@@ -21,6 +21,7 @@ final class TranscoderManager {
         final String decodeAccelerator;
         final String accelerator;
         final String detail;
+        boolean cacheReused;
 
         Probe(boolean available, String executable, String source, String videoEncoder,
               boolean hardware, boolean hardwareDecode, String accelerator, String detail) {
@@ -49,6 +50,7 @@ final class TranscoderManager {
     private static Probe cachedProbe;
     private static String cachedProbeKey = "";
     private static long cachedProbeAt;
+    private static long probeRevision;
 
     /** Hardware initialization probes are expensive. Reuse them across seeks and
      * recordings, invalidating on executable/config changes or after five minutes. */
@@ -64,43 +66,82 @@ final class TranscoderManager {
         return result;
     }
 
-    static synchronized void clearProbeCache() { cachedProbe = null; cachedProbeKey = ""; perEncoder.clear();perEncoderAt.clear(); }
+    static synchronized void clearProbeCache() { cachedProbe = null; cachedProbeKey = ""; perEncoder.clear();perEncoderAt.clear();probeRevision++; }
 
     private static final java.util.Map<String,Probe> perEncoder = new java.util.HashMap<String,Probe>();
     private static final java.util.Map<String,Long> perEncoderAt = new java.util.HashMap<String,Long>();
     static synchronized Probe forStream(StreamPlan plan) throws IOException {
+        return forStream(plan,null);
+    }
+    static String hardwareSettingsKey(StreamOptions o){
+        // Automatic rate/seek epochs intentionally do not change this key.
+        return o.encoder+":"+o.videoMode+":"+o.resolution+":"+o.fps+":"+o.deinterlace+":"+o.deinterlaceFilter+":"+
+            o.keyFrameSeconds+":"+o.bFrames+":"+o.allowFallback+":"+o.runtimeBitrateControl;
+    }
+    private static String fileIdentity(File file){return file.getAbsolutePath()+":"+file.length()+":"+file.lastModified();}
+    private static String encoderKey(File exe,String requested){
+        File runtime=new File(System.getProperty("user.dir","."),"plugins/SageTVFFmpegPlugin/runtime");
+        return exe.getAbsolutePath()+":"+exe.length()+":"+exe.lastModified()+":"+requested+":"+
+            firstNonEmpty(System.getProperty("sagetv.webplayer.fullHardware"),System.getenv("SAGETV_WEBPLAYER_FULL_HW"))+":"+
+            firstNonEmpty(System.getProperty("sagetv.webplayer.videoEncoder"),System.getenv("SAGETV_WEBPLAYER_VIDEO_ENCODER"))+":"+
+            vaapiDevice().getAbsolutePath()+":"+vaapiDevice().exists()+":"+
+            fileIdentity(new File(runtime,"ffmpeg.real.ini"))+":"+fileIdentity(new File(runtime,"ffmpeg.real"))+":"+
+            fileIdentity(new File(runtime,"ffmpeg_MIM"));
+    }
+    static synchronized void invalidateStreamProbe(StreamOptions options,EncoderProbeLease lease){
+        if(lease!=null)lease.invalidate();
+        File exe=findExecutable();if(exe!=null&&options!=null){String key=encoderKey(exe,options.encoderName());perEncoder.remove(key);perEncoderAt.remove(key);}
+    }
+    static synchronized Probe forStream(StreamPlan plan,EncoderProbeLease lease) throws IOException {
         File exe=findExecutable();if(exe==null)throw new IOException("OpenSageTV Vibe FFmpeg Plugin transcoder is unavailable");
         if(plan.copyVideo)return new Probe(true,exe.getAbsolutePath(),"stream copy","copy",false,false,"none","Video copied without re-encoding");
         String requested=plan.options.encoderName();
-        String key=exe.getAbsolutePath()+":"+exe.length()+":"+exe.lastModified()+":"+requested;
-        Probe p=perEncoder.get(key);Long at=perEncoderAt.get(key);
-        if(p==null||at==null||System.currentTimeMillis()-at>300000L){
+        String key=encoderKey(exe,requested);
+        Probe pinned=lease==null?null:lease.get(key,probeRevision);
+        Probe p=pinned==null?perEncoder.get(key):pinned;Long at=perEncoderAt.get(key);
+        // A successful device test is a capability receipt, not five minutes
+        // of media. Runtime/config identity and real startup failure invalidate
+        // it; wall time between browser connections does not change the GPU.
+        // Software/negative results remain short-lived so recovery is retried.
+        boolean reused=reusableProbe(p,pinned!=null,at,System.currentTimeMillis());
+        if(!reused){
             p=probeRequested(requested);if(perEncoder.size()>16){perEncoder.clear();perEncoderAt.clear();}perEncoder.put(key,p);perEncoderAt.put(key,System.currentTimeMillis());
         }
         if(!p.available)throw new IOException(p.detail);
         if(!plan.options.allowFallback&&!"auto".equals(requested)&&!requested.equals(p.videoEncoder))throw new IOException(p.detail);
         if(!plan.options.allowFallback&&"auto".equals(requested)&&!p.hardware)throw new IOException("Hardware required but no hardware encoder initialized; select Software or allow fallback");
-        return new Probe(p.available,p.executable,p.source,p.videoEncoder,p.hardware,p.hardwareDecode,p.hardwareFilters,
-            p.decodeAccelerator,p.accelerator,p.detail);
+        if(lease!=null)lease.remember(key,probeRevision,p);
+        Probe result=new Probe(p.available,p.executable,p.source,p.videoEncoder,p.hardware,p.hardwareDecode,p.hardwareFilters,
+            p.decodeAccelerator,p.accelerator,p.detail);result.cacheReused=reused;return result;
     }
 
     /** Resolve the browser-selected encoder for DVD-Video. DVD is always an
      * H.264/AAC transcode, but it should honor the same Auto/QSV/NVENC/AMF/
      * VAAPI/VideoToolbox/Software choice as ordinary recordings. */
     static synchronized Probe forDvd(StreamOptions options) throws IOException {
+        return forDvd(options,null);
+    }
+    static synchronized Probe forDvd(StreamOptions options,EncoderProbeLease lease) throws IOException {
         File exe=findExecutable();if(exe==null)throw new IOException("OpenSageTV Vibe FFmpeg Plugin transcoder is unavailable");
         StreamOptions o=options==null?StreamOptions.defaults():options;
         String requested=o.encoderName();
-        String key=exe.getAbsolutePath()+":"+exe.length()+":"+exe.lastModified()+":dvd:"+requested;
-        Probe p=perEncoder.get(key);Long at=perEncoderAt.get(key);
-        if(p==null||at==null||System.currentTimeMillis()-at>300000L){
+        String key=encoderKey(exe,requested);
+        Probe pinned=lease==null?null:lease.get(key,probeRevision);
+        Probe p=pinned==null?perEncoder.get(key):pinned;Long at=perEncoderAt.get(key);
+        boolean reused=reusableProbe(p,pinned!=null,at,System.currentTimeMillis());
+        if(!reused){
             p=probeRequested(requested);if(perEncoder.size()>16){perEncoder.clear();perEncoderAt.clear();}perEncoder.put(key,p);perEncoderAt.put(key,System.currentTimeMillis());
         }
         if(!p.available)throw new IOException(p.detail);
         if(!o.allowFallback&&!"auto".equals(requested)&&!requested.equals(p.videoEncoder))throw new IOException(p.detail);
         if(!o.allowFallback&&"auto".equals(requested)&&!p.hardware)throw new IOException("Hardware required but no hardware encoder initialized; select Software or allow fallback");
-        return new Probe(p.available,p.executable,p.source,p.videoEncoder,p.hardware,p.hardwareDecode,p.hardwareFilters,
-            p.decodeAccelerator,p.accelerator,p.detail);
+        if(lease!=null)lease.remember(key,probeRevision,p);
+        Probe result=new Probe(p.available,p.executable,p.source,p.videoEncoder,p.hardware,p.hardwareDecode,p.hardwareFilters,
+            p.decodeAccelerator,p.accelerator,p.detail);result.cacheReused=reused;return result;
+    }
+
+    static boolean reusableProbe(Probe p,boolean pinned,Long at,long now){
+        return p!=null&&(pinned||p.available&&p.hardware||at!=null&&now-at<=300000L);
     }
 
     private static Probe probeUncached() {
@@ -126,8 +167,9 @@ final class TranscoderManager {
         String filters = runText(executable, "-hide_banner", "-filters");
         String hwaccels = runText(executable, "-hide_banner", "-hwaccels");
         if (!"auto".equals(requested)) {
-            if (containsToken(encoders, requested) && encoderWorks(executable, requested)) {
-                return probeForEncoder(executable, requested, filters, hwaccels, true);
+            if (containsToken(encoders, requested)) {
+                Probe selected=qualifyEncoder(executable,requested,filters,hwaccels,true);
+                if(selected!=null)return selected;
             }
             return new Probe(true, executable.getAbsolutePath(), "configured/discovered", "libx264",
                     false, false, "software", "Requested encoder " + requested + " is unavailable or cannot initialize; using libx264");
@@ -141,8 +183,8 @@ final class TranscoderManager {
         for (String encoder : preferred) {
             if (!containsToken(encoders, encoder)) continue;
             if ("h264_vaapi".equals(encoder) && !vaapiDevice().exists()) continue;
-            if (!encoderWorks(executable, encoder)) continue;
-            Probe p = probeForEncoder(executable, encoder, filters, hwaccels, false);
+            Probe p = qualifyEncoder(executable, encoder, filters, hwaccels, false);
+            if(p==null)continue;
             if (p.hardwareDecode) return p;
             if (encodeOnly == null) encodeOnly = p;
         }
@@ -161,7 +203,20 @@ final class TranscoderManager {
         }
     }
 
-    private static Probe probeForEncoder(File executable, String encoder, String filters, String hwaccels, boolean requested) {
+    private static Probe qualifyEncoder(File executable,String encoder,String filters,String hwaccels,boolean requested){
+        HardwarePath path=null;
+        // QSV's successful real MPEG-2 decode/VPP/H.264 encode already proves
+        // encoder initialization. Do not initialize a redundant lavfi encoder
+        // first. Failed/missing VPP still requires the independent encode test.
+        // Other Auto candidates retain their cheap encode-first rejection.
+        if("h264_qsv".equals(encoder)&&containsToken(hwaccels,"qsv")&&containsToken(filters,"vpp_qsv"))
+            path=probeHardwarePath(executable,encoder,filters,hwaccels);
+        if((path==null||!path.filters)&&!encoderWorks(executable,encoder))return null;
+        if(path==null)path=probeHardwarePath(executable,encoder,filters,hwaccels);
+        return probeForEncoder(executable,encoder,path,requested);
+    }
+
+    private static Probe probeForEncoder(File executable, String encoder, HardwarePath path, boolean requested) {
         String accelerator = encoder;
         if ("h264_nvenc".equals(encoder)) accelerator = "NVIDIA NVENC";
         else if ("h264_qsv".equals(encoder)) accelerator = "Intel Quick Sync";
@@ -169,7 +224,6 @@ final class TranscoderManager {
         else if ("h264_vaapi".equals(encoder)) accelerator = "VAAPI";
         else if ("h264_videotoolbox".equals(encoder)) accelerator = "Apple VideoToolbox";
 
-        HardwarePath path = probeHardwarePath(executable, encoder, filters, hwaccels);
         String detail = accelerator + " hardware H.264 encode";
         if (path.decode) {
             detail += " + hardware decode via " + path.decodeAccelerator;
@@ -191,14 +245,19 @@ final class TranscoderManager {
      */
     private static HardwarePath probeHardwarePath(File executable, String encoder, String filters, String hwaccels) {
         if ("h264_nvenc".equals(encoder)) {
-            boolean decode = containsToken(hwaccels,"cuda") && hardwareDecodeWorks(executable,"cuda");
-            boolean gpuFilters = decode && containsToken(filters,"scale_cuda") && containsToken(filters,"yadif_cuda")
+            boolean gpuFilters = containsToken(hwaccels,"cuda") && containsToken(filters,"scale_cuda") && containsToken(filters,"yadif_cuda")
                     && zeroCopyPipelineWorks(executable, encoder);
+            boolean decode = gpuFilters || containsToken(hwaccels,"cuda") && hardwareDecodeWorks(executable,"cuda");
             return new HardwarePath(decode,gpuFilters,decode?"CUDA/NVDEC":"",gpuFilters?"CUDA zero-copy VPP tested":"NVDEC/NVENC attempted before encode-only fallback");
         }
         if ("h264_qsv".equals(encoder)) {
-            boolean decode = containsToken(hwaccels,"qsv") && hardwareDecodeWorks(executable,"qsv");
-            boolean gpuFilters = decode && containsToken(filters,"vpp_qsv") && zeroCopyPipelineWorks(executable, encoder);
+            // WEB-142: the successful real decode/VPP/encode test already
+            // proves hardware decoding. Do not create another fixture and
+            // decoder just to prove the same thing twice on a cold connection.
+            // Failed/missing VPP still runs the independent decode test so
+            // encode-only / software-filter fallbacks retain their meaning.
+            boolean gpuFilters = containsToken(hwaccels,"qsv") && containsToken(filters,"vpp_qsv") && zeroCopyPipelineWorks(executable, encoder);
+            boolean decode = gpuFilters || containsToken(hwaccels,"qsv") && hardwareDecodeWorks(executable,"qsv");
             return new HardwarePath(decode,gpuFilters,decode?"QSV":"",gpuFilters?"QSV decode/VPP/encode tested":"QSV decode/encode attempted before encode-only fallback");
         }
         if ("h264_amf".equals(encoder)) {
@@ -209,9 +268,9 @@ final class TranscoderManager {
             return new HardwarePath(!decodeAccel.isEmpty(),false,decodeAccel,"AMD decode and AMF encode are both attempted; software filters bridge surfaces when required");
         }
         if ("h264_vaapi".equals(encoder)) {
-            boolean decode = vaapiDevice().exists() && containsToken(hwaccels,"vaapi") && hardwareDecodeWorks(executable,"vaapi");
-            boolean gpuFilters = decode && containsToken(filters,"scale_vaapi") && containsToken(filters,"deinterlace_vaapi")
+            boolean gpuFilters = vaapiDevice().exists() && containsToken(hwaccels,"vaapi") && containsToken(filters,"scale_vaapi") && containsToken(filters,"deinterlace_vaapi")
                     && zeroCopyPipelineWorks(executable, encoder);
+            boolean decode = gpuFilters || vaapiDevice().exists() && containsToken(hwaccels,"vaapi") && hardwareDecodeWorks(executable,"vaapi");
             return new HardwarePath(decode,gpuFilters,decode?"VAAPI":"",gpuFilters?"VAAPI decode/VPP/encode tested":"VAAPI decode/encode attempted before encode-only fallback");
         }
         if ("h264_videotoolbox".equals(encoder)) {
@@ -222,7 +281,7 @@ final class TranscoderManager {
     }
 
     private static File vaapiDevice() {
-        return new File(System.getProperty("sagetv.webplayer.vaapiDevice","/dev/dri/renderD128"));
+        return new File(HardwareDeviceBridge.renderDevice());
     }
 
     /** Test that FFmpeg can actually hardware-decode MPEG-2 on this backend. */
@@ -234,13 +293,35 @@ final class TranscoderManager {
             if(source==null)return false;
             List<String> cmd=new ArrayList<String>();cmd.add(executable.getAbsolutePath());
             java.util.Collections.addAll(cmd,"-hide_banner","-loglevel","error","-nostdin","-hwaccel",accel);
-            if("vaapi".equals(accel))java.util.Collections.addAll(cmd,"-hwaccel_device",vaapiDevice().getAbsolutePath());
-            java.util.Collections.addAll(cmd,"-i",source.getAbsolutePath(),"-frames:v","8","-an","-f","null","-");
+            if("vaapi".equals(accel))java.util.Collections.addAll(cmd,"-hwaccel_device",vaapiDevice().getAbsolutePath(),"-hwaccel_output_format","vaapi");
+            java.util.Collections.addAll(cmd,"-i",source.getAbsolutePath(),"-frames:v","8","-an");
+            // FFmpeg can return exit0 after unsupported VAAPI MPEG2 silently
+            // falls back to Software. hwdownload requires real GPU frames;
+            // successful Software decoding can no longer qualify this probe.
+            if("vaapi".equals(accel))java.util.Collections.addAll(cmd,"-vf","hwdownload,format=nv12");
+            java.util.Collections.addAll(cmd,"-f","null","-");
             return ProcessCapture.run(cmd,12,256*1024).exit==0;
         } catch(Exception e){return false;} finally {if(dir!=null)deleteTree(dir);}
     }
 
     /** Test the zero-copy GPU filtering chain where FFmpeg exposes one. */
+    static int hardwarePipelineTimeoutSeconds(String os,String encoder) {
+        return hardwarePipelineTimeoutSeconds(os,encoder,"");
+    }
+    static int hardwarePipelineTimeoutSeconds(String os,String encoder,String kernel) {
+        // STOCK-010: first CUDA initialization on Windows2060 took15.6s;
+        // an identical warm pipeline took0.83s. A12s cold probe falsely
+        // disabled GPU filters for the lifetime of a healthy NVENC receipt.
+        // Keep this bounded and specific; normal playback/other backends do
+        // not inherit a larger deadline, and successful probes stay cached.
+        // WEB-162: the installed WSL2 CUDA chain takes18.5s cold and1.3s
+        // warm. Identify the WSL kernel explicitly: native Linux/Unraid and
+        // unrelated accelerators must retain their existing12s budget.
+        String platform=os.toLowerCase(Locale.ROOT),release=kernel.toLowerCase(Locale.ROOT);
+        boolean windowsHost=platform.startsWith("windows")
+                ||platform.equals("linux")&&release.contains("microsoft")&&release.contains("wsl2");
+        return windowsHost&&"h264_nvenc".equals(encoder)?30:12;
+    }
     private static boolean zeroCopyPipelineWorks(File executable, String encoder) {
         File dir=null;
         try {
@@ -250,7 +331,7 @@ final class TranscoderManager {
             java.util.Collections.addAll(cmd,"-hide_banner","-loglevel","error","-nostdin");
             if("h264_nvenc".equals(encoder)) {
                 java.util.Collections.addAll(cmd,"-hwaccel","cuda","-hwaccel_output_format","cuda","-i",source.getAbsolutePath(),
-                        "-vf","scale_cuda=w=320:h=180:format=nv12","-frames:v","8","-an","-c:v","h264_nvenc","-f","null","-");
+                        "-vf","yadif_cuda=mode=send_frame:parity=auto:deint=all,scale_cuda=w=320:h=180:format=nv12","-frames:v","8","-an","-c:v","h264_nvenc","-f","null","-");
             } else if("h264_qsv".equals(encoder)) {
                 java.util.Collections.addAll(cmd,"-hwaccel","qsv","-hwaccel_output_format","qsv","-i",source.getAbsolutePath(),
                         "-vf","vpp_qsv=w=320:h=180:format=nv12","-frames:v","8","-an","-c:v","h264_qsv","-f","null","-");
@@ -259,7 +340,7 @@ final class TranscoderManager {
                 java.util.Collections.addAll(cmd,"-hwaccel","vaapi","-hwaccel_device",vaapiDevice().getAbsolutePath(),"-hwaccel_output_format","vaapi","-i",source.getAbsolutePath(),
                         "-vf","scale_vaapi=w=320:h=180:format=nv12","-frames:v","8","-an","-c:v","h264_vaapi","-f","null","-");
             } else return false;
-            return ProcessCapture.run(cmd,12,256*1024).exit==0;
+            return ProcessCapture.run(cmd,hardwarePipelineTimeoutSeconds(System.getProperty("os.name",""),encoder,System.getProperty("os.version","")),256*1024).exit==0;
         }catch(Exception e){return false;}finally{if(dir!=null)deleteTree(dir);}
     }
 
@@ -520,6 +601,32 @@ final class TranscoderManager {
         }
         return cmd;
     }
+    /** The acknowledged provider profile already owns H.264/AAC encoding. */
+    static File dvdRemuxExecutable() throws IOException {
+        try{
+            Class<?> provider=Class.forName("org.opensagetv.vibe.ffmpeg.StockDvdStreamService");
+            if(provider.getField("BROWSER_PROFILE_VERSION").getInt(null)!=1)throw new IOException("Unsupported DVD browser profile");
+            Object path=provider.getMethod("getBrowserRemuxExecutable").invoke(null);
+            if(!(path instanceof String))throw new IOException("Invalid provider packaging engine");
+            File engine=new File((String)path);
+            if(!engine.isAbsolute()||!engine.isFile()||!engine.canExecute())throw new IOException("Provider packaging engine unavailable");
+            return engine;
+        }catch(ReflectiveOperationException|LinkageError unavailable){throw new IOException("Optional provider packaging capability unavailable",unavailable);}
+    }
+    static List<String> buildDvdRemuxCommand(File executable,int audioOrdinal,File outputDir){
+        if(executable==null||audioOrdinal<0||audioOrdinal>7)throw new IllegalArgumentException("Invalid DVD remux input");
+        List<String> cmd=new ArrayList<String>();
+        java.util.Collections.addAll(cmd,executable.getAbsolutePath(),"-hide_banner","-loglevel","warning","-y",
+            "-nostats","-progress",new File(outputDir,"progress.log").getAbsolutePath(),
+            "-thread_queue_size","1024","-fflags","+genpts+discardcorrupt",
+            "-analyzeduration","1500000","-probesize","1500000","-f","mpegts","-i","pipe:0",
+            "-map","0:v:0","-map","0:a:"+audioOrdinal+"?","-c:v","copy","-c:a","copy","-sn","-dn",
+            "-muxdelay","0","-muxpreload","0","-flush_packets","1","-avoid_negative_ts","make_zero",
+            "-f","hls","-hls_time","0.5","-hls_segment_type","mpegts","-hls_list_size","0",
+            "-hls_playlist_type","event","-hls_flags","temp_file","-hls_segment_filename",
+            new File(outputDir,"seg_%05d.ts").getAbsolutePath(),new File(outputDir,"stream.m3u8").getAbsolutePath());
+        return cmd;
+    }
     static StreamPlan dvdCommandPlan(StreamOptions options){
         // Let MPEG-2's actual frame flags control Auto's deint=interlaced.
         // Do not invent source dimensions before the first pipe header.
@@ -648,11 +755,12 @@ final class TranscoderManager {
         cmd.add(executable.getAbsolutePath());
         cmd.add("-hide_banner"); cmd.add("-loglevel"); cmd.add("error"); cmd.add("-nostdin");
         if ("h264_vaapi".equals(encoder)) {
-            if (!new File("/dev/dri/renderD128").exists()) return false;
-            cmd.add("-vaapi_device"); cmd.add("/dev/dri/renderD128");
+            File device=vaapiDevice();
+            if (!device.exists()) return false;
+            cmd.add("-vaapi_device"); cmd.add(device.getAbsolutePath());
         }
         cmd.add("-f"); cmd.add("lavfi");
-        cmd.add("-i"); cmd.add("color=c=black:s=64x64:d=0.04");
+        cmd.add("-i"); cmd.add(encoderProbeSource(encoder));
         cmd.add("-frames:v"); cmd.add("1");
         cmd.add("-an");
         if ("h264_vaapi".equals(encoder)) {
@@ -662,6 +770,21 @@ final class TranscoderManager {
         cmd.add("-f"); cmd.add("null"); cmd.add("-");
         try { return ProcessCapture.run(cmd,8,64*1024).exit==0; }
         catch(IOException e) { return false; }
+    }
+    static String encoderProbeSource(String encoder) {
+        return encoderProbeSource(encoder,System.getProperty("os.name",""),
+                System.getProperty("os.version",""),System.getenv("LIBVA_DRIVER_NAME"));
+    }
+    static String encoderProbeSource(String encoder,String os,String kernel,String vaDriver) {
+        // Turing NVENC rejects 64x64 even when real media encodes correctly.
+        // Native RX5500 VAAPI requires width/height >=128 and WSL requires
+        // width >=160. Availability geometry is not media output geometry.
+        boolean vaapi="h264_vaapi".equals(encoder);
+        // Native RX5500 AMF rejects the old synthetic64x64 picture despite
+        // successful real encodes. Do not silently CPU-fallback on invalid
+        // probe geometry. Keep unrelated encoders unchanged.
+        boolean windowsAmf="h264_amf".equals(encoder)&&os.toLowerCase(Locale.ROOT).startsWith("windows");
+        return "h264_nvenc".equals(encoder)||vaapi||windowsAmf ? "color=c=black:s=320x180:d=0.04" : "color=c=black:s=64x64:d=0.04";
     }
     private static String runText(File executable, String... args) {
         List<String> cmd = new ArrayList<String>();

@@ -13,9 +13,16 @@ public final class P12QualityRuntimeSmoke {
     public static void main(String[] args) throws Exception {
         if(args.length!=2)throw new IllegalArgumentException("ffmpeg and NEW explicit artifact directory required");
         ffmpeg=args[0];ffprobe=new File(new File(ffmpeg).getParentFile(),"ffprobe").getPath();
-        Path root=new File("artifacts/active/WP12-005").getCanonicalFile().toPath();
+        File lexicalRoot=new File("artifacts/active").getAbsoluteFile();
+        Path root=lexicalRoot.getCanonicalFile().toPath();
         Path out=new File(args[1]).getCanonicalFile().toPath();
-        if(!out.startsWith(root)||Files.exists(out))throw new IllegalArgumentException("Preserve existing paths; use a new WP12-005 run directory");
+        Path relative=root.relativize(out);
+        if(!out.startsWith(root)||Files.exists(out)||relative.getNameCount()<2||!relative.getName(0).toString().matches("[A-Z][A-Z0-9-]*-[0-9]{3}"))
+            throw new IllegalArgumentException("Preserve existing paths; use a new task-owned artifacts/active/TASK-001 run directory");
+        // Reject existing symlink ancestors, rather than resolving an escape
+        // back into the approved root through another project's artifact path.
+        Path lexical=new File(args[1]).getAbsoluteFile().toPath().normalize();
+        for(Path item=lexical;item!=null;item=item.getParent())if(Files.isSymbolicLink(item))throw new IllegalArgumentException("Artifact symlink traversal");
         Files.createDirectories(out);
         File input=out.resolve("interlaced-source.ts").toFile();
         run(Arrays.asList(ffmpeg,"-hide_banner","-loglevel","error","-n","-f","lavfi","-i",

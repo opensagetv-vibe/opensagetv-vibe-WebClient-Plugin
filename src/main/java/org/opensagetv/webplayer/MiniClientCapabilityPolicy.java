@@ -39,6 +39,7 @@ final class MiniClientCapabilityPolicy {
                 ",\"inputDevices\":\""+inputDevices()+"\",\"pushContainers\":\""+pushContainers()+"\""+
                 ",\"extensionContracts\":{\"schemaVersion\":1,\"modifiedCoreRequired\":false"+
                 ",\"companionDvdProfileSupported\":\"web-mpegps-v1\",\"companionDvdNegotiation\":\"optional-per-load\""+
+                ",\"companionDvdTransformedProfileSupported\":\"web-mpegts-v1\""+
                 ",\"dvdRepresentation\":\"native-mpegps\",\"extendedCoreDvd\":false,\"transformedMainFeature\":false"+
                 ",\"metadata\":\"public-sagetv-api\",\"privateMediaStateUrl\":false"+
                 ",\"forwardRateMin\":0.5,\"forwardRateMax\":2,\"reverseRate\":false,\"frameStep\":false}}";

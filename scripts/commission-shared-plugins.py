@@ -23,14 +23,20 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 
+def project_root(name,mounted):
+    candidate=ROOT.parent/name
+    if not candidate.is_dir():candidate=Path(mounted)
+    if not candidate.is_dir():raise ValueError('Missing commissioned project: '+name)
+    return candidate
+
 def component(name):
     projects=ROOT.parent
     if name=='ffmpeg':
-        owner=projects/'opensagetv-vibe-FFmpeg-Plugin'
+        owner=project_root('opensagetv-vibe-FFmpeg-Plugin','/workspace/ffmpeg-plugin')
         version=(owner/'VERSION').read_text().strip()
         descriptor=owner/'output/packages/SageTVFFmpegPluginLinux.xml'
         identifier='SageTVFFmpegPluginLinux'
-        runtime_project=projects/'opensagetv-vibe-ffmpeg-mim'
+        runtime_project=project_root('opensagetv-vibe-ffmpeg-mim','/project')
         runtime=runtime_project/'output/plugin'
         properties=dict(line.split('=',1) for line in (runtime_project/'release.properties').read_text(encoding='utf-8').splitlines() if '=' in line)
         mim_version=properties['VERSION']
@@ -39,7 +45,7 @@ def component(name):
                f'SageTVFFmpegPlugin-system-linux-{version}.zip':owner/f'output/packages/SageTVFFmpegPlugin-system-linux-{version}.zip',
                f'OpenSageTVVibeMIMRuntimeLinux-{mim_version}.zip':runtime/f'OpenSageTVVibeMIMRuntimeLinux-{mim_version}.zip'}
     elif name=='client-extension':
-        owner=projects/'opensagetv-vibe-client-extension-Plugin'
+        owner=project_root('opensagetv-vibe-client-extension-Plugin','/workspace/client-extension-plugin')
         version=(owner/'VERSION').read_text().strip()
         descriptor=owner/'output/packages/VibeClientExtensionPlugin-dev.xml'
         identifier='OpenSageTVVibeClientExtensionPlugin'
@@ -70,7 +76,8 @@ def component(name):
         filename=posixpath.basename(urlparse(package.findtext('Location','')).path)
         if filename not in files or filename in used:raise ValueError('Unreviewed/duplicate package')
         used.add(filename);source=files[filename]
-        if not source.resolve().is_relative_to(projects.resolve()):raise ValueError('Package outside active projects')
+        allowed=(owner.resolve(),runtime_project.resolve()) if name=='ffmpeg' else (owner.resolve(),)
+        if not any(source.resolve().is_relative_to(root) for root in allowed):raise ValueError('Package outside owning project')
         data=source.read_bytes()
         if hashlib.md5(data).hexdigest()!=package.findtext('MD5'):raise ValueError('Package MD5 mismatch: '+filename)
         digests[filename]=hashlib.sha256(data).hexdigest()
@@ -125,8 +132,11 @@ def regular(files,path,directory=False,missing=False):
         raise ValueError('Refuse non-ordinary staging path: '+path)
     return True
 
-def stage(name,owned_ui=None):
+def stage(name,owned_ui=None,snapshot=None):
     identifier,version,node,packages,digests=component(name)
+    if snapshot is not None:
+        if not re.fullmatch(r'\d{8}\.\d{6}',snapshot):raise ValueError('Exact development snapshot required')
+        version+='.'+snapshot;node.find('Version').text=version
     cfg=C.configuration()
     activity=C.activity(cfg)
     if not activity.get('safeToRestart'):
@@ -187,9 +197,10 @@ if __name__=='__main__':
     parser.add_argument('component',choices=['ffmpeg','client-extension','core-mcp','sagemc'])
     parser.add_argument('--verify-only',action='store_true')
     parser.add_argument('--owned-ui',choices=['da92a86446be'])
+    parser.add_argument('--snapshot',help='Exact reviewed development snapshot YYYYMMDD.HHMMSS')
     args=parser.parse_args()
     if args.verify_only:
         identifier,version,_,_,digests=component(args.component)
         result={'id':identifier,'version':version,'packagesSha256':digests,'serverTouched':False}
-    else:result=stage(args.component,args.owned_ui)
+    else:result=stage(args.component,args.owned_ui,args.snapshot)
     print(json.dumps(result,indent=2))

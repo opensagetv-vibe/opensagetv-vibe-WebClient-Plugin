@@ -18,6 +18,26 @@ public final class HardwarePipelineSmoke {
     static TranscoderManager.Probe p(String enc,String dec,boolean filters,String name){return new TranscoderManager.Probe(true,"/usr/bin/ffmpeg","test",enc,true,true,filters,dec,name,"test full hardware");}
     static List<String> cmd(TranscoderManager.Probe p){return StreamCommand.build(p,new File("/tmp/source.ts"),false,false,0,new File("/tmp/out"),plan());}
     public static void main(String[] args){
+        String previousDevice=System.getProperty("sagetv.webplayer.vaapiDevice");
+        try {
+            System.setProperty("sagetv.webplayer.vaapiDevice","/dev/dri/renderD129");
+            List<String> selected=cmd(p("h264_vaapi","VAAPI",true,"AMD VAAPI"));
+            ok(hasPair(selected,"-hwaccel_device","/dev/dri/renderD129"),"VAAPI GPU decode/filter/encode uses the selected non-default device");
+            List<String> encodeOnly=cmd(p("h264_vaapi","",false,"AMD VAAPI"));
+            ok(hasPair(encodeOnly,"-vaapi_device","/dev/dri/renderD129"),"VAAPI software-decode/hardware-encode uses the same selected device");
+        } finally {
+            if(previousDevice==null)System.clearProperty("sagetv.webplayer.vaapiDevice");
+            else System.setProperty("sagetv.webplayer.vaapiDevice",previousDevice);
+        }
+        ok(TranscoderManager.encoderProbeSource("h264_nvenc").contains("s=320x180"),"NVENC availability probe meets Turing minimum dimensions");
+        ok(TranscoderManager.encoderProbeSource("h264_vaapi","Linux","6.18-microsoft-standard-WSL2","d3d12").contains("s=320x180"),"WSL VAAPI probe meets actual driver minimum width");
+        for(String[] host:new String[][]{{"Linux","6.18-generic","d3d12"},{"Linux","6.18-microsoft-standard-WSL2","iHD"},{"Windows 11","6.18-microsoft-standard-WSL2","d3d12"}})
+            ok(TranscoderManager.encoderProbeSource("h264_vaapi",host[0],host[1],host[2]).contains("s=320x180"),"VAAPI availability uses valid geometry without certifying a platform");
+        for(String encoder:Arrays.asList("h264_qsv","h264_amf","libx264"))
+            ok(TranscoderManager.encoderProbeSource(encoder,"Linux","6.18-generic","").contains("s=64x64"),"other Linux encoder probe remains unchanged: "+encoder);
+        ok(TranscoderManager.encoderProbeSource("h264_amf","Windows 11","10.0","").contains("s=320x180"),"Native AMD AMF probe uses verified valid dimensions");
+        for(String encoder:Arrays.asList("h264_qsv","libx264"))
+            ok(TranscoderManager.encoderProbeSource(encoder,"Windows 11","10.0","").contains("s=64x64"),"other Windows encoder probe remains unchanged: "+encoder);
         Map<String,String> dvdPrefs=new HashMap<String,String>();dvdPrefs.put("player","mpegts");dvdPrefs.put("videoMode","copy");dvdPrefs.put("encoder","qsv");dvdPrefs.put("audioCodec","copy");
         StreamOptions dvdOptions=StreamOptions.fromMap(dvdPrefs).forDvdTranscode();
         ok("hls".equals(dvdOptions.player)&&"transcode".equals(dvdOptions.videoMode)&&"qsv".equals(dvdOptions.encoder)&&"aac".equals(dvdOptions.audioCodec),"DVD forces H.264/AAC HLS while preserving selected hardware encoder");
@@ -36,6 +56,19 @@ public final class HardwarePipelineSmoke {
         ok(hasPair(dvdQsv,"-map","0:i:0x80?"),"DVD physical audio mapping is optional for silent menu/still cells");
         ok(q.get(q.indexOf("-vf")+1).contains("vpp_qsv")&&q.get(q.indexOf("-vf")+1).contains("deinterlace=advanced")&&q.get(q.indexOf("-vf")+1).contains("framerate=60000/1001"),"QSV uses hardware VPP deinterlace/scale/FPS");
         ok(hasPair(q,"-c:v","h264_qsv"),"QSV hardware encode remains selected");
+        for(String transport:Arrays.asList("hls","mpegts"))for(String filter:Arrays.asList("yadif","bwdif")){
+            Map<String,String> prefs=new HashMap<String,String>();prefs.put("player",transport);prefs.put("videoMode","transcode");prefs.put("deinterlace","on");prefs.put("deinterlaceFilter",filter);prefs.put("resolution","480");
+            StreamPlan selected=new StreamPlan(StreamOptions.fromMap(prefs),plan().source);
+            TranscoderManager.Probe hardware=p("h264_qsv","QSV",true,"Intel Quick Sync");
+            List<String> bridge=StreamCommand.build(hardware,new File("/tmp/source.ts"),false,false,0,new File("/tmp/out"),selected);
+            String vf=bridge.get(bridge.indexOf("-vf")+1);
+            ok(hasPair(bridge,"-hwaccel_output_format","qsv")&&vf.startsWith("hwdownload,format=nv12,"+filter+"="),"QSV surfaces explicitly download before CPU filter: "+transport+"/"+filter);
+            ok(!StreamCommand.usesGpuFilters(hardware,selected)&&hasPair(bridge,"-c:v","h264_qsv"),"CPU filters retain truthful QSV decode/encode: "+transport+"/"+filter);
+            TranscoderManager.Probe cpuDecode=TranscoderManager.encodeOnlyFallback(hardware,"explicit test");
+            List<String> ordinary=StreamCommand.build(cpuDecode,new File("/tmp/source.ts"),false,false,0,new File("/tmp/out"),selected);
+            ok(!ordinary.contains("-hwaccel")&&!ordinary.get(ordinary.indexOf("-vf")+1).contains("hwdownload"),"Software frames must not be downloaded: "+transport+"/"+filter);
+        }
+        ok(!q.get(q.indexOf("-vf")+1).contains("hwdownload"),"QSV GPU-only filters retain zero-copy path");
         ok(hasPair(q,"-forced_idr","1"),"QSV HLS forced keyframes are IDR segment boundaries");
         List<String> defaultQsv=TranscoderManager.buildHlsCommand(p("h264_qsv","QSV",true,"Intel Quick Sync"),null,false,true,0,0,new File("/tmp/default-hls"));
         ok(hasPair(defaultQsv,"-forced_idr","1"),"default public HLS pipe also requests QSV IDR before growing-file EOF");
@@ -82,7 +115,7 @@ public final class HardwarePipelineSmoke {
         ok(hasPair(currentDvd,"-forced_idr","1"),"current DVD QSV HLS uses independently decodable boundaries even in encode-only fallback");
         ok(hasPair(currentDvd,"-async_depth","1"),"DVD QSV bounds concurrent encoder surfaces without disabling GPU encoding");
         ok(hasPair(TranscoderManager.buildDvdHlsCommand(p("h264_qsv","QSV",true,"Intel Quick Sync"),0xbd80,new File("/tmp/dvd-hls"),custom),"-async_depth","1"),"full-hardware DVD QSV uses the same bounded encoder queue");
-        ok(!q.contains("-async_depth")&&!mixedCmd.contains("-async_depth"),"ordinary QSV TV and recording queues stay unchanged");
+        ok(hasPair(q,"-async_depth","1")&&hasPair(mixedCmd,"-async_depth","1")&&hasPair(q,"-bitrate_limit","0"),"qualified Linux QSV no-B-frame recording bounds rate and encoder queue");
         for(TranscoderManager.Probe other:Arrays.asList(p("h264_nvenc","CUDA/NVDEC",true,"NVIDIA"),p("h264_vaapi","VAAPI",true,"VAAPI"),software))
             ok(!TranscoderManager.buildDvdHlsCommand(other,0xbd80,new File("/tmp/dvd-hls"),custom).contains("-async_depth"),"non-QSV DVD never receives a QSV surface option: "+other.videoEncoder);
         for(TranscoderManager.Probe other:Arrays.asList(p("h264_nvenc","CUDA/NVDEC",true,"NVIDIA"),p("h264_vaapi","VAAPI",true,"VAAPI"),software))

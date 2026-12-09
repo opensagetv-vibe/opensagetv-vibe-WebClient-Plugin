@@ -1,0 +1,17 @@
+{
+  "version": "9.4.58.v20250814",
+  "license": "Apache-2.0 OR EPL-1.0; license notices remain inside each JAR",
+  "artifacts": [
+    {"group":"org.eclipse.jetty.websocket","name":"websocket-api","sha256":"213d146065ebf2cbfa8a9c06b4cdfe79f94c0af3f93c15d9e67c0e3af015067f","bundle":true},
+    {"group":"org.eclipse.jetty.websocket","name":"websocket-common","sha256":"07c62b7ceaff2d7160aff98b912f28da9f2c66ed7adec972e39af5176afec1ae","bundle":true},
+    {"group":"org.eclipse.jetty.websocket","name":"websocket-servlet","sha256":"db565e9e11305199545aea9905077e7a89ba1cc747aada99435e6463fc56bf71","bundle":true},
+    {"group":"org.eclipse.jetty.websocket","name":"websocket-server","sha256":"65d12c067efb72f9e2cf45bf5200e768218d1a69dc10ac3b7240ed0741423653","bundle":true},
+    {"group":"org.eclipse.jetty.websocket","name":"websocket-client","sha256":"fdb8648fb1139ab001c8d5ebc4f3ab5baf007f48bd86ec2969c504ac3011f878","bundle":true},
+    {"group":"org.eclipse.jetty","name":"jetty-client","sha256":"629371e5f65f321832930538bd485e5fd637d180412ea75f592881921e2d4b83","bundle":true},
+    {"group":"org.eclipse.jetty","name":"jetty-util","sha256":"8d591679d318d20c8fb2b1e83900562b3c4571ff7a189696be700293e0204146","bundle":false},
+    {"group":"org.eclipse.jetty","name":"jetty-io","sha256":"f55b2cc7c05244fd7b1773e99979b740002b0186e45b8a688243d89c7006fe21","bundle":false},
+    {"group":"org.eclipse.jetty","name":"jetty-http","sha256":"8f49b8583fc8dbbfe3a0ba80a04c97df64ebabca2981b56ee403c989aba9d4da","bundle":false},
+    {"group":"org.eclipse.jetty","name":"jetty-server","sha256":"608dbd3e1c4184374f02c70704e5d1c9daaded45e6a31d07824f40dac6083ba9","bundle":false},
+    {"group":"org.eclipse.jetty","name":"jetty-servlet","sha256":"1c6bb17326147e642c8a41e4657b32bca5057c8958db4da770d09c0904aefcff","bundle":false}
+  ]
+}

@@ -10,6 +10,10 @@ final class RuntimeRateControlBridge {
         if(((Number)p.getMethod("protocolVersion").invoke(null)).intValue()!=1)throw new IllegalStateException("unsupported_rate_protocol");return p;
     }
     static boolean enabled(){try{return Boolean.TRUE.equals(provider().getMethod("enabled").invoke(null));}catch(Exception|LinkageError e){return false;}}
+    static boolean supportsEncoder(String name){
+        try{return Boolean.TRUE.equals(provider().getMethod("supportsEncoder",String.class).invoke(null,name));}
+        catch(Exception|LinkageError old){return "h264_qsv".equals(name);}
+    }
     static String test(boolean start)throws Exception{
         Class<?> p=Class.forName("org.opensagetv.vibe.ffmpeg.RuntimeBitrateSelfTest");
         try{return (String)p.getMethod(start?"start":"status").invoke(null);}

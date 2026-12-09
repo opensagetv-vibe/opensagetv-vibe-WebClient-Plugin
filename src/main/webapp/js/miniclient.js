@@ -32,6 +32,7 @@ function loadStreaming(){try{const v=Object.assign({},JSON.parse(localStorage.ge
 let settings=loadSettings(),session='',stopped=false,connectionGeneration=0,rendererGeneration=0;
 let failureSnapshot=null,nativeRecoveryCount=0;
 let connectingGeneration=0,foregroundPending=false,foregroundProbe=0;
+let nativeWatchdogForegroundAt=Date.now();
 let explicitClientExit=false,explicitExitGeneration=0;
 let eventController=null,eventChain=Promise.resolve(),inputChain=Promise.resolve(),inputPending=0,stateBusy=false;
 let lastRequestedSize='',resizeInFlight=false,resizeAgain=false;
@@ -51,11 +52,25 @@ let frame=0,gfxCount=0,imageCount=0,lastEventAt=0,lastError='',videoAspect=setti
 let videoBoundsTrusted=false,lastTrustedVideoBounds=null,videoPresentationSuspended=false,frameHadClearRect=false;
 let seeking=false,lastMove=0,lastBackAt=0,lastClick=null,repeatTimer=null,repeatInterval=null,pageRetired=false;
 const Experience=window.SageMiniExperience;
-const timeline=new Experience.Timeline({seek:params=>api('timelineSeek',Object.assign({session},params),'POST'),changed:()=>updateExperienceTimeline()});
+let timelineRequestSerial=0;
+const timeline=new Experience.Timeline({seek:params=>seekTimeline(params),changed:()=>updateExperienceTimeline()});
+function bufferedCaptionsOff(){return captionAuthority.mode==='stv'&&sageTvCaptionStateSeen&&sageTvCaptionState===0&&
+  effectiveCaptionSelection&&effectiveCaptionSelection.local==='off'&&ordinarySubtitles.mode==='off';}
+async function seekTimeline(params){
+  const serial=++timelineRequestSerial,id=session;
+  const proposal=playback.bufferedProposal(timeline.state,params.timeMs,bufferedCaptionsOff());
+  const reply=await api('timelineSeek',Object.assign({session:id},params,proposal?proposal.wire:{}),'POST');
+  const offer=reply&&reply.state&&reply.state.bufferedSeek;
+  if(offer&&offer.requestId===params.requestId&&
+      (serial!==timelineRequestSerial||id!==session||!playback.applyBufferedSeek(proposal,reply.state,bufferedCaptionsOff())))
+    await api('bufferedSeekRejected',{session:id,requestId:params.requestId,expectedHlsSession:offer.producer},'POST');
+  return reply;
+}
 const qualityAdvisor={key:'',reason:'warming-up',recommendation:null,samples:0,applied:0,
   appliedAt(){this.recommendation=null;this.applied++;}};
-let runtimeRateRequestId=Date.now(),runtimeRateUnconfirmedOwner='',bufferReportId=Date.now(),bufferReportAt=-Infinity,bufferReportBusy=false;
-let lastPresentedProducer='',lastPresentedTimeMs=null,presentedFrameSerial=0;
+let runtimeRateRequestId=Date.now(),runtimeRateUnconfirmedOwner='',bufferReportId=Date.now(),bufferReportAt=-1,bufferReportBusy=false;
+const bufferPressureWindow=new Core.BufferPressureWindow();
+let lastPresentedProducer='',lastPresentedTimeMs=null,lastPresentedAt=0,presentedFrameSerial=0;
 let qualityBusy=false,qualityLastResult='';
 const framePreviews=new Experience.FramePreviews(url=>URL.revokeObjectURL(url));
 const sourcePreviews=Experience.SourcePreviews?new Experience.SourcePreviews({fetch:fetchSourcePreview,
@@ -92,6 +107,21 @@ async function requestJson(path,action,params,method,timeoutMs,parentSignal){
   const timer=setTimeout(()=>controller.abort(),timeoutMs||15000);
   try{const r=await fetch(u.href,options);const t=await r.text();let j={};try{j=t?JSON.parse(t):{};}catch(_){j={error:t.slice(0,500)};}if(!r.ok){const error=new Error(j.error||('HTTP '+r.status));error.httpStatus=r.status;throw error;}inputSucceeded=j.ok!==false;return j;}
   finally{clearTimeout(timer);if(parentSignal)parentSignal.removeEventListener('abort',abort);if(inputStarted!==null){renderPerformance.inputActionLast=action;if(inputSucceeded){const ms=performance.now()-inputStarted;renderPerformance.inputAcks++;renderPerformance.inputAckMsLast=ms;renderPerformance.inputAckMsMax=Math.max(renderPerformance.inputAckMsMax,ms);}else renderPerformance.inputFailures++;}}
+}
+async function qualifiedTransportParams(candidate){
+  let selected=Object.assign({},candidate);
+  if(selected.player==='websocket'){
+    try{
+      if(!window.WebSocket)throw new Error('Browser WebSockets unavailable');
+      if(selected.adaptiveQuality)throw new Error('Adjusted bitrate remains qualified on HLS, not WebSocket');
+      const capabilities=await requestJson('socket/capabilities','status',{},'GET',5000);
+      if(capabilities.webSocketMediaRevision!==1||capabilities.byteResume!==true)throw new Error('Server WebSocket media capability unavailable');
+    }catch(error){
+      if(selected.allowFallback===false)throw error;
+      selected.player='hls';log('Selected WebSocket; actual HLS fallback: '+error.message);message('Using HLS: '+error.message);
+    }
+  }
+  return Streaming.toParams(selected,Streaming.browserCapabilities(window));
 }
 function api(action,params,method){return requestJson('api/miniclient',action,params,method,['recover','seek','start','fallback','streamSettings','quality','qualityPrepare'].includes(action)?60000:15000);}
 function hlsApi(action,params){return requestJson('api/hls',action,params,'GET',5000);}
@@ -209,9 +239,10 @@ function renderLocalCaptions(text,service,meta){
     root.appendChild(d);}
 }
 const playback=new window.SageMiniPlayback({
+  nativeWatchdogVisible:()=>!document.hidden&&Date.now()-nativeWatchdogForegroundAt>=20000,
   presentationEnded:()=>{lastCaptionEvent=null;captionSelectionSerial++;captionSelectionSignature='';effectiveCaptionSelection=null;captions.stop();ordinarySubtitles.stop();},
   dvdMenu:()=>dvdMenuState===true&&Date.now()-dvdMenuStateAt<1500,
-  video,settings:()=>settings,status:id=>hlsApi('status',{session:id}),loadHls:loadHlsJs,loadMpegts:loadMpegtsJs,
+  video,settings:()=>settings,status:id=>hlsApi('status',{session:id}),startupStatus:id=>hlsApi('status',{session:id,view:'startup'}),loadHls:loadHlsJs,loadMpegts:loadMpegtsJs,
   fallback:params=>api('fallback',Object.assign({session},params),'POST'),
   nativePreferred:!!video.canPlayType('application/vnd.apple.mpegurl')&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)&&/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent),
   resolveUrl:path=>{const u=new URL(path,location.href);if(u.origin!==location.origin)throw new Error('Cross-origin HLS URL refused');return u.href;},
@@ -437,7 +468,8 @@ function observePresentedFrames(id){
   const frame=(now,metadata)=>{
     if(serial!==presentedFrameSerial||playback.id!==id||!playback.attached)return;
     const ms=Math.max(0,Math.round((playback.startSeconds+metadata.mediaTime)*1000));
-    lastPresentedProducer=id;lastPresentedTimeMs=ms;timeline.presented(id,ms);
+    lastPresentedProducer=id;lastPresentedTimeMs=ms;lastPresentedAt=Date.now();timeline.presented(id,ms);
+    playback.observePresentedFrame(id,ms);
     cacheViewedFrame(ms);
     video.requestVideoFrameCallback(frame);
   };
@@ -503,7 +535,7 @@ async function browserState(){
   const id=session,serial=connectionGeneration;
   const stream=playback.id;
   try{
-    const reply=await api('state',Object.assign({session:id,captionState:captionAuthority.mode==='stv'&&!captionWireStateSeen&&!playback.dvd,dvdMenuState:!!playback.dvd,presentedTimeMs:lastPresentedProducer===stream?lastPresentedTimeMs:undefined},playback.state()),'POST');
+    const reply=await api('state',Object.assign({session:id,bufferTargetMs:settings.maxBufferSeconds*1000,captionState:captionAuthority.mode==='stv'&&!captionWireStateSeen&&!playback.dvd,dvdMenuState:!!playback.dvd,presentedTimeMs:lastPresentedProducer===stream&&Date.now()-lastPresentedAt<=1000?lastPresentedTimeMs:undefined},playback.state()),'POST');
     if(serial===connectionGeneration&&id===session&&reply.captionDiagnostics){
       const safe=Support.redact(reply.captionDiagnostics),previous=lastServerConnectionStatus||{};
       lastServerConnectionStatus=Object.assign({},previous,{captionDiagnosticsAt:new Date().toISOString(),connection:Object.assign({},previous.connection||{},safe)});
@@ -539,6 +571,7 @@ async function processEvent(ev){
   if(ev.type==='gfx'){await gfx(ev);return;}
   if(ev.type==='playbackState'){timeline.receive(ev.value);updateExperienceTimeline();return;}
   if(ev.type==='dvdCompanion'){dvdCompanionState=ev.value||{state:'unavailable',controls:false};updateDvdCompanion();return;}
+  if(ev.type==='videoPreparing'){playback.prepare(ev);return;}
   if(ev.type==='videoStart'){startVideo(ev).catch(setError);return;}
   if(ev.type==='videoStop'){destroyVideo();return;}
   if(ev.type==='videoBounds'){nativeVideoSource=ev.src||null;applyVideoBounds(ev.dst,true,'native');return;}
@@ -601,7 +634,7 @@ async function eventLoop(serial,id){
   const consume=ev=>{
     // Playback control must not wait behind PNG decoding or thousands of GFX
     // commands. These methods preserve media-event order through generations.
-    if(['videoStart','videoStop','media','captionState','status','error','playbackState'].includes(ev.type)){
+    if(['videoPreparing','videoStart','videoStop','media','captionState','status','error','playbackState'].includes(ev.type)){
       if(active())processEvent(ev).catch(setError);return;
     }
     const bytes=typeof ev.payload==='string'?ev.payload.length:256;
@@ -735,7 +768,9 @@ async function connect(){
     if(serial!==connectionGeneration)return;
     const server=new URLSearchParams(location.search).get('server')||'';
     const startingOptions=applyCaptionAuthorityToStreaming(Object.assign({},streaming));
-    const response=await api('start',Object.assign({server,clientId:stableClientId(),width:sz.w,height:sz.h,unifiedGraphics:!!settings.unifiedGraphics,frameAcks:true},Streaming.toParams(Object.assign({},startingOptions,{adaptiveQuality:settings.adaptiveQuality,adaptiveMinimumKbps:settings.adaptiveMinimumKbps}),Streaming.browserCapabilities(window))),'POST');
+    const transportParams=await qualifiedTransportParams(Object.assign({},startingOptions,{adaptiveQuality:settings.adaptiveQuality,adaptiveMinimumKbps:settings.adaptiveMinimumKbps}));
+    if(serial!==connectionGeneration)return;
+    const response=await api('start',Object.assign({server,clientId:stableClientId(),width:sz.w,height:sz.h,unifiedGraphics:!!settings.unifiedGraphics,frameAcks:true},transportParams),'POST');
     if(serial!==connectionGeneration){api('stop',{session:response.session},'POST').catch(()=>{});return;}
     session=response.session;
     if(response.alive===false){nativeConnectionClosed(response.error||'SageTV closed the connection during initialization');return;}
@@ -1073,7 +1108,7 @@ function prepareSettingsTree(){
   // Keep the consolidated controls but display one compact tab at a time.
   for(const el of settingsPanel.querySelectorAll('[data-settings-group]')){
     delete el.dataset.settingsGroup;
-    if(el.id!=='companionDvdSection')el.hidden=false;
+    el.hidden=false;
   }
   $('adaptiveQuality').closest('label').hidden=true;$('stream_runtimeBitrateControl').closest('label').hidden=true;
   // Static essays belong in documentation, not between phone settings.
@@ -1563,7 +1598,8 @@ async function commitStreaming(now,serial,queued){
   streamingCommitBusy=true;let successor='';
   const result=$('streamingResult'),buttons=[$('saveStreaming'),$('applyStreaming')];buttons.forEach(b=>b.disabled=true);
   try{
-    const params=Streaming.toParams(Object.assign({},candidate,{adaptiveQuality:settings.adaptiveQuality,adaptiveMinimumKbps:settings.adaptiveMinimumKbps}),Streaming.browserCapabilities(window));
+    const params=await qualifiedTransportParams(Object.assign({},candidate,{adaptiveQuality:settings.adaptiveQuality,adaptiveMinimumKbps:settings.adaptiveMinimumKbps}));
+    if(owner.session!==session||owner.generation!==connectionGeneration||owner.stream!==playback.id)return;
     if(now&&(!session||!playback.id))throw new Error('Start a recording first, or save these settings for the next recording.');
     if(session){
       const response=await api('streamSettings',Object.assign({session,applyNow:now,timeMs:playback.absoluteTime(),expectedHlsSession:playback.id},params),'POST');
@@ -1650,16 +1686,16 @@ function updateQualityRecommendation(snap){
   $('applyQualityRecommendation').disabled=!qualityAdvisor.recommendation||qualityBusy||streamingCommitBusy||!capable||!confirmed;
   $('qualityRecommendation').textContent=qualityBusy?'Adjusting session bitrate…':
     qualityLastResult||('MIM buffer adjustment: '+qualityAdvisor.reason+'. '+settings.adaptiveMinimumKbps+'–'+streaming.videoKbps+' kbps.');
-  if(!settings.adaptiveQuality||!snap.id||!session){qualityAdvisor.recommendation=null;qualityAdvisor.reason='fixed-maximum';return;}
+  if(!settings.adaptiveQuality||!snap.id||!session){bufferPressureWindow.report(snap.id,snap.bufferUnderruns,false,false);qualityAdvisor.recommendation=null;qualityAdvisor.reason='fixed-maximum';return;}
   if(state.bufferAdaptationRevision!==1){qualityAdvisor.recommendation=null;qualityAdvisor.reason='provider-unavailable; Fixed bitrate retained';return;}
-  if(bufferReportBusy||qualityBusy||streamingCommitBusy||!confirmed||now-bufferReportAt<3000)return;
+  if(bufferReportBusy||qualityBusy||streamingCommitBusy||!confirmed||!Core.bufferReportDue(now,bufferReportAt))return;
   const owner={session,stream:snap.id,generation:connectionGeneration,source:timeline.key},report=++bufferReportId;
   const eligible=capable&&!snap.paused&&!snap.blocked&&!snap.recovering&&!snap.starting&&snap.firstFrameMs!=null&&
     !timeline.model().pending&&!video.seeking&&!snap.dvd&&(!video.paused||snap.rebuffering);
   bufferReportBusy=true;bufferReportAt=now;
   api('bufferReport',{session:owner.session,expectedHlsSession:owner.stream,reportId:report,
     positionMs:Math.max(0,Math.round(Number(snap.localTimeSeconds||0)*1000)),bufferMs:Number.isFinite(snap.ahead)?Math.round(snap.ahead*1000):-1,
-    buffering:!!snap.rebuffering,eligible},'POST').then(reply=>{
+    buffering:bufferPressureWindow.report(owner.stream,snap.bufferUnderruns,snap.rebuffering,eligible),eligible},'POST').then(reply=>{
       if(owner.session!==session||owner.stream!==playback.id||owner.generation!==connectionGeneration||owner.source!==timeline.key)return;
       qualityAdvisor.key=owner.source;qualityAdvisor.reason=reply.reason||'unavailable';qualityAdvisor.samples=reply.samples||0;
       qualityAdvisor.recommendation=null;
@@ -1726,7 +1762,7 @@ function diagnosticSnapshot(reason){
   const eff=stvResolved||CaptionAuthority.effective(captionAuthority,captionInventory);
   const captionReport=Support.captionSummary(captionAuthority,eff,captionInventory,cap,ord,spu);
   if(stvResolved){captionReport.renderOwner=eff.local==='off'?'off':'browser-local-stv-controlled';captionReport.stvStateSeen=sageTvCaptionStateSeen;captionReport.stvState=sageTvCaptionStateSeen?sageTvCaptionState:null;}
-  return Support.redact({schemaVersion:1,version:'3.3.0',generatedAt:new Date().toISOString(),reason:reason||'manual',userAgent:navigator.userAgent,nativeSession:session,hlsSession:playback.id||failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',ui:{width:uiW,height:uiH,display:displayRect,viewport:{width:innerWidth,height:innerHeight},requested:lastRequestedSize,frame,gfxCount,images:images.size,lastEventAt,menuHint:currentMenuHint,rendererThread:'main (time-sliced)',renderQueued,renderQueuedBytes,renderPerformance:Object.assign({},renderPerformance),unsupportedGfxCount,lastUnsupportedGfx,unifiedGraphicsRequested:!!settings.unifiedGraphics},videoLayout:layoutSnapshot(),failureSnapshot,serverConnection:lastServerConnectionStatus,nativeRecoveryCount,settings,streaming,browserCapabilities:Streaming.browserCapabilities(window),playback:ps,diagnostics:{captions:captionReport,broadcastQueue:cap.queue||null,fileQueue:ord.queue||null,dvdSpuQueue:spu.queue||null,effectiveTranscode:Support.effectiveTranscode(st),timestampEpoch:st.playbackEpoch||null,dvd:st.dvd||null,dvdMenuState,dvdMenuStateAt,dvdMenuFrame:{generation:dvdFrameGeneration,frozenGeneration:dvdFrozenGeneration,cacheValid:dvdFrameCacheValid,captures:dvdFrameCaptures,promotions:dvdStillPromotions,misses:dvdStillMisses,visible:!dvdStill.hidden}},lastVideoTest,logs:logs.slice(-200)});
+  return Support.redact({schemaVersion:1,version:'3.4.0',generatedAt:new Date().toISOString(),reason:reason||'manual',userAgent:navigator.userAgent,nativeSession:session,hlsSession:playback.id||failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',ui:{width:uiW,height:uiH,display:displayRect,viewport:{width:innerWidth,height:innerHeight},requested:lastRequestedSize,frame,gfxCount,images:images.size,lastEventAt,menuHint:currentMenuHint,rendererThread:'main (time-sliced)',renderQueued,renderQueuedBytes,renderPerformance:Object.assign({},renderPerformance),unsupportedGfxCount,lastUnsupportedGfx,unifiedGraphicsRequested:!!settings.unifiedGraphics},videoLayout:layoutSnapshot(),failureSnapshot,serverConnection:lastServerConnectionStatus,nativeRecoveryCount,settings,streaming,browserCapabilities:Streaming.browserCapabilities(window),playback:ps,diagnostics:{captions:captionReport,broadcastQueue:cap.queue||null,fileQueue:ord.queue||null,dvdSpuQueue:spu.queue||null,effectiveTranscode:Support.effectiveTranscode(st),timestampEpoch:st.playbackEpoch||null,dvd:st.dvd||null,dvdMenuState,dvdMenuStateAt,dvdMenuFrame:{generation:dvdFrameGeneration,frozenGeneration:dvdFrozenGeneration,cacheValid:dvdFrameCacheValid,captures:dvdFrameCaptures,promotions:dvdStillPromotions,misses:dvdStillMisses,visible:!dvdStill.hidden}},lastVideoTest,logs:logs.slice(-200)});
 }
 async function refreshServerConnectionDiagnostic(){if(!session)return;try{const st=Support.redact(await requestJson('api/miniclient','status',{session},'GET',3000));if(st&&typeof st==='object'){delete st.clientId;delete st.session;lastServerConnectionStatus=st;}}catch(e){log('Diagnostic native status: '+(e.message||e));}}
 async function fetchDiagnosticZip(reason,saveToServer){await refreshServerConnectionDiagnostic();const report=diagnosticSnapshot(reason),failureHls=failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',body=new URLSearchParams({browserJson:JSON.stringify(report),videoTestJson:JSON.stringify(Support.redact(lastVideoTest)),session:session||'',hlsSession:playback.id||failureHls,saveToServer:String(!!saveToServer)}),u=new URL('api/support',location.href);u.searchParams.set('action','report');const r=await fetch(u.href,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body,cache:'no-store'});if(!r.ok)throw new Error((await r.text()).slice(0,500)||('HTTP '+r.status));const state=r.headers.get('X-SageTV-Report-Save')||'not-requested',detail=r.headers.get('X-SageTV-Report-Detail')||'';return{blob:await r.blob(),state,detail};}
@@ -1995,30 +2031,27 @@ function updateTimelineExtras(model){
     $('timelinePreviewLabel').textContent=(preview.kind==='source'?'Source preview at ':'Previously viewed at ')+Core.timeText(preview.timeMs)+' (not a new seek)';}
   else $('timelinePreviewImage').removeAttribute('src');
 }
+const bufferRateSampler=new Core.BufferFillRate();
+const networkRateSampler=new Core.NetworkRate();
 function updateDiagnosticGauges(snap){
-  const st=snap.status||{},e=st.streamSettings&&st.streamSettings.effective||{};
-  const runtime=timeline.state&&timeline.state.runtimeBitrateControl;
-  const rate=Number(runtime&&runtime.available?runtime.appliedKbps:e.videoTargetKbps);
-  const known=!!snap.id&&snap.firstFrameMs!=null,buffer=known?Number(snap.ahead):NaN;
-  const target=Number(snap.bufferTargetSeconds)||Number(snap.configuredBufferSeconds)||0;
-  const published=known&&snap.statusAgeMs!==null&&snap.statusAgeMs<=10000?Number(st.hlsSeconds)-Number(snap.localTimeSeconds):NaN;
-  const maximum=Number(streaming.videoKbps),minimum=Math.min(settings.adaptiveMinimumKbps,maximum);
-  const rows=[
-    ['Browser buffer',buffer,0,target,Number.isFinite(buffer)?buffer.toFixed(1)+'s / '+target+'s '+(snap.bufferTargetSeconds?'target':'configured reference'):'Unavailable'],
-    ['Server published reserve',published,0,Math.max(30,target),Number.isFinite(published)?Math.max(0,published).toFixed(1)+'s ahead (scale '+Math.max(30,target)+'s)':'Unavailable'],
-    ['Video bitrate target',known&&Number.isFinite(rate)&&rate>0?rate:NaN,settings.adaptiveQuality?minimum:0,maximum,
-      known&&Number.isFinite(rate)&&rate>0?rate+' kbps · '+(settings.adaptiveQuality?'Adjusted '+minimum+'–'+maximum:'Fixed maximum '+maximum)+' kbps':'Unavailable / video copy']
-  ];
+  const rows=Core.diagnosticGaugeRows(snap,{runtime:timeline.state&&timeline.state.runtimeBitrateControl,
+    maximum:streaming.videoKbps,minimum:settings.adaptiveMinimumKbps,adjusted:settings.adaptiveQuality});
+  const recent=snap.network&&snap.network.recent;
+  rows.unshift({name:'Network',value:recent?recent.act:NaN,min:0,max:recent?Math.max(1,recent.peak):NaN,
+    text:Core.networkRateText(recent),description:'Payload transfer, not encoded video bitrate. ACT recent interval; AVG rolling10s; PEAK visible session. k=kbps, M=Mbps. '+(recent?recent.method:'Unavailable')});
   for(const id of ['statsGauges','diagnosticGauges']){
     const root=$(id);if(!root)continue;root.replaceChildren();
-    for(const [name,value,min,max,text] of rows){
-      const row=document.createElement('div');row.className='mc-gauge';
-      const label=document.createElement('span');label.textContent=name;row.append(label);
+    for(const {name,value,min,max,text,description} of rows){
+      const row=document.createElement('div');row.className='mc-gauge';row.title=description;row.dataset.measurement=name.toLowerCase();
+      if(name==='Network')row.classList.add('mc-gauge-network');
+      const label=document.createElement('span');label.textContent=name+':';row.append(label);
       if(Number.isFinite(value)&&max>0){const bar=document.createElement('meter');bar.min=min;bar.max=Math.max(min+1,max);bar.value=Math.max(min,Math.min(bar.max,value));bar.setAttribute('aria-label',name);bar.setAttribute('aria-valuetext',text);row.append(bar);}
-      else {const missing=document.createElement('span');missing.textContent='Unavailable';row.append(missing);}
+      else {const missing=document.createElement('span');missing.className='mc-gauge-unknown';missing.textContent='—';missing.setAttribute('aria-label',name+' unavailable');row.append(missing);}
       const detail=document.createElement('small');detail.textContent=text;row.append(detail);root.append(row);
     }
-    const note=document.createElement('small');note.textContent='Adjustment: '+qualityAdvisor.reason+'. Targets/reserve are not measured network bandwidth. Browser CPU/decoder load is not exposed.';root.append(note);
+    if(id==='diagnosticGauges'){
+      const note=document.createElement('small');note.className='mc-gauge-note';note.textContent='Bitrate is the encoder target, not measured output. Server reserve is not browser buffer. — means unavailable; native Safari target/CPU are browser-managed. Adjustment: '+qualityAdvisor.reason;root.append(note);
+    }
   }
 }
 function updateStats(){
@@ -2028,14 +2061,22 @@ function updateStats(){
   const snap=playback.snapshot(),st=snap.status||{};
   updateQualityRecommendation(snap);
   statsEl.hidden=!settings.showStatsInfo;$('statsGauges').hidden=!settings.showStats;$('statsPanel').hidden=!(settings.showStats||settings.showStatsInfo);$('autoplayBtn').hidden=!snap.blocked;
+  const rateVisible=settings.showStats||settings.showStatsInfo||(!settingsPanel.hidden&&$('diagnosticGauges').getClientRects().length>0);
+  snap.network.recent=networkRateSampler.sample(rateVisible&&snap.attached?snap.id+':'+snap.startSeconds:null,
+    performance.now(),snap.network.activity,!!(snap.recovering||snap.starting||(snap.element&&snap.element.seeking)));
   updateDiagnosticGauges(snap);
+  const netRate=bufferRateSampler.sample(rateVisible&&snap.attached&&snap.firstFrameMs!=null?snap.id+':'+snap.startSeconds:null,
+    performance.now(),snap.timeMs/1000,snap.ahead,!!(snap.recovering||snap.starting||(snap.element&&snap.element.seeking)),snap.playbackRate);
   const phase=snap.recovering?'recovering':snap.paused?'paused':snap.rebuffering?'buffering':snap.starting?'starting':snap.id?'playing':'idle';
   $('bufferStatus').textContent=snap.id?snap.ahead.toFixed(1)+'s buffer · '+phase:'';
   const produced=Number(st.hlsSeconds)||0,relative=Math.max(0,snap.timeMs/1000-snap.startSeconds),serverAhead=Math.max(0,produced-relative);
   const targetText=snap.hlsVersion||snap.workerEnabled?snap.bufferTargetSeconds+'s target':'browser-managed target';
   const threads=st.threading||{},threadText=key=>threads[key]?'active':'idle';
   const ranges=[];try{for(let i=0;i<Math.min(video.buffered.length,6);i++)ranges.push(video.buffered.start(i).toFixed(1)+'–'+video.buffered.end(i).toFixed(1));}catch(_){}
-  statsEl.textContent=`MiniClient 3.3.0 · ${uiW}×${uiH} native → ${Math.round(displayRect.width)}×${Math.round(displayRect.height)} displayed · ${phase}\n`+
+  statsEl.textContent=`MiniClient 3.4.0 · ${uiW}×${uiH} native → ${Math.round(displayRect.width)}×${Math.round(displayRect.height)} displayed · ${phase}\n`+
+    `Network: ${Core.networkRateText(snap.network.recent)} (k=kbps, M=Mbps)\n`+
+    `Buffer Rate: ${Core.compactNumber(netRate===null?NaN:netRate)}× · net reserve change (negative = draining)\n`+
+    `Delivery selected ${streaming.player} · actual ${snap.delivery||snap.transport||'unavailable'} · ${snap.browserEngine||'browser-managed'}\n`+
     `Time ${Core.timeText(snap.timeMs)} / ${Core.timeText(snap.durationMs)} · browser ahead ${snap.ahead.toFixed(1)}s / ${targetText} · ${snap.bufferPhase} · browser speed ${Number(video.playbackRate)||1}×\n`+
     `Server ahead ${serverAhead.toFixed(1)}s · produced ${produced.toFixed(1)}s · segments ${st.segments||0} · fill ${Number(st.recentFillRate||0).toFixed(2)}× recent / ${Number(st.hlsFillRate||0).toFixed(2)}× average\n`+
     `FFmpeg ${st.encoder||'—'} · ${st.encoder==='copy'?'video copied (no encoding/decoding)':(st.hardware?'hardware':'software')+' encode / '+(st.hardwareDecode?'hardware':'software')+' decode'+(st.decodeAccelerator?' ('+st.decodeAccelerator+')':'')+' / '+(st.hardwareFilters?'hardware':'software')+' filters'} · ${st.inputMode||'—'}\n`+
@@ -2107,8 +2148,8 @@ function retirePageSession(reason){
 }
 window.addEventListener('pagehide',()=>retirePageSession('pagehide'));
 window.addEventListener('beforeunload',()=>retirePageSession('beforeunload'));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){foregroundPending=true;foregroundProbe++;}else recoverForeground();});
-window.addEventListener('pageshow',()=>{if(pageRetired)foregroundPending=true;recoverForeground();});
+document.addEventListener('visibilitychange',()=>{nativeWatchdogForegroundAt=Date.now();if(document.hidden){foregroundPending=true;foregroundProbe++;}else recoverForeground();});
+window.addEventListener('pageshow',()=>{nativeWatchdogForegroundAt=Date.now();if(pageRetired)foregroundPending=true;recoverForeground();});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(reg=>reg.update()).catch(()=>{});
 fillStreamingForm();applySettings();if(settings.renderOnly)setRenderOnly(true);setInterval(updateStats,750);refreshDiagnosticDestination().catch(()=>{});connect();
 })();

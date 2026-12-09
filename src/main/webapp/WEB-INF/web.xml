@@ -2,8 +2,11 @@
 <web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_3_1.xsd"
-         version="3.1">
+         version="3.1" metadata-complete="true">
     <display-name>SageTV Web Player</display-name>
+    <!-- All endpoints are explicitly mapped. Do not auto-run optional library
+         SCIs before this WAR's Jetty API visibility rules have been applied. -->
+    <absolute-ordering/>
 
     <filter>
         <filter-name>securityHeaders</filter-name>
@@ -183,4 +186,6 @@
   <servlet-mapping><servlet-name>caption-stream</servlet-name><url-pattern>/api/captions</url-pattern></servlet-mapping>
   <servlet><servlet-name>subtitle-cue-stream</servlet-name><servlet-class>org.opensagetv.webplayer.SubtitleCueServlet</servlet-class></servlet>
   <servlet-mapping><servlet-name>subtitle-cue-stream</servlet-name><url-pattern>/api/subtitles</url-pattern></servlet-mapping>
+  <servlet><servlet-name>websocket-media</servlet-name><servlet-class>org.opensagetv.webplayer.WebSocketMediaServlet</servlet-class></servlet>
+  <servlet-mapping><servlet-name>websocket-media</servlet-name><url-pattern>/socket/*</url-pattern></servlet-mapping>
 </web-app>

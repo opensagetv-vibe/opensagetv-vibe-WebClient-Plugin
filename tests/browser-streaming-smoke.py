@@ -69,7 +69,7 @@ with sync_playwright() as p:
     page.evaluate("(function(location,localStorage){\n"+(WEB/'js/miniclient.js').read_text()+"\n})({href:'https://fixture.test/miniclient.html',origin:'https://fixture.test',search:''},{getItem:k=>TEST.storage[k]||null,setItem:(k,v)=>TEST.storage[k]=v})")
     page.wait_for_function("document.querySelector('#connectionStatus').textContent.startsWith('Connected')")
     start=page.evaluate("TEST.requests.find(x=>x.data.action==='start').data")
-    assert start['stream_player']=='auto' and start['stream_videoMode']=='auto' and start['stream_videoKbps']=='8000',start
+    assert start['stream_player']=='mpegts' and start['stream_videoMode']=='auto' and start['stream_videoKbps']=='8000',start
     passed('native connect sends explicit browser streaming profile and capabilities')
     page.evaluate("TEST.timeJump=16000;TEST.emit({type:'keepalive'})")
     page.wait_for_function("TEST.requests.some(x=>x.data.action==='state'&&x.data.expectedHlsSession==='__browser_transport_only__')",timeout=4000)
@@ -117,9 +117,9 @@ with sync_playwright() as p:
     page.evaluate("TEST.emit({type:'videoStart',mediaId:100,hlsSession:'11111111111111111111111111111111',transport:'mpegts',streamUrl:'continuous/11111111111111111111111111111111/stream.ts',durationMs:300000,streamSettings:TEST.active})")
     page.wait_for_function('TEST.owners.length===1')
     owner=page.evaluate('({source:TEST.owners[0].source,config:TEST.owners[0].config})')
-    assert owner['config']['lazyLoadMaxDuration']==180 and not owner['source']['isLive'] and owner['config']['enableWorker'] and not owner['config']['enableWorkerForMSE']
+    assert owner['config']['lazyLoadMaxDuration']==30 and not owner['source']['isLive'] and owner['config']['enableWorker'] and not owner['config']['enableWorkerForMSE']
     assert '/continuous/' in owner['source']['url'] and owner['config']['seekParamStart']=='bstart'
-    passed('production playback adapter starts continuous TS with 180-second lazy reserve and byte resume')
+    passed('production playback adapter starts continuous TS with the current 30-second default reserve and byte resume')
     page.wait_for_function("document.querySelector('#localCaptions').textContent.includes('HI')")
     assert page.locator('#localCaptions .caption-608').count()==1
     passed('real production CEA decoder and video-clock controller display side-channel CC')

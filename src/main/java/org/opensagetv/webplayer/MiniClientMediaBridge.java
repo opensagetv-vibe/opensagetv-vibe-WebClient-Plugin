@@ -28,6 +28,8 @@ final class MiniClientMediaBridge {
     private BufferAdaptiveBridge adaptiveController;
     private long adaptiveSource=-1,adaptiveSeek=-1;
     private String adaptiveProducer="";
+    private String adaptiveStartReason="fixed-maximum";
+    private int adaptiveStartKbps;
     private volatile int mediaId;
     private volatile int segment;
     private volatile double startSeconds;
@@ -46,6 +48,7 @@ final class MiniClientMediaBridge {
     private volatile long legacyCaptionCursor;
     private volatile boolean subtitleCallbacksEnabled;
     private boolean browserCaptionOwner;
+    private String browserCaptionKind="unknown";
     private volatile int sageTvCcState=-1;
     private volatile boolean sageTvCcStateSeen;
     /** Native SEEK and source-owned browser recovery prepare off the media
@@ -94,6 +97,19 @@ final class MiniClientMediaBridge {
     private long nativeSeekAcceptedAtMs,nativeSeekPrepareMs;
     private NativeSeek nativeSeek;
     private boolean nativeSeekWorker;
+    /** Optional decoder-local forward seek. No source/caption epoch is
+     * invalidated while retaining its producer. Only proven captions-Off,
+     * completed ordinary media qualify; actual frame feedback completes it. */
+    private static final class BufferedSeek {
+        final String requestId,producer;
+        final long targetMs;
+        final PlaybackSessionContext.Token token;
+        java.util.concurrent.ScheduledFuture<?> deadline;
+        BufferedSeek(String request,String id,long target,PlaybackSessionContext.Token t){requestId=request;producer=id;targetMs=target;token=t;}
+    }
+    private BufferedSeek bufferedSeek;
+    private long bufferedSeekCompleted,bufferedSeekFallbacks;
+    private long lastBrowserSeekSequence=-1;
     // WEB-051: these are distinct observations, not three names for the
     // optimistic native clock. A browser frame is unknown until acknowledged
     // by that exact producer. Never use telemetry to replace the Core clock.
@@ -158,7 +174,10 @@ final class MiniClientMediaBridge {
                     openUrl=readOpenUrl(data);
                     if(openUrl.toLowerCase(Locale.US).startsWith("push:dvd")){
                         cancelQuality(false);
-                        if(configured.companionDvd&&StockCaptionState.localServer(owner.server()))companionDvd.negotiate(owner.clientIdentity());
+                        if(configured.companionDvd&&!companionDvd.negotiated()&&StockCaptionState.localServer(owner.server()))companionDvd.negotiate(owner.clientIdentity(),configured.companionDvdTransform);
+                        DvdRepresentation representation=DvdRepresentation.parse(openUrl,companionDvd.transformed());
+                        closeDvdPlayback(false);dvdSession.openRepresentation(representation);
+                        prepareBrowser(configured,true);
                         owner.enqueue("{\"type\":\"dvdCompanion\",\"value\":"+companionDvd.json()+"}");
                         // Compatibility transport: it is still the same native DVD
                         // session and must not be resolved as a SageTV MediaFile.
@@ -180,7 +199,7 @@ final class MiniClientMediaBridge {
                     owner.enqueue("{\"type\":\"media\",\"action\":\"stop\"}");
                     return intBytes(1);
                 case PAUSE:
-                    paused=true; owner.enqueue("{\"type\":\"media\",\"action\":\"pause\"}"); return intBytes(1);
+                    synchronized(this){paused=true;fallbackBufferedSeek();} owner.enqueue("{\"type\":\"media\",\"action\":\"pause\"}"); return intBytes(1);
                 case PLAY:
                     paused=false; owner.enqueue("{\"type\":\"media\",\"action\":\"play\"}"); return intBytes(1);
                 case FLUSH:
@@ -250,7 +269,13 @@ final class MiniClientMediaBridge {
                     return intBytes(Float.floatToIntBits(rate));
                 case DVD_STREAM:
                     if(dvdSession.pending()) {
+                        int previousAudio=dvdSession.requestedAudioWireCode();
                         int rv=dvdSession.setStream(data);
+                        // Browser multiplexed HLS cannot switch audio PIDs in
+                        // an already appended generation. Recover through the
+                        // owned native navigator rather than play wrong audio.
+                        if(rv==0&&hls!=null&&dvdSession.representation().transformed
+                                &&previousAudio!=dvdSession.requestedAudioWireCode())companionDvd.fallbackNative();
                         if(rv==0&&data!=null&&data.length>=8&&MiniClientSession.readInt(data,0)==0&&hls!=null)
                             owner.enqueue("{\"type\":\"mediaDebug\",\"message\":\"DVD audio selector updated; applies to the next decoder generation\"}");
                         return intBytes(rv);
@@ -313,12 +338,18 @@ final class MiniClientMediaBridge {
         browserTimeMs=(long)(startSeconds*1000.0);lastProvenBrowserTimeMs=browserTimeMs;
         activeOptions=configured;transportFallback=false;
         playbackContext.selectAudio(activeOptions.audioTrack);playbackContext.selectSubtitle(activeOptions.subtitleTrack);playbackContext.selectCaption(activeOptions.captions);
-        hls=HlsSessionManager.startNativeSegment(mediaId,segment,startSeconds,activeOptions,playbackContext,playbackToken,null);
+        prepareBrowser(activeOptions,false);
+        hls=HlsSessionManager.startNativeSegment(mediaId,segment,startSeconds,adaptiveStartOptions(activeOptions,false),playbackContext,playbackToken,null);
         durationMs=hls.durationMs;
         legacyCaptionCursor=0;legacyCaptions.clearPending();
         paused=false;
         startEvent(false,false);
         videoBoundsEvent();
+    }
+
+    private void prepareBrowser(StreamOptions options,boolean dvd){
+        owner.enqueue("{\"type\":\"videoPreparing\",\"transport\":\""+(!dvd&&options.ts()?"mpegts":"hls")+
+            "\",\"streamSettings\":{\"requested\":{\"player\":\""+options.player+"\",\"nativeHlsSupported\":"+options.nativeHlsSupported+"}}}");
     }
 
     synchronized void seek(long ms) throws Exception { seek(ms, false); }
@@ -332,7 +363,8 @@ final class MiniClientMediaBridge {
         if(mediaId<=0){ browserTimeMs=ms; return; }
         sourcePreviews.reset();
         PlaybackSessionContext.Token playbackToken=playbackContext.beginSeek();
-        HlsSessionManager.Session replacement=HlsSessionManager.startNativeSegment(mediaId,segment,sec,activeOptions,playbackContext,playbackToken,null);
+        StreamOptions launchOptions=adaptiveStartOptions(activeOptions,true);
+        HlsSessionManager.Session replacement=HlsSessionManager.startNativeSegment(mediaId,segment,sec,launchOptions,playbackContext,playbackToken,null);
         HlsSessionManager.Session old=hls;hls=replacement;
         legacyCaptionCursor=0;legacyCaptions.clearPending();if(subtitleCallbacksEnabled)legacyCaptions.postFlush();
         startSeconds=sec;browserTimeMs=ms;lastProvenBrowserTimeMs=ms;
@@ -351,13 +383,15 @@ final class MiniClientMediaBridge {
     }
 
     private synchronized void scheduleNativeSeek(long ms,boolean recovery){
+        cancelBufferedSeek();
         cancelQuality(false);qualityResumeSeconds=0;
         ms=Math.max(0L,ms);
         if(durationMs>0)ms=Math.min(ms,Math.max(0L,durationMs-250L));
         if(mediaId<=0){browserTimeMs=ms;return;}
         sourcePreviews.reset();
         if(nativeSeek==null)nativeSeekBaseTimeMs=lastProvenBrowserTimeMs;
-        nativeSeek=new NativeSeek(++nativeSeekSerial,ms,mediaId,segment,activeOptions,playbackContext.beginSeek(),recovery);
+        StreamOptions launchOptions=adaptiveStartOptions(activeOptions,true);
+        nativeSeek=new NativeSeek(++nativeSeekSerial,ms,mediaId,segment,launchOptions,playbackContext.beginSeek(),recovery);
         nativeSeekAcceptedAtMs=System.currentTimeMillis();
         requestedPositionMs=ms;requestAcceptedAtMs=nativeSeekAcceptedAtMs;seekFailure="";
         browserTimeMs=ms;lastProvenBrowserTimeMs=ms;
@@ -423,7 +457,19 @@ final class MiniClientMediaBridge {
         try{nativeSeekFactory.stop(session);}catch(RuntimeException error){owner.enqueue("{\"type\":\"mediaDebug\",\"message\":\"Seek session cleanup failed\"}");}
     }
 
-    private synchronized void cancelNativeSeek(){nativeSeekSerial++;nativeSeek=null;}
+    private synchronized void cancelNativeSeek(){cancelBufferedSeek();nativeSeekSerial++;nativeSeek=null;}
+
+    private void cancelBufferedSeek(){
+        BufferedSeek pending=bufferedSeek;bufferedSeek=null;
+        if(pending!=null&&pending.deadline!=null)pending.deadline.cancel(false);
+    }
+    private synchronized void fallbackBufferedSeek(){
+        BufferedSeek pending=bufferedSeek;
+        if(pending==null)return;
+        boolean current=hls!=null&&pending.producer.equals(hls.id)&&playbackContext.isCurrentCaption(pending.token);
+        cancelBufferedSeek();
+        if(current){bufferedSeekFallbacks++;browserTimeMs=nativeSeekBaseTimeMs;lastProvenBrowserTimeMs=nativeSeekBaseTimeMs;seekRequestId=pending.requestId;scheduleNativeSeek(pending.targetMs);}
+    }
 
     private void startEvent(boolean seek,boolean recovery) {
         browserEnded=false;
@@ -466,7 +512,7 @@ final class MiniClientMediaBridge {
         Thread starter=new Thread(new Runnable(){public void run(){
             HlsSessionManager.Session created=null;
             try{
-                created=HlsSessionManager.startDvd(dvdSession,options);
+                created=HlsSessionManager.startDvd(dvdSession,options,playbackContext.encoderProbes());
                 boolean stale;
                 synchronized(MiniClientMediaBridge.this){
                     stale=serial!=dvdStartSerial||!dvdSession.pending()||dvdSession.generation()!=generation||hls!=null;
@@ -478,6 +524,7 @@ final class MiniClientMediaBridge {
                 if(created!=null)try{HlsSessionManager.stop(created.id);}catch(Exception ignored){}
                 synchronized(MiniClientMediaBridge.this){if(serial==dvdStartSerial)dvdStartingGeneration=-1L;}
                 owner.enqueue("{\"type\":\"error\",\"message\":\"DVD decoder startup: "+HttpUtil.json(compact(e.getMessage()))+"\"}");
+                if(serial==dvdStartSerial&&dvdSession.representation().transformed)companionDvd.fallbackNative();
             }
         }},"webplayer-dvd-start-"+generation);starter.setDaemon(true);starter.start();
     }
@@ -492,6 +539,12 @@ final class MiniClientMediaBridge {
                     if(hls!=created||serial!=dvdStartSerial)return;
                     if(created.playlistReady){startDvdEvent(created);videoBoundsEvent();}
                     else if(created.dvdConverterEnded){HlsSessionManager.updateDvdBrowserProgress(created,0L);owner.enqueue("{\"type\":\"mediaDebug\",\"message\":\"DVD generation "+created.dvdGeneration+" contained no playable A/V\"}");}
+                }
+                if(hls==created&&created.dvdConverterEnded&&!created.playlistReady&&dvdSession.representation().transformed)companionDvd.fallbackNative();
+                if(dvdSession.representation().transformed){
+                    while(hls==created&&serial==dvdStartSerial&&!created.stopRequested&&!created.dvdConverterEnded)Thread.sleep(100L);
+                    if(hls==created&&serial==dvdStartSerial&&!created.stopRequested&&created.dvdConverterEnded
+                            &&created.exitCode!=0)companionDvd.fallbackNative();
                 }
             }catch(InterruptedException e){Thread.currentThread().interrupt();}
         }},"webplayer-dvd-ready-"+created.id.substring(0,Math.min(8,created.id.length())));watcher.setDaemon(true);watcher.start();
@@ -514,7 +567,13 @@ final class MiniClientMediaBridge {
         if(stopVideo)owner.enqueue("{\"type\":\"videoStop\"}");
     }
 
-    synchronized void configure(StreamOptions options) { configured=options; }
+    private boolean hardwareConfigured;
+    private void hardwareSettingsChanged(StreamOptions options){
+        if(hardwareConfigured&&!TranscoderManager.hardwareSettingsKey(configured).equals(TranscoderManager.hardwareSettingsKey(options)))
+            TranscoderManager.invalidateStreamProbe(options,playbackContext.encoderProbes());
+        hardwareConfigured=true;
+    }
+    synchronized void configure(StreamOptions options) { hardwareSettingsChanged(options);configured=options; }
     boolean applyDvdSettings(final StreamOptions options,final String expected)throws Exception {
         // Stock owns the VM and source reconstruction; no MCP production
         // dependency. The callback commits only after public source/modal/
@@ -524,7 +583,7 @@ final class MiniClientMediaBridge {
                 if(!ownsBrowserStream(expected)||hls.dvdSource==null||!dvdSession.active()||
                    hls.dvdGeneration!=dvdSession.generation()||qualityHandoff!=null||nativeSeek!=null||
                    expected.equals(dvdSettingsProducer))return false;
-                configured=options.forNextRecording();dvdSettingsProducer=expected;return true;
+                hardwareSettingsChanged(options);configured=options.forNextRecording();dvdSettingsProducer=expected;return true;
             }
         });
     }
@@ -538,14 +597,18 @@ final class MiniClientMediaBridge {
         if(now&&qualityHandoff!=null){if(!ownsBrowserStream(expected))return false;cancelQuality(false);expected=hls==null?"":hls.id;}
         if(now&&hls!=null) {
             if(!matchesHls(expected))return false;
+            hardwareSettingsChanged(options);
             if(hls.dvdSource!=null)throw new IllegalArgumentException("DVD transcoding settings can be saved for the next source generation; this stock DVD Push stream cannot be safely re-created by an ordinary-file seek");
             StreamOptions previous=activeOptions;boolean fallbackWas=transportFallback;
             activeOptions=options;transportFallback=false;
-            try {seek(time>=0?time:browserTimeMs,false);}catch(Exception e){activeOptions=previous;transportFallback=fallbackWas;throw e;}
+            BufferAdaptiveBridge previousController=adaptiveController;
+            adaptiveController=null;
+            try {seek(time>=0?time:browserTimeMs,false);}catch(Exception e){activeOptions=previous;adaptiveController=previousController;transportFallback=fallbackWas;throw e;}
             // Explicit user Apply may change the range. A quality handoff does
             // not come through here and must retain its original budget/range.
             adaptiveController=null;
         }
+        if(!now||hls==null)hardwareSettingsChanged(options);
         configured=options.forNextRecording();return true;
     }
     synchronized String runtimeRate(String expected,long id,int kbps)throws Exception{
@@ -573,9 +636,28 @@ final class MiniClientMediaBridge {
         boolean state=eligible&&!paused&&nativeSeek==null&&qualityHandoff==null&&(hls.runtimeRate==null||hls.runtimeRate.available())&&!hls.isTs()&&hls.dvdSource==null&&
             !dvdSession.pending()&&hls.streamPlan!=null&&!hls.streamPlan.copyVideo;
         boolean health=hls.error.isEmpty()&&(hls.running||hls.endList&&hls.exitCode==0)&&
-            (hls.endList||hls.lastSegmentAt>0&&System.currentTimeMillis()-hls.lastSegmentAt<=10000)&&
-            localPosition>=0&&hls.hlsSeconds*1000-localPosition>5000;
+            hls.lastSegmentAt>0&&BufferAdaptiveBridge.producerReady((long)(hls.hlsSeconds*1000),localPosition,
+                System.currentTimeMillis()-hls.lastSegmentAt,hls.endList,hls.runtimeRate!=null);
         return adaptiveController.report(report,reserve,buffering,state,health,hls.runtimeRate==null?hls.streamPlan.options.videoKbps:hls.runtimeRate.currentKbps());
+    }
+    /** Native source creation is plugin-owned; browser buffer reports arrive
+     * only after first frame. Shared optional MIM policy supplies the seed and
+     * same-source memory here, never a second JS bitrate algorithm. */
+    private StreamOptions adaptiveStartOptions(StreamOptions options,boolean restart){
+        adaptiveStartKbps=options.videoKbps;adaptiveStartReason="fixed-maximum";
+        if(!options.adaptiveQuality||options.ts()||"copy".equals(options.videoMode)||dvdSession.pending())return options;
+        if(!BufferAdaptiveBridge.startupAvailable()){adaptiveStartReason="startup-policy-unavailable";return options;}
+        int rate=BufferAdaptiveBridge.startup(options.adaptiveMinimumKbps,options.videoKbps);
+        if(restart&&adaptiveController!=null&&adaptiveSource==playbackContext.token().sourceGeneration){
+            int confirmed=0;
+            if(hls!=null&&hls.streamPlan!=null&&!hls.streamPlan.copyVideo){
+                hls.runtimeRateJson();
+                confirmed=hls.runtimeRate==null?hls.streamPlan.options.videoKbps:hls.runtimeRate.available()?hls.runtimeRate.currentKbps():0;
+            }
+            rate=adaptiveController.restart(confirmed,options.adaptiveMinimumKbps,options.videoKbps);
+            adaptiveStartReason="same-source-safe-rate";
+        }else adaptiveStartReason="remote-startup-seed";
+        adaptiveStartKbps=rate;return options.adaptiveStart(rate);
     }
     synchronized boolean fallback(String expected,long time) throws Exception {
         return fallback(expected,time,false);
@@ -598,7 +680,7 @@ final class MiniClientMediaBridge {
      * configured defaults or recreates DVD/Copy streams. */
     synchronized boolean reduceQuality(String expected,long time,int kbps,int height)throws Exception{
         if(qualityHandoff!=null)return false;
-        if(expected==null||expected.length()==0||!ownsBrowserStream(expected)||nativeSeek!=null)return false;
+        if(expected==null||expected.length()==0||!ownsBrowserStream(expected)||nativeSeek!=null||bufferedSeek!=null)return false;
         if(hls.dvdSource!=null||dvdSession.pending()||hls.streamPlan==null||hls.streamPlan.copyVideo)
             throw new IllegalArgumentException("Quality reduction requires an ordinary transcoded stream");
         StreamOptions previous=activeOptions;
@@ -614,12 +696,12 @@ final class MiniClientMediaBridge {
     boolean prepareQuality(String expected,long time,int kbps,int height)throws Exception{
         final QualityHandoff handoff;
         synchronized(this){
-            if(!ownsBrowserStream(expected)||nativeSeek!=null||qualityHandoff!=null)return false;
+            if(!ownsBrowserStream(expected)||nativeSeek!=null||bufferedSeek!=null||qualityHandoff!=null)return false;
             if(paused||hls.isTs()||hls.dvdSource!=null||dvdSession.pending()||hls.streamPlan==null||hls.streamPlan.copyVideo)
                 throw new IllegalArgumentException("Quality handoff requires playing HLS Transcode");
             StreamOptions next=activeOptions.handoffQuality(kbps,height,configured);
             long now=System.nanoTime();
-            if(qualityAttempts>=2||qualityAttempts>0&&now-qualityAttemptNs<java.util.concurrent.TimeUnit.SECONDS.toNanos(60))
+            if(qualityAttempts>=2||qualityAttemptNs>0&&now-qualityAttemptNs<java.util.concurrent.TimeUnit.SECONDS.toNanos(60))
                 throw new IllegalArgumentException("Quality change cooldown/budget reached");
             long target=Math.max(0L,time>=0?time:browserTimeMs);
             if(durationMs>0)target=Math.min(target,Math.max(0,durationMs-250L));
@@ -728,6 +810,17 @@ final class MiniClientMediaBridge {
             ()->mediaId==expectedMedia&&matchesHls(expected));
     }
 
+    synchronized void reportProducerBuffer(String expected,long timeMs,long targetMs,boolean elementPaused,boolean seeking,int ready){
+        reportProducerBuffer(expected,timeMs,targetMs,elementPaused,seeking,ready,-1);
+    }
+    synchronized void reportProducerBuffer(String expected,long timeMs,long targetMs,boolean elementPaused,boolean seeking,int ready,long bufferedAhead){
+        if(hls==null||!matchesHls(expected)||nativeSeek!=null||bufferedSeek!=null||qualityHandoff!=null||hls.producerBuffer==null)return;
+        long local=timeMs-Math.round(hls.startSeconds*1000);
+        boolean advancing=!this.paused&&!elementPaused&&!seeking&&ready>=2;
+        long produced=Math.round(hls.hlsSeconds*1000);
+        if(hls.runtimeRate!=null)hls.producerBuffer.report(local,targetMs,advancing,produced,bufferedAhead);
+        else hls.producerBuffer.report(local,targetMs,advancing,produced);
+    }
     synchronized void reportStreamHealth(String expected,long timeMs,long ahead,int ready,int network,boolean paused,boolean ended,boolean seeking,int recoveries){
         if(expected==null||expected.isEmpty()||!matchesHls(expected)||hls==null)return;
         hls.healthBrowserAt=System.currentTimeMillis();hls.healthBrowserTimeMs=Math.max(0,timeMs);
@@ -755,7 +848,7 @@ final class MiniClientMediaBridge {
     synchronized boolean reportBrowserState(String expectedHlsSession,long timeMs,int videoWidth,int videoHeight,float volume,boolean paused,boolean ended){
         // An old video generation must not drag the accepted seek clock back,
         // overwrite a newer Pause/Play, or repopulate old caption queues.
-        if(nativeSeek!=null)return false;
+        if(nativeSeek!=null||bufferedSeek!=null)return false;
         if(dvdSession.pending()){
             if(hls==null&&expectedHlsSession!=null&&expectedHlsSession.length()>0)return false;
             if(hls!=null&&expectedHlsSession!=null&&expectedHlsSession.length()>0&&!matchesHls(expectedHlsSession))return false;
@@ -803,6 +896,7 @@ final class MiniClientMediaBridge {
     }
 
     synchronized void setSageTvClosedCaptionState(int state){
+        if(state!=0)fallbackBufferedSeek();
         sageTvCcStateSeen=true;sageTvCcState=Math.max(0,state);
         // Stock property values are authoritative only for STV ownership. Local
         // caption modes keep their own renderer and never mirror event-225.
@@ -811,6 +905,9 @@ final class MiniClientMediaBridge {
             if(!browserCaptionOwner&&(activeOptions==null||!activeOptions.browserCaptionRendering))playbackContext.cues().clearAll();
             if(subtitleCallbacksEnabled)legacyCaptions.postFlush();
         }
+    }
+    synchronized void observeStockCaptionState(String expected,Integer state){
+        if(state!=null&&state>=0&&state<=4&&ownsBrowserStream(expected)&&(!sageTvCcStateSeen||sageTvCcState!=state))setSageTvClosedCaptionState(state);
     }
 
     private void pumpLegacyCaptions(){
@@ -881,20 +978,74 @@ final class MiniClientMediaBridge {
      * IDs change on each seek; requiring the previous ID would incorrectly
      * discard the user's newer intent within the SAME source epoch. */
     synchronized boolean timelineSeek(long sourceGeneration,String requestId,long timeMs){
+        return timelineSeek(sourceGeneration,requestId,timeMs,"",-1,-1,-1,-1,-1);
+    }
+    synchronized boolean timelineSeek(long sourceGeneration,String requestId,long timeMs,String producer,
+            long seekGeneration,long flushGeneration,long observedMs,long rangeStartMs,long rangeEndMs){
+        return timelineSeek(sourceGeneration,requestId,timeMs,producer,seekGeneration,flushGeneration,observedMs,rangeStartMs,rangeEndMs,-1);
+    }
+    synchronized boolean timelineSeek(long sourceGeneration,String requestId,long timeMs,String producer,
+            long seekGeneration,long flushGeneration,long observedMs,long rangeStartMs,long rangeEndMs,long requestSequence){
         if(requestId==null||!requestId.matches("[a-zA-Z0-9_-]{1,48}")||timeMs<0)
             throw new IllegalArgumentException("Invalid timeline request");
+        if(requestSequence< -1||requestSequence==0||requestSequence>9007199254740991L)throw new IllegalArgumentException("Invalid timeline sequence");
         if(!playbackContext.sourceActive()||sourceGeneration!=playbackContext.token().sourceGeneration||mediaId<=0||dvdSession.pending())return false;
-        seekRequestId=requestId;scheduleNativeSeek(timeMs);return true;
+        // HTTP arrival order is not user-intent order. Keep this optional for
+        // older clients; new clients increment it for the owned UI lifetime.
+        if(requestSequence>=0){
+            if(requestSequence<=lastBrowserSeekSequence)return requestSequence==lastBrowserSeekSequence&&requestId.equals(seekRequestId)&&timeMs==requestedPositionMs;
+            lastBrowserSeekSequence=requestSequence;
+        }
+        if(bufferedSeek!=null&&bufferedSeek.requestId.equals(requestId))return bufferedSeek.targetMs==timeMs;
+        PlaybackSessionContext.Token token=playbackContext.token();
+        long now=System.currentTimeMillis();
+        // Buffer bounds are a client proposal, not an encoder/stock ACK.
+        // Fresh real frame feedback and exact source/seek/flush custody are
+        // independent requirements; unknown/live/DVD/captions keep replacement.
+        boolean local=bufferedSeek==null&&nativeSeek==null&&qualityHandoff==null&&hls!=null&&hls.id.equals(producer)
+            &&token.seekGeneration==seekGeneration&&token.flushGeneration==flushGeneration
+            &&!hls.activeRecording&&hls.dvdSource==null&&!paused&&!browserEnded&&!hls.stopRequested
+            &&sageTvCcStateSeen&&sageTvCcState==0&&playbackContext.captionsOff()
+            &&"off".equals(browserCaptionKind)&&hls.streamPlan!=null&&hls.streamPlan.subtitle==null
+            &&presentedProducer.equals(producer)&&presentedPositionMs>=0&&now-presentedAtMs>=0&&now-presentedAtMs<=1500
+            &&observedMs>=0&&Math.abs(observedMs-presentedPositionMs)<=1500
+            &&timeMs>=Math.max(observedMs,presentedPositionMs)+3000
+            &&durationMs>0&&timeMs<=durationMs-1000&&rangeStartMs>=0&&rangeStartMs<=observedMs
+            &&rangeEndMs>=0&&timeMs<=rangeEndMs-1000&&rangeEndMs<=durationMs+2000;
+        seekRequestId=requestId;
+        if(!local){scheduleNativeSeek(timeMs);return true;}
+        BufferedSeek pending=new BufferedSeek(requestId,producer,timeMs,token);bufferedSeek=pending;
+        sourcePreviews.reset();
+        nativeSeekBaseTimeMs=lastProvenBrowserTimeMs;nativeSeekPrepareMs=0;
+        requestedPositionMs=timeMs;requestAcceptedAtMs=now;seekFailure="";
+        browserTimeMs=timeMs;lastProvenBrowserTimeMs=timeMs;
+        presentedPositionMs=-1;presentedProducer="";presentedAtMs=0;
+        pending.deadline=HlsSessionManager.bufferedSeekDeadline(()->{synchronized(this){if(bufferedSeek==pending)fallbackBufferedSeek();}});
+        try{owner.sendMediaPlayerUpdate();}catch(java.io.IOException ignored){}
+        publishPlaybackState();return true;
+    }
+    synchronized boolean rejectBufferedSeek(String request,String producer){
+        if(bufferedSeek==null||!bufferedSeek.requestId.equals(request)||!bufferedSeek.producer.equals(producer))return false;
+        fallbackBufferedSeek();return true;
     }
     synchronized void reportPresented(String expected,long timeMs){
         if(nativeSeek!=null||timeMs<0||timeMs>Long.MAX_VALUE/2||!ownsBrowserStream(expected))return;
         long maximum=durationMs>0?durationMs+2000L:Long.MAX_VALUE/2;
         if(timeMs>maximum)return;
+        BufferedSeek pending=bufferedSeek;
+        if(pending!=null){
+            if(!pending.producer.equals(expected)||!playbackContext.isCurrentCaption(pending.token)||Math.abs(timeMs-pending.targetMs)>1000)return;
+            cancelBufferedSeek();bufferedSeekCompleted++;
+            browserTimeMs=timeMs;lastProvenBrowserTimeMs=timeMs;reportedPositionMs=timeMs;
+        }
         presentedPositionMs=timeMs;presentedProducer=expected;presentedAtMs=System.currentTimeMillis();
         QualityHandoff handoff=qualityHandoff;
         if(handoff!=null&&handoff.published&&handoff.candidate==hls&&timeMs>=handoff.joinMs){
             qualityHandoff=null;if(handoff.deadline!=null)handoff.deadline.cancel(false);
-            qualityResult="presented";retireQuality(handoff,handoff.previous);
+            // Success is not a failed launch: only this exact current frame
+            // retires the consecutive-attempt budget. Keep the timestamp so
+            // successful changes still observe the60s cooldown.
+            qualityAttempts=0;qualityResult="presented";retireQuality(handoff,handoff.previous);
         }
     }
     /** Cheap versioned snapshot: no ffprobe, API jobs, process waits or
@@ -906,8 +1057,8 @@ final class MiniClientMediaBridge {
         long end=current!=null&&current.durationMs>0?current.durationMs:durationMs;
         boolean canSeek=active&&!dvd&&end>0;
         boolean displayed=current!=null&&current.id.equals(presentedProducer)&&presentedPositionMs>=0;
-        String phase=seekFailure.length()>0?"failed":nativeSeek!=null?"preparing":!active?"idle":displayed?(paused?"paused":"playing"):current.playlistReady?"waiting-for-browser":"waiting-for-segments";
-        return "{\"schemaVersion\":1,\"bufferAdaptationRevision\":"+(BufferAdaptiveBridge.available()?1:0)+",\"runtimeBitrateControl\":"+(current==null?"null":current.runtimeRateJson())+",\"qualityHandoffRevision\":1,\"qualityRecoveryRevision\":1,\"qualityHandoff\":\""+qualityResult+"\",\"source\":"+playbackContext.token().json()+",\"mediaId\":"+(active?mediaId:0)+
+        String phase=seekFailure.length()>0?"failed":nativeSeek!=null?"preparing":bufferedSeek!=null?"waiting-for-buffered-frame":!active?"idle":displayed?(paused?"paused":"playing"):current.playlistReady?"waiting-for-browser":"waiting-for-segments";
+        return "{\"schemaVersion\":1,\"bufferAdaptationRevision\":"+(BufferAdaptiveBridge.available()?1:0)+",\"startupBitratePolicyRevision\":"+(BufferAdaptiveBridge.startupAvailable()?1:0)+",\"startupBitrateKbps\":"+adaptiveStartKbps+",\"startupBitrateReason\":\""+adaptiveStartReason+"\",\"runtimeBitrateControl\":"+(current==null?"null":current.runtimeRateJson())+",\"qualityHandoffRevision\":1,\"qualityRecoveryRevision\":1,\"qualityHandoff\":\""+qualityResult+"\",\"source\":"+playbackContext.token().json()+",\"mediaId\":"+(active?mediaId:0)+
             ",\"producer\":\""+(current==null?"":HttpUtil.json(current.id))+"\",\"phase\":\""+phase+"\",\"dvd\":"+dvd+
             ",\"paused\":"+paused+",\"seekable\":"+canSeek+",\"seekStartMs\":"+(canSeek?"0":"null")+
             ",\"seekEndMs\":"+(canSeek?Long.toString(end):"null")+",\"rangeSource\":\""+(canSeek?"media-duration":"unavailable")+"\""+
@@ -916,7 +1067,9 @@ final class MiniClientMediaBridge {
             ",\"acceptedPositionMs\":"+(active&&requestedPositionMs>=0?Long.toString(requestedPositionMs):"null")+
             ",\"reportedPositionMs\":"+(reportedPositionMs<0?"null":Long.toString(reportedPositionMs))+
             ",\"displayedPositionMs\":"+(displayed?Long.toString(presentedPositionMs):"null")+
-            ",\"requestId\":\""+HttpUtil.json(seekRequestId)+"\",\"pending\":"+(nativeSeek!=null)+
+            ",\"requestId\":\""+HttpUtil.json(seekRequestId)+"\",\"pending\":"+(nativeSeek!=null||bufferedSeek!=null)+
+            ",\"bufferedSeekRevision\":1,\"bufferedSeekCompleted\":"+bufferedSeekCompleted+",\"bufferedSeekFallbacks\":"+bufferedSeekFallbacks+
+            ",\"bufferedSeek\":"+(bufferedSeek==null?"null":"{\"requestId\":\""+HttpUtil.json(bufferedSeek.requestId)+"\",\"producer\":\""+HttpUtil.json(bufferedSeek.producer)+"\",\"timeMs\":"+bufferedSeek.targetMs+"}")+
             ",\"error\":"+(seekFailure.length()==0?"null":"\""+HttpUtil.json(seekFailure)+"\"")+
             ",\"timing\":{\"acceptedAtMs\":"+(requestAcceptedAtMs==0?"null":Long.toString(requestAcceptedAtMs))+
             ",\"prepareMs\":"+(requestAcceptedAtMs>0&&nativeSeek==null?Long.toString(nativeSeekPrepareMs):"null")+",\"presentedAtMs\":"+(displayed?Long.toString(presentedAtMs):"null")+
@@ -950,16 +1103,20 @@ final class MiniClientMediaBridge {
     synchronized boolean ownsBrowserStream(String expected){return hls!=null&&expected!=null&&expected.length()>0&&matchesHls(expected);}
     synchronized boolean selectBrowserCaptions(String expected,String kind,int pid,int page,String language){
         if(!ownsBrowserStream(expected)||hls.dvdSource!=null)return false;
+        fallbackBufferedSeek(); // Any caption epoch change retires an outstanding offer.
         boolean selected=HlsSessionManager.selectBroadcast(hls,kind,pid,page,language);
+        if(selected)browserCaptionKind=kind;
         if(selected&&!browserCaptionOwner){browserCaptionOwner=true;legacyCaptions.clearPending();if(subtitleCallbacksEnabled)legacyCaptions.postFlush();}
         return selected;
     }
 
     long lastBrowserMediaReadNs(){HlsSessionManager.Session current=hls;return current==null?0:current.lastBrowserMediaReadNs;}
-    synchronized void close(){ closeDvdPlayback(true); dvdSession.close(); closePlayback(); }
+    synchronized void close(){ playbackContext.encoderProbes().close(); closeDvdPlayback(true); dvdSession.close(); closePlayback(); }
     private synchronized void closePlayback(){
         browserEnded=false;
         sourcePreviews.reset();
+        browserCaptionKind="unknown";
+        adaptiveController=null;adaptiveSource=adaptiveSeek=-1;adaptiveProducer="";adaptiveStartKbps=0;adaptiveStartReason="idle";
         cancelQuality(false);qualityAttempts=0;qualityAttemptNs=0;qualityResult="idle";qualityResumeSeconds=0;
         companionDvd.reset();
         cancelNativeSeek();

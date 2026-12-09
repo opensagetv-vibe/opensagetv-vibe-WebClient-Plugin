@@ -34,7 +34,7 @@ try:
         with zipfile.ZipFile(path) as archive:
             data=archive.read('report.json');report=json.loads(data)
             assert hashlib.sha256(data).hexdigest()+'  report.json' in archive.read('hashes.sha256').decode()
-        assert report['version']=='3.3.0'
+        assert report['version']=='3.4.0'
         assert isinstance(report['browser'],dict) and isinstance(report['miniClient'],dict)
         assert report['miniClient']['connection']['crypto']=='[redacted]'
         assert 'startupEvents' in report['miniClient']['connection']
@@ -59,4 +59,4 @@ finally:
         if time.monotonic()>=deadline:
             complete=False;break
         time.sleep(.5)
-    (OUT/(stamp+'-diagnostics-result.json')).write_text(json.dumps({'passed':complete,'runtimeVersion':'3.3.0','engine':os.environ.get('SAGETV_BROWSER_ENGINE','chromium'),'realStock232':True,'physicalIPhone':False,'nativeCryptoRedacted':bool(report and report.get('miniClient',{}).get('connection',{}).get('crypto')=='[redacted]')},indent=2)+'\n')
+    (OUT/(stamp+'-diagnostics-result.json')).write_text(json.dumps({'passed':complete,'runtimeVersion':'3.4.0','engine':os.environ.get('SAGETV_BROWSER_ENGINE','chromium'),'realStock232':True,'physicalIPhone':False,'nativeCryptoRedacted':bool(report and report.get('miniClient',{}).get('connection',{}).get('crypto')=='[redacted]')},indent=2)+'\n')

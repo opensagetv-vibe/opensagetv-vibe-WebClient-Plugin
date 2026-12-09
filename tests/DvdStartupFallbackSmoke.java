@@ -43,6 +43,7 @@ public final class DvdStartupFallbackSmoke {
             StreamOptions options=StreamOptions.fromMap(m).forDvdTranscode();
             DvdNativeSession dvd=new DvdNativeSession();dvd.init(0);byte[] bytes=Files.readAllBytes(vob);
             int first=Math.min(32768,bytes.length);dvd.push(push(bytes,0,first,0));
+            TranscoderManager.forDvd(options); // valid cached capability, then actual startup fails
             HlsSessionManager.Session hls=HlsSessionManager.startDvd(dvd,options);
             int pos=first;while(pos<bytes.length){int n=Math.min(32768,bytes.length-pos);dvd.push(push(bytes,pos,n,pos+n==bytes.length?0x80:0));pos+=n;}
             long end=System.currentTimeMillis()+30000L;while(System.currentTimeMillis()<end&&!hls.playlistReady&&!hls.dvdNoPlayableMedia){HlsSessionManager.refreshMetrics(hls);Thread.sleep(50);}
@@ -51,7 +52,8 @@ public final class DvdStartupFallbackSmoke {
             if(!hls.hardwareDecodeFallback)throw new AssertionError("hardwareDecodeFallback not set");
             if(hls.dvdReplayBytes<=0)throw new AssertionError("DVD startup replay captured no bytes");
             if(hls.dvdFallbackReason==null||hls.dvdFallbackReason.isEmpty())throw new AssertionError("missing fallback reason");
-            System.out.println("DvdStartupFallbackSmoke PASS stage="+hls.fallbackStage+" replay="+hls.dvdReplayBytes+" reason="+hls.dvdFallbackReason);
+            if(!hls.probeRetryTried)throw new AssertionError("cached startup failure did not fresh-probe once");
+            System.out.println("DvdStartupFallbackSmoke PASS cached-probe retry stage="+hls.fallbackStage+" replay="+hls.dvdReplayBytes+" reason="+hls.dvdFallbackReason);
             HlsSessionManager.stop(hls.id);dvd.close();
 
             // Force both QSV stages to fail, then hold a deliberately short

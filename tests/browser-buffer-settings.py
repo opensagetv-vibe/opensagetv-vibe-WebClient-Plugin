@@ -13,15 +13,16 @@ with sync_playwright() as pw:
   for size in ((1440,900),(852,393),(393,852)):
    seam="""window.BUFFER_UI_TEST={
      configure:()=>{timeline.receive({schemaVersion:1,source:{sessionId:'synthetic',sourceGeneration:1,seekGeneration:0},producer:'owned-test',pending:false,qualityHandoffRevision:1,qualityRecoveryRevision:1,bufferAdaptationRevision:1});playback.id='owned-test';},
-     bars:s=>updateDiagnosticGauges(s),report:s=>{bufferReportAt=-Infinity;updateQualityRecommendation(s);},
+     bars:s=>updateDiagnosticGauges(s),report:s=>{bufferReportAt=-1;updateQualityRecommendation(s);},
      missing:()=>{timeline.state.bufferAdaptationRevision=0;},state:()=>({reason:qualityAdvisor.reason})};\n"""
    def expose(main):
     before,after=main.rsplit('})();',1);return before+seam+'})();'+after
    context,page,errors=F.load(browser,ROOT/'src/main/webapp',settings={'showStats':True,'adaptiveMinimumKbps':1000,'adaptiveQuality':True},size=size,main_transform=expose)
    page.wait_for_timeout(900)
+   # WEB-143 added Network alongside Health/Server; no Bitrate until playback.
    assert page.locator('#diagnosticGauges .mc-gauge').count()==3
    assert page.locator('#statsGauges meter').count()==0 # idle is unavailable, not zero
-   assert 'Unavailable' in page.locator('#statsGauges').inner_text()
+   assert '—' in page.locator('#statsGauges').inner_text()
    assert page.locator('#adaptiveMinimumKbps').input_value()=='1000'
    startup=page.evaluate("TEST.requests.find(r=>r[0]==='start')[1]")
    assert startup['stream_adaptiveMinimumKbps']=='1000' and startup['stream_videoKbps']=='8000'
@@ -38,13 +39,13 @@ with sync_playwright() as pw:
    # replace our synthetic bars with its own unavailable fixture observations.
    gauges=page.evaluate('''(s)=>{BUFFER_UI_TEST.bars(s);BUFFER_UI_TEST.report(s);
      const bars=[...document.querySelectorAll('#statsGauges meter')];
-     return{count:bars.length,target:bars[2]&&bars[2].getAttribute('aria-valuetext'),
+     return{count:bars.length,target:document.querySelector('#statsGauges [data-measurement=bitrate] meter')?.getAttribute('aria-valuetext'),
        geometry:bars.map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))}}''',sample)
    page.wait_for_function("TEST.requests.some(r=>r[0]==='bufferReport')")
    report=page.evaluate("TEST.requests.filter(r=>r[0]==='bufferReport').at(-1)[1]")
    assert report['bufferMs']=='2000' and report['positionMs']=='10000' and report['eligible']=='true'
    assert 'minimumKbps' not in report and 'throughputKbps' not in report # configured at start, buffer-only reports
-   assert gauges['count']==3 and gauges['target'].startswith('4000 kbps')
+   assert gauges['count']==3 and gauges['target']=='4000/8000kbps',gauges
    assert all(0 < b['width'] <= 112.1 and 0 < b['height'] <= 6.5 for b in gauges['geometry']),gauges
    page.wait_for_timeout(40)
    page.evaluate('(s)=>BUFFER_UI_TEST.report({...s,paused:true})',sample)
