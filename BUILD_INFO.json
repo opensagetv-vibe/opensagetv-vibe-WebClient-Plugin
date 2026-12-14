@@ -120,7 +120,7 @@
     "p14_local_tasks_complete": 7,
     "p14_field_tasks_pending": 0,
     "p14_field_gates": [],
-    "next_task": "WEB-174: user-authorized3.4.2 release, catalog and Community368 response; WEB-173 live-TV reporter retest remains external. No unrelated Intel/GPU change.",
+    "next_task": "WEB-174 publication/reply complete2026-12-14. WEB-173 reporter NFL/Unraid live-TV retest, WEB-121 recurrence and WEB-123 receiver remain external. Unrelated Intel185/Mesa work and AMD sequencing remain separate; no new GPU qualification.",
     "historical_validation_counts_3_2_30": {
         "p02_architecture": 34,
         "p13_gfx_lifecycle_java": 8,
@@ -176,5 +176,5 @@
     "dvd_transcode_policy": "Native DVD-Video is always converted from stock MiniDVDPlayer MPEG-PS to browser-compatible H.264/AAC HLS. Hardware decode input options are emitted before -i pipe:0; the browser-selected encoder is preserved, but ordinary-media Copy never applies to DVD.",
     "dvd_field_failure_fix": "3.2.27 fixed DVD hardware FFmpeg input-option ordering. 3.2.28 retained authored DVD menu frames. 3.2.29 adds DVD startup recovery: full hardware -> hardware encode/software decode+filters -> libx264, with a bounded 16 MiB MPEG-PS replay prefix so a failed startup stage cannot consume the title/menu cell before retry.",
     "dvd_menu_frame_policy": "Browser caches decoded DVD frames by native DVD generation. FLUSH/freeze promotes only a proven cached frame; cache misses retain the prior menu still instead of painting black. The still is released only after a decoded frame from the replacement generation is observed.",
-    "media_path_boundary": "WEB-173: exact Community368 raw-space OPENURL/index33 failure reproduced. Escape raw spaces before URI parsing and decode once;18 filename/file-identity regressions pass. Release/installed qualification tracked as WEB-174; reporter live-TV retest separate."
+    "media_path_boundary": "WEB-173/174: exact raw-space OPENURL/index33 failure reproduced and fixed;18 filename/file-identity checks and affected package/PWA/startup/disc suites pass. Stock232 normal-manager snapshot190554/WAR36950e1d/extracted parser182d462c and Chromium MPEG-TS/WebKit HLS spaced-fixture playback35s/Pause/resume pass; stock20 unchanged. Imported3.4.1 baseline already plays, so no raw-path wire repro is claimed there. Public3.4.2/five assets, exact-source CIa734682/run49369453739 attempt2, merged catalog PR135/generated42b38da and reply20399769 verified. WEB-173 reporter live-TV retest remains external."
 }

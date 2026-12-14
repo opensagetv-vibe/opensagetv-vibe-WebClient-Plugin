@@ -9,12 +9,6 @@ Last updated: 2026-12-14 UTC
 
 ## Community discussion 368 — media filenames
 
-- [ ] **WEB-174 - user-authorized3.4.2 publication.**
-  Build/package, focused filename/disc/startup regressions, affected PWA checks,
-  normal-manager stock232 install and actual spaced-filename playback before
-  source/CI/release/catalog/discussion publication. Exclude unrelated WEB-172
-  edits. Preserve protected stock20, settings and other users. Evidence:
-  `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-174/RESULT.md`.
 - [ ] **WEB-173 - reporter live-TV retest.**
   Exact raw-space/index33 failure and local correction are established. After
   qualified publication, reporter must confirm the affected NFL/live case;
@@ -942,6 +936,23 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-174 -3.4.2 publication/reply (2026-12-14).**
+  User-authorized narrow source excludes unrelated WEB-172 edits. Focused
+  Java/file18/disc8/startup/package/PWA gates pass; normal-manager snapshot
+  190554 hot-reloads exact WAR36950e1d/parser182d462c with stock20 unchanged.
+  Actual Chromium MPEG-TS and WebKit HLS spaced-fixture playback35s and
+  production Pause/resume pass. Stock232 imported3.4.1 baseline already played;
+  raw reporter URL failure is proved separately by Java, not that wire route.
+  Corrected timestamp metadata; exact-source a734682 CI49369453739 attempt2
+  passes after a preserved Maven429 download failure. Public v3.4.2/five assets
+  byte-match the qualified package. Catalog PR135 merged76c08f2; official
+  generated refresh42b38da preserves355 entries/unrelated descriptors and
+  MD5c60ac125. Immutable and fresh public master pair verify; an older default
+  raw checksum cache is separately recorded, not hidden. Reply20399769 gives
+  update/retest steps. No GPU/Core/FFmpeg change or reporter live-TV PASS.
+  Final stock/activity/encoder and cleanup receipts:
+  `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-174/RESULT.md`.
 
 - [x] **WEB-170 — original connection field follow-up (2026-12-14).**
   Reporter mickgeller confirms in Community368 comment20397220 that updating

@@ -1,16 +1,20 @@
 # Handoff — OpenSageTV Vibe Web Client 3.4.2 beta
 
-## WEB-174 - authorized3.4.2 release2026-12-14
+## WEB-174 -3.4.2 publication complete2026-12-14
 
-User explicitly requests repository/plugin updates and a Community368 reply.
-Isolated checkout excludes unrelated WEB-172 hardware preference edits. Gates
-are selected by impact: filename/disc/startup, Java8-target package/metadata,
-PWA cache versions and installed spaced-path playback. Focused local gates pass. Normal-manager snapshot3.4.2.20261214.190554
-hot-reloads without a server restart; runtime3.4.2, exact extracted parser
-182d462c and stock20 verify. Imported-fixture3.4.1 baseline already decodes,
-so only the exact Java reproducer proves the raw-path failure. Installed
-Chromium/WebKit playback acceptance is running. Reporter live-TV retest
-remains WEB-173; no new GPU/platform matrix is implied. Publication evidence:
+Public v3.4.2 fixes raw-space OPENURL paths. Focused Java/file18/disc8/startup/
+package/PWA pass; normal-manager snapshot190554 hot-reloads exact WAR36950e1d
+and extracted parser182d462c. Stock20 unchanged. Actual Chromium MPEG-TS and
+WebKit HLS spaced-fixture playback35s/Pause/resume pass. The stock232 imported
+baseline already played on3.4.1; exact raw reporter URL is separately reproduced
+in Java, not claimed as an affected stock232 wire transition. Final source
+ a734682 CI49369453739 attempt2 passes after classified metadata/Maven429 issues.
+Five anonymous public assets byte-match. Catalog PR135 merged; unchanged
+upstream generator refresh42b38da preserves355 entries and unrelated entries,
+MD5c60ac125 verified on immutable/fresh public master. Default raw checksum
+cache lag is recorded separately. Reply20399769 provides update/retest steps.
+WEB-173 reporter live-TV retest stays open; unrelated WEB-172 remains local.
+No new hardware, Core, stock FFmpeg or GPU image change. Result/receipts:
 `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-174/RESULT.md`.
 
 ## WEB-173 — filename parsing investigation2026-12-14
