@@ -43,7 +43,7 @@
         "artifacts/results/WEB-138/FINAL_STATE.json"
     ],
     "buffer_adaptation_qualification": "One optional shared MIM controller; startup min/max, buffer-only reports, no bandwidth prerequisite. Actual automatic down/up/seek/pause/resume/restoration passes four Non-Pro delegates. Chrome/WebKit QSV automatic same-process measured packets and off/healthy/transient negatives pass. Actual native-Safari row remains; host-native disabled-adaptation control also stalls, not a proven policy defect. Manual leased override/clear is separately qualified in MCP-ADAPT-TEST-001. Historical runtime_bitrate_qualification below describes the earlier measured policy, not this replacement.",
-    "source_date_epoch": 1797256189,
+    "source_date_epoch": 1797274633,
     "native_linux_amd_boundary": "WEB-168 active: stock225 optional render-device bridge selects RX5500 renderD129, old/missing provider falls back128. Native VAAPI preflight64x64 is below actual128x128 minimum;320x180 passes. Geometry correction and typed node selection local tests pass; installed browser and final package qualification remain in progress. No Core or global transport/default change.",
     "public_hls_profile_revision": 1,
     "confirmed_presentation_end_revision": 1,
