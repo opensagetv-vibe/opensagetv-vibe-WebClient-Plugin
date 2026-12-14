@@ -16,7 +16,7 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 if os.environ.get('SAGETV_ALLOW_STOCK_STARTUP')!='1':
     raise SystemExit('Explicit SAGETV_ALLOW_STOCK_STARTUP=1 required')
 OUT=Path(os.environ['SAGETV_ARTIFACT_DIR']).resolve()
-if OUT not in [(ROOT/'artifacts/active'/task).resolve() for task in ('WEB-043','WEB-044')]:raise SystemExit('Use the exact owned startup artifact directory')
+if OUT not in [((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/task).resolve() for task in ('WEB-043','WEB-044')]:raise SystemExit('Use the exact owned startup artifact directory')
 OUT.mkdir(parents=True,exist_ok=True)
 cfg=C.configuration();identity='da92a86446be'
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())

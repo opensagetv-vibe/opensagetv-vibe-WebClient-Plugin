@@ -71,7 +71,8 @@ class PhoneRecordingContracts(unittest.TestCase):
  def test_physical_capture_does_not_fabricate_cfr_frames(self):
   s=self.read('capture-phone-hdmi.py')
   self.assertIn("'-fps_mode','passthrough'",s)
-  self.assertIn("'artifacts/active'/a.task",s)
+  self.assertIn("'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active'",s)
+  self.assertIn("/a.task",s)
  def test_eof_probe_uses_fresh_poll_after_reconnect_not_stale_resource_timing(self):
   s=self.read('iphone-recording-eof-gate.py')
   self.assertIn('__eofSessionProbe',s)

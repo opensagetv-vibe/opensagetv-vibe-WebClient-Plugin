@@ -9,7 +9,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
-out=ROOT/'artifacts/active/WEB-109';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-109');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report=dict(task='WEB-109',serverAccess=False,physicalPhone=False,passed=False,cleanup=[])
 wm=None

@@ -20,8 +20,8 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configu
 identity='da92a86446be';owned=None;page=None;passed=False;rows=[];borrowed=[];hook=False;errors=[];cleanup=[]
 bookmark_fingerprint=None;bookmark_pending=False;wire_commands=[];subtitle_observations=[];subtitle_borrowed=False;state_observation={}
 last_hls=''
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-055')).resolve()
-if not OUT.is_relative_to((ROOT/'artifacts/active').resolve()):raise SystemExit('Output must stay in active task artifacts')
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-055'))).resolve()
+if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):raise SystemExit('Output must stay in active task artifacts')
 OUT.mkdir(parents=True,exist_ok=True);stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 
 def mcp(action,**values):

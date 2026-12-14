@@ -7,7 +7,7 @@ G=importlib.util.module_from_spec(spec);spec.loader.exec_module(G)
 
 class AudioTransition(unittest.TestCase):
     def test_generated_actual_transport_has_both_versions_and_late_nar(self):
-        folder=ROOT/'artifacts/test-media/VIBE_AUDIO_PMT'
+        folder=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_AUDIO_PMT'
         if not folder.exists():self.skipTest('Explicit canonical fixture generation required')
         meta=json.loads((folder/'fixture.json').read_text(encoding='utf-8'))
         data=(folder/meta['name']).read_bytes();tables=G.inspect_tables(data)

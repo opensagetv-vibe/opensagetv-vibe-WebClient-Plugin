@@ -20,7 +20,7 @@ engine=os.environ.get('SAGETV_BROWSER_ENGINE','chromium')
 if engine not in ('chromium','webkit'):raise SystemExit('Unsupported browser engine')
 report['engine']=engine
 recovery_requests=[]
-out=root/('artifacts/active/WEB-121' if args.health_seconds else 'artifacts/active/WEB-120');out.mkdir(parents=True,exist_ok=True)
+out=(root.parents[1] if root.parent.name=='projects' else root.parent)/'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active'/('WEB-121' if args.health_seconds else 'WEB-120');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-stock-rollover.json')
 def api(action,**v):return c.request(cfg,'/SageTVWebPlayer/api/miniclient',dict(action=action,session=owned,**v))
 def mcp(action,**v):return c.request(cfg,'/v1/control',dict(action=action,**v),mcp=True)

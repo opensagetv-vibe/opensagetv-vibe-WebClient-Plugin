@@ -15,7 +15,7 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configu
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--original-completion',action='store_true',help='One full retained owned recording/raw-pipe completion,600s bound; no A/B')
 a=p.parse_args()
-out=ROOT/'artifacts/active/WEB-097';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-097');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-held-raw-idr-ab.json')
 baseline=json.loads((ROOT/'tests/fixtures/web097-default-hls-command.json').read_text())
 fixture='/var/media/OpenSageTV_Vibe_Tests/WEB097_LIVE_WTTW_STARTUP.ts'

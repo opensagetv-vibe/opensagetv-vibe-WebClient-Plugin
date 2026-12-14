@@ -13,7 +13,7 @@ import wireless_inspect as W
 from field_hid import InputOwner
 s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration();identity='123c8282e1ee'
-out=ROOT/'artifacts/active/WP04-007';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP04-007');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');rows=[]
 report={'passed':False,'physicalPhone':True,'physicalFingerGesture':False,'inputReplayed':False,'source':'original unchanged Breakfast','rows':rows}
 def mcp(action,**kw):return C.request(cfg,'/v1/control',dict(action=action,**kw),mcp=True,timeout=45)

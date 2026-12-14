@@ -17,7 +17,7 @@ parser.add_argument('--task',choices=('WEB-093','WEB-094','WEB-095','WEB-096'),d
 options=parser.parse_args();local=options.browser_local;smoke=options.smoke_only
 if smoke and not local:parser.error('Smoke does not issue native rate controls; use --browser-local')
 if options.task!='WEB-093' and not smoke:parser.error('Explicit task override is for affected smoke only')
-out=ROOT/'artifacts/active'/(options.task if smoke else 'WP12-006');out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/(options.task if smoke else 'WP12-006');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 report=dict(passed=False,physicalPhone=True,inputReplayed=False,rateControl='production browser-local choice' if local else 'public stock SetPlaybackRate',rows=[])
 def mcp(action,**kw):return C.request(cfg,'/v1/control',dict(action=action,**kw),mcp=True,timeout=30)

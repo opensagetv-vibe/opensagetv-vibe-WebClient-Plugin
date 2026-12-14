@@ -1,5 +1,10 @@
 # P14 report — diagnostics, profiles and server-destination workflows
 
+> Storage update (2026-12-09, STOCK-CLEANUP-001): completed raw `.log`
+> files were retired recoverably under `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/legacy-project/`.
+> The phase results and structured evidence remain here. Historical raw-log
+> references below describe the original run; they are not required live files.
+
 Checkpoint: **v3.2.17-P14** (2026-09-25)
 
 P14 replaces the earlier one-shot JSON troubleshooting path with bounded, redacted support workflows while keeping media access and administrator share configuration outside the browser security boundary.

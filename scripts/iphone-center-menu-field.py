@@ -15,7 +15,7 @@ spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commissio
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--absolute',action='store_true');p.add_argument('--gear',action='store_true');options=p.parse_args()
 if options.gear and not options.absolute:p.error('Gear requires the qualified absolute pointer path')
-out=ROOT/'artifacts/active/WEB-023'/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-center-menu.json')
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-023')/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-center-menu.json')
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,syntheticClick=False,inputReplayed=False)
 original=W.evaluate
 class Trigger:

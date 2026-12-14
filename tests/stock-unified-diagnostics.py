@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 identity='da92a86446be';rows=[];cleanup=[];passed=False;owned=None
-out=ROOT/'artifacts/active/WP13-003';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP13-003');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 def mcp(action,**kw):return C.request(cfg,'/v1/control',dict(action=action,**kw),mcp=True)
 def idle():

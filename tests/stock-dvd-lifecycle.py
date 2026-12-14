@@ -18,7 +18,7 @@ engine=os.environ.get('SAGETV_BROWSER_ENGINE','webkit')
 if engine not in ('webkit','chromium'):raise RuntimeError('Unsupported browser')
 modes=os.environ.get('SAGETV_DVD_LIFECYCLE_MODES','explicit-exit,reload,page-close').split(',')
 if not modes or len(set(modes))!=len(modes) or any(m not in ('explicit-exit','reload','page-close') for m in modes):raise RuntimeError('Explicit unique lifecycle modes required')
-out=ROOT/'artifacts/active/WP08-008';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP08-008');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report=dict(passed=False,realStock232=True,physicalPhone=False,engine=engine,modes=modes,rows=[],cleanup=[])
 owned=None;page=None;context=None;browser=None;ssh=None;errors=[]

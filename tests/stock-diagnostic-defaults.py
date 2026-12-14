@@ -12,7 +12,7 @@ test=C.request(cfg,'/SageTVWebPlayer/api/support?action=testDestination',{'confi
 assert test['ok'] is False and test['stage']=='policy'
 retry=C.request(cfg,'/SageTVWebPlayer/api/support?action=retrySpool',{'confirm':'true','operationId':'wp14006-default-off'})
 assert retry['state']=='disabled'
-out=ROOT/'artifacts/active/WP14-006';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP14-006');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report={'passed':True,'realStock232':True,'configured':False,'writesEnabled':False,'spoolFiles':0,
         'boundedWriteTestRefused':True,'spoolRetryRefused':True,'activity':C.activity(cfg)}

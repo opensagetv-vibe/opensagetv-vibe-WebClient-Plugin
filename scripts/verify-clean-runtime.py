@@ -16,10 +16,12 @@ if ROOT.parent.name!='projects' or not (WORKSPACE/'AGENTS.md').is_file():
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--task',choices=('WEB-095','WEB-096','WEB-097','WEB-099','WEB-100','WEB-101','WEB-104','WEB-108','WEB-112','WEB-113','WEB-116','WEB-117','WP15-001'),required=True);args=p.parse_args()
 tag=args.task.lower().replace('-','');temp_pattern='/tmp/vibe-'+tag+'-clean[.][A-Za-z0-9]{6}'
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
-relative=Path('artifacts/temp')/(stamp+'-'+args.task+'-clean-runtime.zip')
-archive=WORKSPACE/relative;retired=WORKSPACE/'deleteme'/relative
-output=ROOT/'artifacts/active'/args.task/(stamp+'-clean-runtime.json')
-required=['VERSION','release.properties','BUILD_INFO.json','scripts/build-local.sh',
+relative=Path('workspace/opensagetv-vibe-WebClient-Plugin/tmp/staging')/(stamp+'-'+args.task+'-clean-runtime.zip')
+archive=WORKSPACE/relative;retired=WORKSPACE/'workspace/_deleteme'/Path(*relative.parts[1:])
+output=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task/(stamp+'-clean-runtime.json')
+required=['workspace.py','VERSION','release.properties','BUILD_INFO.json','scripts/build-local.sh',
+ 'scripts/prepare-websocket.py','third_party/websocket-dependencies.json',
+ '.github/workflows/repository-checks.yml','scripts/prepare-process-control-tests.sh','scripts/field_candidate.py',
  'scripts/package-local-plugin.py','scripts/verify-mobile-package.py','tests/test-build-info.py',
  'tests/test-caption-service-loss.js','tests/test-teletext-controller.js','tests/test-dvb-controller.js',
  'tests/test-miniclient-playback.js','tests/test-miniclient-core.js',
@@ -52,11 +54,20 @@ try:
  archive.parent.mkdir(parents=True,exist_ok=True)
  with zipfile.ZipFile(archive,'x',zipfile.ZIP_DEFLATED) as bundle:
   for name in paths:
-   source=ROOT/name;guard(source)
+   source=(WORKSPACE/'workspace/opensagetv-vibe-WebClient-Plugin/output'/name[len('artifacts/'):]
+           if name.startswith('artifacts/test-media/') else ROOT/name);guard(source)
    if not source.is_file():raise RuntimeError('Required clean input missing')
-   bundle.write(source,name)
+   bundle.write(source,'workspace-data/'+name[len('artifacts/'):]
+                if name.startswith('artifacts/test-media/') else name)
+  lock=json.loads((ROOT/'third_party/websocket-dependencies.json').read_text())
+  for row in lock['artifacts']:
+   name=row['name']+'-'+lock['version']+'.jar'
+   source=WORKSPACE/'workspace/opensagetv-vibe-WebClient-Plugin/tmp/deps/websocket'/lock['version']/name
+   guard(source)
+   if hashlib.sha256(source.read_bytes()).hexdigest()!=row['sha256']:raise RuntimeError('Pinned build dependency differs')
+   bundle.write(source,'workspace-cache/deps/websocket/'+lock['version']+'/'+name)
   if args.task=='WEB-097':
-   provider=ROOT.parent/'opensagetv-vibe-FFmpeg-Plugin/output/packages/SageTVFFmpegPlugin.jar';guard(provider)
+   provider=ROOT.parent/'../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar';guard(provider)
    if not provider.is_file():raise RuntimeError('Required built provider JAR absent')
    # This test dependency is never copied into the application WAR.
    bundle.write(provider,'test-dependencies/SageTVFFmpegPlugin.jar')
@@ -64,14 +75,23 @@ try:
  report['archiveSha256']=hashlib.sha256(archive.read_bytes()).hexdigest()
  temporary=docker('exec','opensagetv-vibe-dev','mktemp','-d','/tmp/vibe-'+tag+'-clean.XXXXXX').strip()
  if not re.fullmatch(temp_pattern,temporary):raise RuntimeError('Unexpected DEV temp target')
- docker('cp',str(archive),'opensagetv-vibe-dev:'+temporary+'/input.zip')
- program='''import hashlib,json,sys,zipfile,subprocess
+ # The archive is already on the explicit data bind. Docker Desktop's archive
+ # copy API can fail while walking our nested source mounts; a bounded copy
+ # inside the running DEV container avoids that daemon mount reconstruction.
+ docker('exec','opensagetv-vibe-dev','cp','--','/'+relative.as_posix(),temporary+'/input.zip')
+ program='''import hashlib,json,sys,zipfile,subprocess,shutil
 from pathlib import Path
-base=Path(sys.argv[1]);source=base/'source';source.mkdir()
+base=Path(sys.argv[1]);source=base/'projects/opensagetv-vibe-WebClient-Plugin';source.mkdir(parents=True)
 with zipfile.ZipFile(base/'input.zip') as z:
  for n in z.namelist():
   if not (source/n).resolve().is_relative_to(source.resolve()):raise RuntimeError('Archive path rejected')
  z.extractall(source)
+if (source/'workspace-data').is_dir():
+ target=base/'workspace/opensagetv-vibe-WebClient-Plugin/output';target.parent.mkdir(parents=True,exist_ok=True)
+ shutil.move(str(source/'workspace-data'),str(target))
+if (source/'workspace-cache').is_dir():
+ target=base/'workspace/opensagetv-vibe-WebClient-Plugin/tmp';target.parent.mkdir(parents=True,exist_ok=True)
+ shutil.move(str(source/'workspace-cache'),str(target))
 assert not (source/'.git').exists()
 commands=[['bash','scripts/build-local.sh'],['python3','scripts/package-local-plugin.py'],
  ['python3','scripts/verify-mobile-package.py'],['python3','tests/test-build-info.py','--exact-artifacts'],
@@ -126,9 +146,11 @@ for test in ['OwnedProcessControlSmoke','HlsProcessStopSmoke']:
  commands += [['javac','--release','8','-cp','build/manual/classes:build/manual/test-classes','-d','build/manual/test-classes','tests/'+test+'.java'],
  ['java','-cp','build/manual/classes:build/manual/test-classes','org.opensagetv.webplayer.'+test]]
 for command in commands:subprocess.run(command,cwd=source,check=True)""")
+ program=program.replace('build/manual/', '../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/')
+ program=program.replace("source/'dist/SageTVWebPlayer.war'", "source/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war'")
  transcript=docker('exec','opensagetv-vibe-dev','/opt/opensagetv-vibe/web-python/bin/python3','-c',program,temporary)
  result=json.loads(transcript.strip().splitlines()[-1])
- expected=hashlib.sha256((ROOT/'dist/SageTVWebPlayer.war').read_bytes()).hexdigest()
+ expected=hashlib.sha256((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war').read_bytes()).hexdigest()
  if result['warSha256']!=expected:raise RuntimeError('Git-less build differs from commissioned WAR')
  report.update(result,passed=True,exactCommissionedWar=True,affectedTests='playback92/hardware-command40/package72+216/metadata3' if args.task=='WEB-099' else 'playback87/service16/TT5/DVB3/PMT4/package72+216/metadata3')
  if args.task=='WEB-097':report['affectedTests']='playback92/shared-provider-absent/blocked-duplex/retained-owner/admission/package+metadata'
@@ -156,7 +178,7 @@ finally:
    digest=hashlib.sha256(archive.read_bytes()).hexdigest()
    retired.parent.mkdir(parents=True,exist_ok=True);archive.rename(retired)
    if hashlib.sha256(retired.read_bytes()).hexdigest()!=digest:raise RuntimeError('Retirement hash mismatch')
-   report.update(archiveRetiredRecoverably=True,retiredRelativePath=str(Path('deleteme')/relative),archiveBytes=retired.stat().st_size)
+   report.update(archiveRetiredRecoverably=True,retiredRelativePath=str(retired.relative_to(WORKSPACE)),archiveBytes=retired.stat().st_size)
   except Exception:report.update(passed=False,archiveRetirementUnverified=True)
  output.parent.mkdir(parents=True,exist_ok=True)
  with output.open('x',encoding='utf-8') as stream:json.dump(report,stream,indent=2)

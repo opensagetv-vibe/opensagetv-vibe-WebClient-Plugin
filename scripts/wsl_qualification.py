@@ -27,7 +27,7 @@ class WslQualification:
 
     def __init__(self, cfg):
         validate_target(cfg)
-        owner=Path(__file__).resolve().parents[2]/'opensagetv-vibe-container'
+        owner=Path(__file__).resolve().parents[2]/'sagetvopen-sagetv-server-java11-gpu'
         if not owner.is_dir():owner=Path('/workspace/container')
         path=owner/'scripts/commission-wsl226.py'
         spec=importlib.util.spec_from_file_location('wsl226_commission',path)

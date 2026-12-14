@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.request import Request,urlopen
 from playwright.sync_api import sync_playwright
 
-ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'artifacts/active/WEB-136'
+ROOT=Path(__file__).resolve().parents[1];OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-136')
 p=argparse.ArgumentParser();p.add_argument('--sample',required=True);p.add_argument('--repeats',type=int,default=2);p.add_argument('--engines',default='chromium,webkit');p.add_argument('--modes',default='ts,native,mse');p.add_argument('--delay-moov',action='store_true');a=p.parse_args()
 sample=(ROOT/a.sample).resolve();assert sample.is_relative_to(OUT.resolve()) and sample.is_file() and not sample.is_symlink()
 assert 1<=a.repeats<=3 and sample.stat().st_size<20*1024*1024

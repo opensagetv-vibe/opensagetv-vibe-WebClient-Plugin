@@ -1,4 +1,60 @@
-# Handoff — OpenSageTV Vibe Web Client 3.4.0
+# Handoff — OpenSageTV Vibe Web Client 3.4.1 candidate
+
+## WEB-171 — publication authorized2026-12-14
+
+User approves repository, release and the two platform catalog updates plus a
+reply to Community368 explaining the fix/current GPU requirements. Full local
+source/unit/generated-media validation passes after the reviewed external-storage
+path migration; deterministic WAR remains43c7e6ef and installer55a3583a.
+Five focused Java and installed four-row browser/PWA scope is preserved.
+Publish only Web3.4.1; FFmpeg0.1.42 remains the dependency. Upstream GPU image
+PR1 is open and its public Docker Hub tag lookup returns404; do not advertise
+that tag as available. Public assets, exact source CI, catalog and reply remain
+to be verified in WEB-171 before closure. Intel185/AMD order is unchanged.
+
+## WEB-170 — 3.4.1 fix qualified on stock232, field retest pending2026-12-14
+
+Public local IsClient=false now selects loopback without advertised-hostname
+resolution. Explicit/remote targets are preserved; startup failures identify
+endpoint, stage and exception. Five focused Java suites, Java11/Java8-target
+package/metadata and both-engine PWA checks pass. Normal manager snapshot
+3.4.1.20261214.135254, guarded idle restart, exact WAR43c7e6ef/stock20 and four
+Chromium/WebKit default/explicit startup/render/input/diagnostic/cleanup rows
+pass. Installed explicit DNS failure remains clear and does not fall back.
+Initial guard/observer/RESTART tooling failures were diagnosed and preserved;
+installed release's enrollment, not newer image defaults, owns protected hashes.
+Field reporter's original DNS/Unraid and GPU capabilities remain unconfirmed;
+publication still needs final approval. No Core/FFmpeg or185/AMD change.
+Evidence: `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-170/FIX_RESULT.md`.
+
+## Current local storage
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-WebClient-Plugin/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
+## Stock-only cleanup and central raw storage (2026-12-09)
+
+Raw captures/logs formerly under this project now resolve through workspace
+`artifacts/results/STOCK-CLEANUP-001/CAPTURE_RELOCATIONS.jsonl` plus `PROJECT_FIRST_RELOCATIONS.jsonl`, or exact
+retirement receipts. Ongoing evidence is under workspace
+`artifacts/opensagetv-vibe-WebClient-Plugin/active/`; retired data is in root `deleteme/`.
+Written task/results retain their original build, device, settings and scope;
+relocation does not establish a new PASS. Source/settings/current interfaces
+and canonical fixtures remain. Follow workspace `artifacts/README.md` and use
+`scripts/workspace-artifacts.py`; older project-local capture paths below are
+historical. Mesa/WSL investigations remain paused; no publication in cleanup.
+
 
 ## PUBLISH-002 — publication complete2026-12-09
 
@@ -231,7 +287,7 @@ cross earlier write heads with actual RX5500 hardware process proof. Native
 parent152535Z stock38/runtime/INI/settings/zero owners/exact tuner restoration
 passes. No AMD Docker output is qualified yet. Continue WEB-164 only through
 STOCK-012's explicit Linux WSL/VAAPI path; no repeat of completed native rows.
-See [native result](../opensagetv-vibe-ffmpeg-mim/artifacts/results/MIM-AMD-WIN-001/RESULT.md).
+See [native result](../../workspace/opensagetv-vibe-ffmpeg-mim/output/results/MIM-AMD-WIN-001/RESULT.md).
 
 User prioritizes native Windows before Docker. Former226 enrolled machine is
 now USB NIC176, DXGI0 RX5500. Explicit windows_amd/WEB-164/AMF tooling preserves

@@ -21,7 +21,7 @@ before=mcp('companion.dvd_bookmark',context=identity)
 if before.get('present') is not False:raise SystemExit('Preserve pre-existing bookmark; test refused')
 state=mcp('ui.state',context=identity)
 if not state.get('dvd') or (state.get('media') or {}).get('mediaFileId')!=20819:raise SystemExit('Require exact authored fixture')
-stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=ROOT/'artifacts/active/WEB-062'/(stamp+'-iphone-companion-controls.json');out.parent.mkdir(parents=True,exist_ok=True)
+stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-062')/(stamp+'-iphone-companion-controls.json');out.parent.mkdir(parents=True,exist_ok=True)
 report={'utc':datetime.now(timezone.utc).isoformat(),'passed':False,'physicalPhone':True,'physicalFingerGesture':False,'syntheticClicks':False,'inputReplayed':False,'rows':[],'bookmarkOriginallyAbsent':True}
 original=W.evaluate
 class Trigger:

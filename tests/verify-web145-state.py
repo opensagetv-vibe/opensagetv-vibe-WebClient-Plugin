@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser();p.add_argument('--readiness-owner-report');p.add_argument('--task',choices=('WEB-145','WEB-146','WEB-147','WEB-149'),default='WEB-145');a=p.parse_args()
 s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py');C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration()
-out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task;out.mkdir(parents=True,exist_ok=True)
 if a.readiness_owner_report:
  path=(ROOT/a.readiness_owner_report).resolve();assert path.is_relative_to(out.resolve()) and not path.is_symlink()
  owner=json.loads(path.read_text())['ownedTestSession']
@@ -25,7 +25,7 @@ if a.readiness_owner_report:
  report={'passed':True,'readOnly':True,'task':a.task,'responses':responses}
  label='readiness-payload'
 else:
- baseline=json.loads((ROOT/'artifacts/results/WEB-144/FINAL_STATE.json').read_text())['runtimeHashes']
+ baseline=json.loads((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-144/FINAL_STATE.json').read_text())['runtimeHashes']
  report={'task':a.task,'passed':False,'readOnly':True,'runtimeHashes':{}}
  with C.ssh(cfg) as ssh:
   name=shlex.quote(cfg['unraid_container_name'])
@@ -34,7 +34,7 @@ else:
   for path,old in baseline.items():
    assert path.startswith('/opt/sagetv/server/') and '..' not in Path(path).parts
    actual=C.remote(ssh,'docker exec '+name+' sha256sum '+shlex.quote(path)).split()[0];report['runtimeHashes'][path]=actual
-   assert actual==(hashlib.sha256((ROOT/'dist/SageTVWebPlayer.war').read_bytes()).hexdigest() if path.endswith('/SageTVWebPlayer.war') else old),path
+   assert actual==(hashlib.sha256((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war').read_bytes()).hexdigest() if path.endswith('/SageTVWebPlayer.war') else old),path
  report['activity']=C.activity(cfg);assert report['activity']['safeToRestart']
  report['socketState']=C.request(cfg,'/SageTVWebPlayer/socket/capabilities');assert report['socketState']['activeSockets']==report['socketState']['activeWriters']==0
  report['runtimeOptIn']=C.request(cfg,'/v1/control',{'action':'plugin.config_get','plugin_id':'sagetvffmpegpluginlinux','setting':'stdinctrl.runtime_bitrate_control'},mcp=True)['value'];assert report['runtimeOptIn']=='false'
@@ -51,10 +51,10 @@ else:
    with urlopen(Request(cfg['web_base_url'].rstrip('/')+'/SageTVWebPlayer/'+asset,headers={'Authorization':auth,'Cache-Control':'no-cache'}),timeout=10) as response:raw=response.read(4*1024*1024)
    digest=hashlib.sha256(raw).hexdigest();assert digest==hashlib.sha256((ROOT/'src/main/webapp'/asset).read_bytes()).hexdigest(),asset
    report['servedAssets'][asset]=digest
-path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-'+label+'.json') if a.readiness_owner_report else ROOT/'artifacts/results'/a.task/'FINAL_STATE.json'
+path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-'+label+'.json') if a.readiness_owner_report else ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results'/a.task/'FINAL_STATE.json'
 if a.task=='WEB-146' and not a.readiness_owner_report and path.exists():
  previous=json.loads(path.read_text())
  if (previous.get('installed') or {}).get('installedVersion')!=report['installed']['installedVersion']:report['previousQualifiedState']=previous
  elif previous.get('previousQualifiedState'):report['previousQualifiedState']=previous['previousQualifiedState']
 path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(report,indent=2)+'\n')
-print(json.dumps({'passed':True,'report':str(path.relative_to(ROOT)),**({'responses':report['responses']} if 'responses' in report else {})}))
+print(json.dumps({'passed':True,'report':str(path),**({'responses':report['responses']} if 'responses' in report else {})}))

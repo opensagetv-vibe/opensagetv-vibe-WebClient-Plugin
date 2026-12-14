@@ -19,7 +19,7 @@ if a.action=='state':
     print(json.dumps({'settings':{k:mcp('companion.config_get',setting=k)['value'] for k in keys},'hook':mcp('companion.dvd_hook',context=identity),'bookmark':mcp('companion.dvd_bookmark',context=identity)},indent=2));raise SystemExit()
 if a.checkpoint is None:p.error('Explicit owning checkpoint required')
 path=a.checkpoint.resolve()
-if not path.is_relative_to((ROOT/'artifacts/active/WEB-023').resolve()):p.error('Owning WEB-023 checkpoint required')
+if not path.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-023')).resolve()):p.error('Owning WEB-023 checkpoint required')
 for parent in (path.parent,*path.parents):
     if parent==ROOT.parent:break
     if parent.is_symlink() or (hasattr(parent,'is_junction') and parent.is_junction()):p.error('Reparse destination rejected')

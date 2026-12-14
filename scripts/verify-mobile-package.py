@@ -9,8 +9,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
-war = (ROOT / 'dist/SageTVWebPlayer.war').read_bytes()
-package_dir = ROOT / 'dist/local-install/SageTVPluginsDev.d'
+war = (ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war').read_bytes()
+package_dir = ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/local-install/SageTVPluginsDev.d'
 package = (package_dir / ('sagetv-webplayer-' + version + '.zip')).read_bytes()
 with zipfile.ZipFile(io.BytesIO(package)) as archive:
     assert archive.read('jetty/webapps/SageTVWebPlayer.war') == war, 'Packaged WAR differs'

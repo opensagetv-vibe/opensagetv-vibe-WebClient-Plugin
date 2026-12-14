@@ -25,7 +25,7 @@ def main():
     cfg = C.configuration()
     report = dict(passed=False, physicalAcceptance=False, source=SOURCE,
                   exportsCaptionPayload=False, serverMutations=False)
-    output = ROOT / 'artifacts/active/WP05-006'
+    output = (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP05-006')
     output.mkdir(parents=True, exist_ok=True)
     path = output / (time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()) + '-original-caption-inventory.json')
     try:

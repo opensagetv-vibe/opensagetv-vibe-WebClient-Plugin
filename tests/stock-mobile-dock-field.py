@@ -11,8 +11,8 @@ engine=os.environ.get('SAGETV_BROWSER_ENGINE','chromium');identity='da92a86446be
 stock_info=os.environ.get('SAGETV_INFO_STV')=='stock'
 guide_only=os.environ.get('SAGETV_GUIDE_ONLY')=='1'
 if engine not in ('chromium','webkit'):raise ValueError('Unsupported engine')
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-079')).resolve()
-if not OUT.is_relative_to((ROOT/'artifacts/active').resolve()):raise RuntimeError('Task-owned output required')
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-079'))).resolve()
+if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):raise RuntimeError('Task-owned output required')
 OUT.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());owned=None;page=None;context=None;browser=None;pw=None;rows=[];errors=[];cleanup=[];passed=False;failure=None;phase='independent-idle'
 def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,**values),mcp=True)

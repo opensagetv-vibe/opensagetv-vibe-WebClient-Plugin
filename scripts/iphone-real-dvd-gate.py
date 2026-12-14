@@ -47,7 +47,7 @@ if options.pixels and (options.task!='WEB-099' or not options.soak_seconds):pars
 if options.disable_remote and (options.task!='WEB-099' or options.player!='hls'):parser.error('Remote-property comparison requires WEB-099 HLS/MSE borrow')
 if options.handoff_mse and (options.task!='WEB-099' or options.source!='aladdin' or options.player or options.observe_existing or options.companion):parser.error('Handoff requires fresh native WEB-099 ALADDIN only')
 if options.soak_seconds and (options.source!='aladdin' or not 20<=options.soak_seconds<=600):parser.error('Soak requires explicit ALADDIN and20..600seconds')
-out=ROOT/'artifacts/active'/options.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/options.task;out.mkdir(parents=True,exist_ok=True)
 if options.angles and options.source!='angle':parser.error('Angle test requires explicit angle source')
 if options.beginning and not options.companion:parser.error('Beginning action requires explicit companion borrow')
 if options.fresh_fixture and options.source not in ('angle','sparse'):parser.error('Fresh-fixture reset requires exact generated angle/sparse source')

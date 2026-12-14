@@ -1,8 +1,29 @@
 # OpenSageTV Vibe Web Client Plugin
 
+## Current local storage
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-WebClient-Plugin/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
 Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
+
+Web Client 3.4.1 beta fixes default MiniClient startup when a Docker hostname
+does not resolve internally, and reports clearer startup failures. See the
+[release and future GPU setup notes](docs/RELEASE-v3.4.1.md). The GPU-ready Docker
+image is a separate upstream contribution, not a requirement for this fix.
 
 WEB-163 corrects the QSV hardware-frame handoff for selected CPU YADIF/BWDIF
 filters. Explicit frame download retains hardware decode/encode while reporting
@@ -165,7 +186,7 @@ Diagnostics and the stats overlay have buffer, published-reserve and video-
 target bars; unavailable values are labeled, not invented as zero or CPU data.
 WEB-127/128/129 track qualification; no publication/physical-WAN claim.
 
-Current beta version: **3.3.0**. This stock-SageTV-compatible
+Current beta version: **3.4.1**. This stock-SageTV-compatible
 Jetty WAR provides a browser MiniClient, recording player, captions/subtitles,
 DVD playback, diagnostics, and HTML5 compatibility transcoding.
 
@@ -382,7 +403,7 @@ through normal manager `3.3.0.20261116.042532` (cache/input/main `web055.5`).
 Chrome and host WebKit pass actual measured quality adaptation, affected
 timeline/preview/diagnostic checks and the17-row optional DVD gate, including
 settled caption-after-seek frames and native fallback. See
-[`browser evidence`](artifacts/results/WEB-055/BROWSER_ACCEPTANCE.md) and the
+[`browser evidence`](../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-055/BROWSER_ACCEPTANCE.md) and the
 [`user iPhone checklist`](docs/IPHONE_HDMI_ACCEPTANCE.md). This is not physical
 Safari/WAN/audio or blanket full-feature/all-disc certification.
 
@@ -515,7 +536,7 @@ ordinary authored DVD. Four P15 stock-alternative gates are qualified; the
 private transformed-DVD input profile remains unavailable, not silently
 substituted for native playback. Unsupported private capabilities are not
 advertised/accepted. See [contract mapping](docs/parity/P15_STOCK_CONTRACTS.md)
-and [affected installed results](artifacts/results/WP15-001/RESULT.md).
+and [affected installed results](../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WP15-001/RESULT.md).
 P16 retains the two user-starred non-repeatable observations. P17 local build
 and package are current; publication still requires explicit approval.
 
@@ -626,6 +647,12 @@ Java 8 / existing Jetty WAR with real SageTV MiniClient GFX/media for SageMC/STV
 Settings reference: **opensagetv-vibe/opensagetv-vibe-android-client/source/dev**, not the older OpenSageTV MiniClient. No Android repository changes were made. See [source mapping](docs/VIBE_STREAMING_PORT.md).
 
 ## Install and first use
+
+Version 3.4.1 fixes default MiniClient startup in containers whose
+SageTV hostname does not resolve internally. When the public SageTV API confirms
+a server process, the Web Client connects to `127.0.0.1:31099`; explicit
+`?server=host:port` targets and remote/client deployments keep their destination.
+Startup errors identify the destination, stage and exception type. Discussion368's affected Unraid deployment still needs retest.
 
 Install the platform-matching OpenSageTV Vibe FFmpeg Plugin first, then install
 or update this plugin through SageTV's plugin manager. For development, stage

@@ -5,7 +5,24 @@
 > `## Checklist change ledger`. Preserve IDs, evidence, and context; never
 > discard completion history. Active sections contain unchecked work only.
 
-Last updated: 2026-12-09 UTC
+Last updated: 2026-12-14 UTC
+
+## Community discussion 368 — connection startup
+
+- [ ] **WEB-171 — publish3.4.1 and respond to discussion368.** User2026-12-14
+  approves repository/release/plugin-catalog updates and the public reply, including
+  current NVIDIA/Unraid requirements and the GPU-image publication boundary.
+  Preserve tested WAR identity, verify public assets/catalog, and retain field
+  uncertainty. Include reviewed external-storage build/test placement changes;
+  no FFmpeg/Android/Mesa release or new hardware matrix.
+
+- [ ] **WEB-170 — discussion368 field confirmation.**
+  Candidate3.4.1 implementation and installed stock232 startup qualification
+  are complete to the ledger's scope. Reporter retest is still required to
+  confirm its original `sagetest` cause and affected Unraid behavior; publication
+  is authorized2026-12-14 and in progress below. Its software-only GPU probe remains separate.
+  Evidence: `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-170/FIX_RESULT.md`.
+  Do not promote this field follow-up or unrelated hardware/playback rows to PASS.
 
 WEB-169 is scoped complete2026-12-09; see artifacts/results/WEB-169/RESULT.md
 and parent STOCK-015 for exact acceptance, builds, final preservation and limits.
@@ -929,6 +946,33 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-170 — 3.4.1 implementation and stock232 startup scope (2026-12-14).**
+  Public local IsClient=false selects loopback without resolving the advertised
+  Docker hostname; explicit/remote addresses and ports remain authoritative.
+  Startup exceptions retain endpoint, stage and cause class. Five focused Java
+  suites, Java11/Java8-target build,76 packaged assets/240 class versions,
+  exact metadata/package checks and eight Chromium/WebKit PWA gates pass.
+  Normal manager jobdedd2199424344d589fffa2878fd7ab9 returns RESTART;
+  no request replay. Guarded idle232 restart loads3.4.1 snapshot135254 with
+  exact WAR43c7e6ef and unchanged installed stock20. Both browsers pass default
+  and explicit-address rendered UI/input/diagnostic/cleanup rows; installed
+  explicit DNS failure preserves UnknownHostException without local substitution.
+  Baked-versus-installed manifest mismatch, private-JS observer timeout/short
+  UI-cleanup window and pending-RESTART assertion were tooling defects;
+  evidence retained and bounded scripts corrected. Active field parent stays
+  unchecked. No public release/reply, Core/FFmpeg replacement, GPU matrix or
+  185/AMD sequencing change. Exact package/results:
+  `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-170/`.
+
+### 2026-12-14 — WEB-170 investigation checkpoint
+
+Discussion368 and its original diagnostic ZIP reviewed; checksum-verified facts,
+released-source trace, local Java failure reproduction and existing URL workaround
+recorded in the owning workspace result. Remote DNS/exception and successful UI
+retest remain unavailable; active WEB-170 stays unchecked. No code or server
+change, public reply or hardware qualification. Execution-order review leaves
+Intel185-before-AMD unchanged; this follow-up depends on external field evidence.
 
 - [x] **PUBLISH-002 - Coordinated tested publication (2026-12-09).**
   Published Android0.5.117, Web3.4.0 beta, FFmpeg Plugin0.1.42/MIM0.4.40,

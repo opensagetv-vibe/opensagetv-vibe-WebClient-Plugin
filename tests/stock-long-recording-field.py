@@ -33,7 +33,7 @@ if a.elapsed_soak_seconds and not a.only_soak:p.error('Elapsed soak requires --o
 if a.profile_smoke and (a.elapsed_soak_seconds or a.only_soak):p.error('Profile smoke is a separate focused gate')
 if not a.profile_smoke and (a.profile_encoder!='auto' or a.profile_start!=18000):p.error('Profile comparisons require --profile-smoke')
 if a.decoder_log and (not a.profile_smoke or a.engine!='webkit'):p.error('Decoder log is only for the focused WebKit gate')
-out=ROOT/'artifacts/active'/('WEB-106' if a.require_other_client else 'WEB-104' if a.profile_smoke else 'WP11-008');out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/('WEB-106' if a.require_other_client else 'WEB-104' if a.profile_smoke else 'WP11-008');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report=dict(passed=False,physicalPhone=False,nativeCoreWatch=False,elapsedMultiHourSoak=False,
     engine=a.engine,mediaId=1444,rows=[],cleanup=[])

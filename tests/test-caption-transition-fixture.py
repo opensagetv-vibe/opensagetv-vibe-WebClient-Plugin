@@ -44,7 +44,7 @@ def inspect_tables(data):
 
 class CaptionTransition(unittest.TestCase):
     def test_real_transport_has_crc_checked_service_removal_and_return(self):
-        folder = ROOT / 'artifacts/test-media/VIBE_CAPTION_PMT'
+        folder = ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_CAPTION_PMT'
         if not folder.exists():
             self.skipTest('Explicit canonical fixture generation required')
         meta = json.loads((folder / 'fixture.json').read_text(encoding='utf-8'))

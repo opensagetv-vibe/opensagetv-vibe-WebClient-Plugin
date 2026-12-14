@@ -32,7 +32,7 @@ report['passed']=bool(report['protectedStockFilesVerified']==20 and not report['
  report['activity'].get('recordingCount')==0 and report['activity'].get('connectedClientCount')==0 and
  report['uiContexts']==['123c8282e1ee'] and not report['phoneState'].get('fullyLoaded') and
  report['bridge'].get('firmwareKeepAwakeEnabled') is False and report['bridge'].get('activeInputSessions')==0)
-folder=ROOT/'artifacts/results/WEB-121';folder.mkdir(parents=True,exist_ok=True)
+folder=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-121';folder.mkdir(parents=True,exist_ok=True)
 out=folder/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-VPN_FINAL_STATE.json')
 with out.open('x',encoding='utf-8') as stream:json.dump(report,stream,indent=2)
 print(json.dumps(dict(passed=report['passed'],stock=report['protectedStockFilesVerified'],encoders=len(report['encoderProcesses']),

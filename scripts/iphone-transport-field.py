@@ -38,7 +38,7 @@ deadline = datetime.fromisoformat(a.deadline_utc.replace('Z', '+00:00'))
 assert deadline.tzinfo and 0 < (deadline - datetime.now(timezone.utc)).total_seconds() <= 14400
 identity = '123c8282e1ee'
 fixture = 20905
-out = ROOT / 'artifacts/active/WEB-127'
+out = (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-127')
 out.mkdir(parents=True, exist_ok=True)
 stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 path = out / (stamp + '-iphone-transport.json')

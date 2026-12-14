@@ -19,7 +19,7 @@ if a.media_id==20819:
 elif a.media_id==2504:
     if info.get('recording') or before.get('dvd') is not True or (before.get('media') or {}).get('paths')!=['/var/media/videos/Aidens_Movies/ALADDIN/VIDEO_TS']:raise RuntimeError('Not exact approved ALADDIN phone test')
 elif info.get('recording') or not all(x['path'].startswith('/var/media/OpenSageTV_Vibe_Tests/') for x in info['files']):raise RuntimeError('Not completed generated fixture')
-folder=ROOT/'artifacts/active'/(a.task or ('WEB-099' if a.media_id==2504 else 'WEB-098'));folder.mkdir(parents=True,exist_ok=True)
+folder=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/(a.task or ('WEB-099' if a.media_id==2504 else 'WEB-098'));folder.mkdir(parents=True,exist_ok=True)
 path=folder/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-fixture-stop.json')
 report=dict(intent=True,mediaId=a.media_id,before=before)
 with path.open('x',encoding='utf-8') as f:json.dump(report,f,indent=2)

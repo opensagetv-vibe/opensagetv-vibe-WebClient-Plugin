@@ -6,10 +6,10 @@ Apply this policy to every task workflow, including dependency fixes across
 Vibe repositories. Fix and test necessary plugins and update the test-server
 plugin without asking again solely for repository-boundary approval.
 
-Prefer browser-client fixes, then the owning stock-compatible plugin.
-Both `.232` and `.175` are stock: never replace Sage.jar, stock FFmpeg or
-bundled Core natives. Missing capabilities use only supported client/plugin/
-container interfaces or remain documented unavailable. Never patch Core.
+Prefer client fixes, then the owning stock-compatible plugin. All commissioned
+servers, including `.232`, preserve stock Sage.jar, bundled Core natives and
+stock FFmpeg. Missing interfaces use supported plugin/container options or stay
+documented unavailable; never patch Core as a production or testing fallback.
 
 Stock `.175` installation changes are limited to plugin installation/update.
 Do not modify its stock Sage.jar, stock FFmpeg, Core binaries, or server
@@ -75,3 +75,22 @@ and enough source/parent context to understand the result. Never delete
 completion history. Active task sections must contain unchecked work only;
 checked boxes may appear only inside the checklist change ledger. Regenerate
 the project manifest when the repository tracks one.
+
+## External working storage (user 2026-12-09; supersedes older artifact paths)
+
+This repository contains source, documentation and maintained assets only.
+Run this project's `python workspace.py` to recreate its own missing folders;
+no shared initializer is required. Build/test/run entrypoints must initialize
+these paths before writing. Native layout: `../../workspace/opensagetv-vibe-WebClient-Plugin/`:
+
+- `tmp/`: caches, staging, build intermediates and active task captures.
+- `output/`: builds, release packages, fixtures and compact test results.
+- `persistent/`: local settings, credentials, pairing/signing keys and databases.
+
+Never regenerate missing secrets silently or treat the whole workspace as trash.
+Use `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/<original-relative-path>` for recoverable
+retirement after verifying ownership/closure; never empty it automatically.
+Private correspondence belongs only in `workspace/_EMAIL`, never in this repo,
+Git, build contexts or release packages. No host junctions back into projects.
+If an AI receives setup information again, restore it to `persistent/`, not to
+source folders, and never log the values. Keep open-failure evidence until closed.

@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 if os.environ.get('SAGETV_ALLOW_STOCK_TIMELINE')!='1':raise SystemExit('Explicit stock timeline commissioning required')
 OUT=Path(os.environ['SAGETV_ARTIFACT_DIR']).resolve()
 task=os.environ.get('SAGETV_TIMELINE_TASK','WEB-048')
-if task not in ('WEB-048','WEB-049','WEB-050','WEB-146') or OUT!=(ROOT/'artifacts/active'/task).resolve():raise SystemExit('Use the exact owned task artifact directory')
+if task not in ('WEB-048','WEB-049','WEB-050','WEB-146') or OUT!=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/task).resolve():raise SystemExit('Use the exact owned task artifact directory')
 cursor_mode=task in ('WEB-049','WEB-050','WEB-146')
 touch_mode=cursor_mode and os.environ.get('SAGETV_TIMELINE_TOUCH')=='1'
 stv_mode=os.environ.get('SAGETV_TIMELINE_STV','sagemc')

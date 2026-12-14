@@ -11,7 +11,7 @@ parser.add_argument('--complete-missing',action='store_true',help='Fresh guarded
 args=parser.parse_args()
 policies=args.deinterlace.split(',')
 assert policies and all(p in ('auto','on','off') for p in policies)
-out=ROOT/'artifacts/active/WEB-156';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-156');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 summary={'passed':False,'physicalPhone':False,'task':'WEB-156','parent':'STOCK-009','rows':[]}
 path=out/(stamp+'-filter-matrix.json')
@@ -33,13 +33,13 @@ if args.complete_missing:
                 '--task','WEB-156','--engines',engine,'--modes',mode,'--deinterlace',policy,
                 '--deinterlace-filter',filter_name,'--quick'],stdout=stream,stderr=subprocess.STDOUT)
         summary['rows'].append({'engine':engine,'mode':mode,'deinterlace':policy,'filter':filter_name,
-                                'exitCode':result.returncode,'log':str(log.relative_to(ROOT))})
+                                'exitCode':result.returncode,'log':str(log)})
         path.write_text(json.dumps(summary,indent=2)+'\n')
         print(('PASS ' if result.returncode==0 else 'FAIL ')+'missing '+label,flush=True)
         if result.returncode:print(log.read_text()[-1200:],flush=True)
     summary.update(passed=expected.issubset(covered()),expectedRows=len(expected),qualifiedRows=len(expected&covered()),missing=[list(v) for v in sorted(expected-covered())])
     path.write_text(json.dumps(summary,indent=2)+'\n')
-    print(json.dumps({'passed':summary['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+    print(json.dumps({'passed':summary['passed'],'report':str(path)}),flush=True)
     raise SystemExit(0 if summary['passed'] else 1)
 for policy,filter_name in itertools.product(policies,('auto','yadif','bwdif')):
     label=policy+'-'+filter_name
@@ -53,7 +53,7 @@ for policy,filter_name in itertools.product(policies,('auto','yadif','bwdif')):
         result=subprocess.run(command,stdout=stream,stderr=subprocess.STDOUT)
     generated=set(out.glob('*-installed-playback.json'))-existing
     row={'deinterlace':policy,'filter':filter_name,'exitCode':result.returncode,
-         'log':str(log.relative_to(ROOT)),'reports':[str(p.relative_to(ROOT)) for p in sorted(generated)]}
+         'log':str(log),'reports':[str(p) for p in sorted(generated)]}
     row['passed']=result.returncode==0 and len(generated)==1 and all(json.loads(p.read_text())['passed'] for p in generated)
     summary['rows'].append(row)
     path.write_text(json.dumps(summary,indent=2)+'\n',encoding='utf-8')
@@ -64,5 +64,5 @@ for policy,filter_name in itertools.product(policies,('auto','yadif','bwdif')):
         print(log.read_text(encoding='utf-8')[-1800:],flush=True)
 summary['passed']=all(row['passed'] for row in summary['rows'])
 path.write_text(json.dumps(summary,indent=2)+'\n',encoding='utf-8')
-print(json.dumps({'passed':summary['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+print(json.dumps({'passed':summary['passed'],'report':str(path)}),flush=True)
 raise SystemExit(0 if summary['passed'] else 1)

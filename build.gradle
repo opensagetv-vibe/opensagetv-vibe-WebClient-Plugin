@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'org.opensagetv'
-version = '3.2.30'
+version = '3.4.1'
 
 sourceCompatibility = JavaVersion.VERSION_1_8
 targetCompatibility = JavaVersion.VERSION_1_8

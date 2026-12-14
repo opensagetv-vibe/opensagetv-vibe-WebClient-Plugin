@@ -138,7 +138,7 @@ def run_baseline(root: Path, output: Path, browser: bool=True, timeout: int=900)
             results.append(dict(name=name,command=args,started_at=started,finished_at=datetime.now(timezone.utc).isoformat(),exit_code=code,log=log.name,log_sha256=digest(log)))
             if code: break
     after=inventory(root)
-    report=dict(schema_version=1,status='PASS' if len(results)==2 and all(x['exit_code']==0 for x in results) and before==after else 'FAIL',runtime_version='3.2.4',war_sha256=digest(root/'dist/SageTVWebPlayer.war'),runtime_input_unchanged=before==after,browser_suite_requested=browser,results=results,real_vendor_mse=False,real_stock_server=False)
+    report=dict(schema_version=1,status='PASS' if len(results)==2 and all(x['exit_code']==0 for x in results) and before==after else 'FAIL',runtime_version='3.2.4',war_sha256=digest(root / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war'),runtime_input_unchanged=before==after,browser_suite_requested=browser,results=results,real_vendor_mse=False,real_stock_server=False)
     (output/'result.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 

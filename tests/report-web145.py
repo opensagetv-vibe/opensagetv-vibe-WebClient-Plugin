@@ -2,7 +2,7 @@
 import hashlib,json,math,statistics
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-ACTIVE=ROOT/'artifacts/active/WEB-145'
+ACTIVE=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-145')
 FINAL_HASH='2cdb537e60e6520b0ae81e936672153025239423c88d4e40a0359a62af0c4c0c'
 installs=[]
 for path in sorted(ACTIVE.glob('*-manager-install.json')):
@@ -69,6 +69,6 @@ if not attempts:raise ValueError('No active evidence; do not overwrite completed
 report={'task':'WEB-145','installedWarSha256':FINAL_HASH,'physicalPhone':False,'installs':installs,
  'attempts':attempts,'rows':rows,'groups':groups,'componentExperiments':probe,'otherGates':other,
  'boundary':'Actual control-to-video-frame callback; >1s progress witness is separate. No Android OPENURL/FLUSH or physical Safari/VPN equivalence. Early-MSE withdrawal is not root-cause proof; artificial cache age is component-only.'}
-target=ROOT/'artifacts/results/WEB-145/COMPARISON.json';target.parent.mkdir(parents=True,exist_ok=True)
+target=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-145/COMPARISON.json';target.parent.mkdir(parents=True,exist_ok=True)
 target.write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps({'attempts':len(attempts),'groups':groups},indent=2))

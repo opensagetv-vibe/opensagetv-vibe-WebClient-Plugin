@@ -6,7 +6,7 @@ import java.util.*;
 /** Actual PMT parsing ahead of presentation must emit a source-timed clear. */
 public final class DvbPmtTimingSmoke {
     public static void main(String[] args)throws Exception{
-        byte[] data=Files.readAllBytes(Paths.get("artifacts/test-media/VIBE_CAPTION_PMT/VibeCaptions-English-Spanish-PMT.ts"));
+        byte[] data=Files.readAllBytes(Paths.get("../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_CAPTION_PMT/VibeCaptions-English-Spanish-PMT.ts"));
         int boundary=-1;
         for(int p=0;p<data.length;p+=188)if(DvbTransitionFixtureSmoke.phase(data,p)==1){boundary=p;break;}
         if(boundary<0)throw new AssertionError("Real second PMT missing");

@@ -19,7 +19,7 @@ p.add_argument('--source-changes',action='store_true',help='Focused generated re
 p.add_argument('--engine',choices=('chromium','webkit'),default='chromium')
 a_args=p.parse_args()
 if a_args.coexistence_check and a_args.source_changes:p.error('Select one focused gate')
-out=ROOT/'artifacts/active'/('WEB-106' if a_args.coexistence_check else 'WP11-008' if a_args.source_changes else 'WP16-006');out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/('WEB-106' if a_args.coexistence_check else 'WP11-008' if a_args.source_changes else 'WP16-006');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report=dict(passed=False,physicalPhone=False,realStock232=True,engine=a_args.engine,rows=[],cleanup=[])
 clients=[];browser=pw=None

@@ -14,7 +14,7 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configu
 engine=os.environ.get('SAGETV_BROWSER_ENGINE','chromium')
 if engine not in ('chromium','webkit'):raise ValueError('Unsupported engine')
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--task',choices=('WEB-067','WEB-070'),default='WEB-067');args=p.parse_args()
-OUT=ROOT/'artifacts/active'/args.task;OUT.mkdir(parents=True,exist_ok=True)
+OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task;OUT.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());identity='da92a86446be'
 owned=None;page=None;context=None;browser=None;pw=None;rows=[];errors=[];cleanup=[];failure={};passed=False;stop_attempted=False
 def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True,timeout=30)

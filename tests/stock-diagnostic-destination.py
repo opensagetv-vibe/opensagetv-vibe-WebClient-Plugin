@@ -13,7 +13,7 @@ spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commissio
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 identity='da92a86446be';owned=None;context=None;browser=None;pw=None
 client=None;files=None;held=False;obstruction=False;rows=[];cleanup=[];failure=None
-out=ROOT/'artifacts/active/WP14-006';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP14-006');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());passed=False
 directory='/mnt/user/appdata/sagetv-stock-u26-gpu-j11/server/VibeWebDiagnosticTest'
 holding=directory+'-WP14-006-held';marker=b'WP14-006 owned unavailable-destination fixture\n'

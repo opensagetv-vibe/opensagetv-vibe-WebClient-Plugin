@@ -18,7 +18,7 @@ assert engines and all(e in ('chromium','webkit') for e in engines)
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 identity='da92a86446be';owned=None;page=None
-out=ROOT/'artifacts/active'/args.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task;out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-hls-outage.json')
 assert not path.exists()
 report={'passed':False,'physicalPhone':False,'fault':'owned-browser HLS GET aborts, not source or real VPN failure','rows':[]}
@@ -121,4 +121,4 @@ finally:
     report['finalActivity']=C.activity(cfg)
     path.write_text(json.dumps(report,indent=2)+'\n')
     pool.shutdown(wait=True)
-    print(json.dumps({'passed':report['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+    print(json.dumps({'passed':report['passed'],'report':str(path)}),flush=True)

@@ -1,5 +1,10 @@
 # P03 completion report — SageTV Web Player 3.2.6
 
+> Storage update (2026-12-09, STOCK-CLEANUP-001): completed raw `.log`
+> files were retired recoverably under `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/legacy-project/`.
+> The phase results and structured evidence remain here. Historical raw-log
+> references below describe the original run; they are not required live files.
+
 **Date:** 2026-09-24  
 **Phase:** P03 — DVB Teletext subtitle decoding and continuous presentation  
 **Base:** `SageTV-WebPlayer-Local-Plugin-v3.2.5-P02.zip`  

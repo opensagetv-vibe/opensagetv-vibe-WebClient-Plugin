@@ -18,7 +18,7 @@ C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--channel',choices=('7.1','11.1'),default='7.1')
 options=parser.parse_args()
-out=ROOT/'artifacts/active/WEB-098';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-098');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');path=out/(stamp+'-iphone-live-handoff.json')
 report=dict(passed=False,physicalPhone=True,nativeCoreWatch=True,physicalFingerGesture=False,rows=[],cleanup=[],watchReplayed=False)
 original=W.evaluate

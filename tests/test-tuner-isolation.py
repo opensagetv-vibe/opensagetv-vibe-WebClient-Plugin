@@ -25,7 +25,7 @@ class IsolationTest(unittest.TestCase):
             def read(self):return json.dumps([{'Resource':'tuner0','VctNumber':channels[0]},
                 {'Resource':'tuner3','VctNumber':channels[1]}]).encode()
         def sleep(seconds):now[0]+=seconds
-        with tempfile.TemporaryDirectory() as tmp,patch.object(m,'ROOT',Path(tmp)),\
+        with tempfile.TemporaryDirectory() as tmp,patch.object(m,'ROOT',Path(tmp)/'projects'/'opensagetv-vibe-WebClient-Plugin'),\
             patch.object(m.runpy,'run_path',return_value={'configuration':lambda:{},'request':request}),\
             patch.object(m,'urlopen',return_value=Reply()),\
             patch.object(m.time,'monotonic',side_effect=lambda:now[0]),\

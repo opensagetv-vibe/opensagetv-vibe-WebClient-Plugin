@@ -13,7 +13,7 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configu
 state=C.activity(cfg)
 if state.get('recordingCount')!=0 or state.get('connectedClientCount')!=0:
     raise RuntimeError('Require no recordings or other clients')
-out=ROOT/'artifacts/active/WP16-002';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP16-002');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report={'engine':'chromium','physicalPhone':False,'realNativePlayback':True,'passed':False,'rows':[]}
 try:

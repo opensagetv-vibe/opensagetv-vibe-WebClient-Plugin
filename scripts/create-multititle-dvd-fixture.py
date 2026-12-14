@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--work-dir',required=True);a=p.parse_args()
-    work=Path(a.work_dir);output=ROOT/'artifacts/test-media/VIBE_NONFIRST_DVD'
+    work=Path(a.work_dir);output=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_NONFIRST_DVD'
     if not work.resolve().is_relative_to(Path('/vibe-task-temp')):raise RuntimeError('Explicit workspace temp bind required')
     for path in (work,output):
         if path.exists():raise RuntimeError('Preserve existing fixture/work; no overwrite or alternate staging: '+str(path))

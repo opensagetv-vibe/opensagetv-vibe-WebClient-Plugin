@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-provider="${SAGETV_FFMPEG_PLUGIN_JAR:-../opensagetv-vibe-FFmpeg-Plugin/dist/dev/SageTVFFmpegPlugin.jar}"
-if [[ ! -f "$provider" && -f /workspace/ffmpeg-plugin/dist/dev/SageTVFFmpegPlugin.jar ]]; then provider=/workspace/ffmpeg-plugin/dist/dev/SageTVFFmpegPlugin.jar; fi
+provider="${SAGETV_FFMPEG_PLUGIN_JAR:-../../workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar}"
+if [[ ! -f "$provider" && -f /workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar ]]; then provider=/workspace/opensagetv-vibe-FFmpeg-Plugin/output/dist/dev/SageTVFFmpegPlugin.jar; fi
 test -f "$provider"
-mkdir -p build/manual/test-classes
-javac --release 8 -cp build/manual/classes -d build/manual/test-classes tests/RemoteStartupSmoke.java tests/BufferAdaptiveBridgeSmoke.java
-java -cp "build/manual/classes:build/manual/test-classes:$provider" org.opensagetv.webplayer.RemoteStartupSmoke
-java -cp build/manual/classes:build/manual/test-classes org.opensagetv.webplayer.RemoteStartupSmoke
-java -cp "build/manual/classes:build/manual/test-classes:$provider" org.opensagetv.webplayer.BufferAdaptiveBridgeSmoke
+mkdir -p ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes
+javac --release 8 -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes tests/RemoteStartupSmoke.java tests/BufferAdaptiveBridgeSmoke.java
+java -cp "../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes:$provider" org.opensagetv.webplayer.RemoteStartupSmoke
+java -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes org.opensagetv.webplayer.RemoteStartupSmoke
+java -cp "../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes:$provider" org.opensagetv.webplayer.BufferAdaptiveBridgeSmoke
 node tests/test-miniclient-playback.js
 node tests/test-mpegts-streaming.js
 node tests/test-settings-parity.js

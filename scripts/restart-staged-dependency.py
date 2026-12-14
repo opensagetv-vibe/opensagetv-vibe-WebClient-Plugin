@@ -15,7 +15,7 @@ def main():
     parser.add_argument('--task',choices=('WP08-006','WEB-097','WEB-098','WEB-099'),default='WP08-006')
     args=parser.parse_args()
     cfg=C.configuration();report=dict(orderedRestartSubmitted=False)
-    out=ROOT/'artifacts/active'/args.task/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-dependency-restart.json')
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-dependency-restart.json')
     out.parent.mkdir(parents=True,exist_ok=True)
     try:
         with C.ssh(cfg) as client:

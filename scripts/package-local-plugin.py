@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib, time, zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DIST = ROOT / 'dist'
+DIST = ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist'
 DEV = DIST / 'local-install' / 'SageTVPluginsDev.d'
 WAR = DIST / 'SageTVWebPlayer.war'
 MANIFEST = DEV / 'sagetv-webplayer.xml'
@@ -38,12 +38,16 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <Description>Browser MiniClient and media player for stock SageTV servers. Uses the required OpenSageTV Vibe FFmpeg Plugin for transcoding while preserving the stock Sage.jar and stock ffmpeg.</Description>
   <Author>OpenSageTV Vibe</Author>
   <CreationDate>2026.09.22</CreationDate>
-  <ModificationDate>2026.12.09</ModificationDate>
+  <ModificationDate>2026.12.14</ModificationDate>
   <Version beta="true">{VERSION}</Version>
   <OS>Linux</OS>
   <Desktop>false</Desktop>
   <ResourcePath>sagetvwebplayer</ResourcePath>
   <ReleaseNotes><![CDATA[
+3.4.1
+- Connect locally through loopback when the public SageTV API confirms a server process, avoiding Docker hostname lookup failures.
+- Preserve explicit remote server addresses and ports; report startup destination, stage and exception type on failure.
+
 3.4.0
 - Faster continuous MPEG-TS and HLS startup/seeking, buffered seeks and bounded producer read-ahead.
 - Shared optional buffer-driven bitrate adjustment, selected-audio continuity and hardware encoder controls.

@@ -10,10 +10,10 @@ from pathlib import Path,PurePosixPath
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
-source=ROOT/'artifacts/test-media/VIBE_ONE_PICTURE_DVD'
+source=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_ONE_PICTURE_DVD'
 
 def stage(nonfirst=False,observe=False):
-    source=ROOT/'artifacts/test-media'/('VIBE_NONFIRST_DVD' if nonfirst else 'VIBE_ONE_PICTURE_DVD')
+    source=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media'/('VIBE_NONFIRST_DVD' if nonfirst else 'VIBE_ONE_PICTURE_DVD')
     cfg=C.configuration()
     def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True,timeout=120 if action=='library.scan' else 20)
     a=C.activity(cfg);contexts=mcp('ui.list').get('contexts')

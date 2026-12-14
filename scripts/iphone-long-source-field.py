@@ -16,7 +16,7 @@ C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--profile-smoke',action='store_true',help='WEB104 explicit1Mbps/480p native output only; do not repeat completed tail matrix')
 options=parser.parse_args()
-out=ROOT/'artifacts/active'/('WEB-104' if options.profile_smoke else 'WP11-008');out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/('WEB-104' if options.profile_smoke else 'WP11-008');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,acoustic=False,
     nativeCoreWatch=False,elapsedMultiHourSoak=False,mediaId=1444,rows=[],cleanup=[])

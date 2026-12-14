@@ -117,7 +117,7 @@ if a.growing_regression_targets:
  assert re.fullmatch(r'[0-9]{1,8}(?:,[0-9]{1,8}){0,2}',a.growing_regression_targets)
  growingRegressionTargets=[int(v) for v in a.growing_regression_targets.split(',')]
  assert all(0<target<86400000 for target in growingRegressionTargets)
-identity='da92a86446be';out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
+identity='da92a86446be';out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task;out.mkdir(parents=True,exist_ok=True)
 scriptInputs={name:(ROOT/'src/main/webapp/js'/name).read_bytes() for name in ('miniclient.js','miniclient-playback.js','miniclient-streaming.js','miniclient-core.js','miniclient-experience.js')}
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());report={'passed':False,'physicalPhone':False,'rows':[],'adaptive':a.adaptive,'experimentalPassiveQualityObserver':a.passive_quality_observer};owned=None;page=None;controlWorker=ThreadPoolExecutor(max_workers=2);link=None;siteOriginal=None;siteChanged=False
 progressPath=out/(stamp+'-controller-progress.json')
@@ -993,7 +993,7 @@ try:
       sample=b''.join(download(urljoin(prefix,name),2*1024*1024) for name in segments)
       assert len(sample)<20*1024*1024
       path=out/(stamp+'-encoded-sample.ts');assert not path.exists();path.write_bytes(sample)
-      row['encodedSample']={'path':str(path.relative_to(ROOT)),'segments':len(segments),'bytes':len(sample),'sha256':hashlib.sha256(sample).hexdigest()}
+      row['encodedSample']={'path':str(path),'segments':len(segments),'bytes':len(sample),'sha256':hashlib.sha256(sample).hexdigest()}
      if a.source_switch:
       alternate=mcp('media.resolve_exact_path',path=r'V:\OpenSageTV_Vibe_Tests\VibeCaptionTest-1080i-CEA608-90s-2s.ts' if nativeWindows else '/var/media/OpenSageTV_Vibe_Tests/VibeCaptionTest-1080i-CEA608-90s-2s.ts')
       assert alternate.get('mediaFileId') and alternate['mediaFileId']!=media['mediaFileId']
@@ -1055,7 +1055,7 @@ try:
         assert segments
         sample=b''.join(owned_bytes(name,8*1024*1024) for name in segments)
         samplePath=out/(stamp+'-'+engine+'-growing-failure.ts');assert not samplePath.exists();samplePath.write_bytes(sample)
-        row['failureEncodedSample']={'path':str(samplePath.relative_to(ROOT)),'segments':segments,'bytes':len(sample),'sha256':hashlib.sha256(sample).hexdigest()}
+        row['failureEncodedSample']={'path':str(samplePath),'segments':segments,'bytes':len(sample),'sha256':hashlib.sha256(sample).hexdigest()}
       except Exception as diagnosticError:
        row['failureProducerDiagnosticUnavailable']=type(diagnosticError).__name__
      try:row['serverThreads']=mcp('diagnostics.threads')
@@ -1083,7 +1083,7 @@ finally:
  faulthandler.cancel_dump_traceback_later()
  if os.name!='nt':faulthandler.unregister(signal.SIGUSR1)
  stackFile.close()
- path=out/(stamp+'-installed-playback.json');path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps({'passed':report['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+ path=out/(stamp+'-installed-playback.json');path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps({'passed':report['passed'],'report':str(path)}),flush=True)
  try:controlWorker.shutdown(wait=True)
  finally:
   if controlPool:controlPool.close()

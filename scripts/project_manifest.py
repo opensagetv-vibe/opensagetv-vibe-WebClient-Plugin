@@ -22,6 +22,7 @@ def tracked(root: Path) -> list[str]:
         item.decode("utf-8")
         for item in result.stdout.split(b"\0")
         if item and item.decode("utf-8") != MANIFEST
+        and (root / item.decode('utf-8')).is_file()
     })
 
 

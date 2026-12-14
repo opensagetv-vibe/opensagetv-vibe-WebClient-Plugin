@@ -15,7 +15,7 @@ C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
 def main():
     cfg = C.configuration()
     if not C.activity(cfg).get('safeToRestart'): raise RuntimeError('Independent idle server required')
-    source = ROOT/'artifacts/test-media/VIBE_AUDIO_PMT'
+    source = ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_AUDIO_PMT'
     meta = json.loads((source/'fixture.json').read_text(encoding='utf-8'))
     name = 'VibeAudio-PMT-Mono-to-51.ts'
     if meta.get('name') != name or not meta.get('generated') or meta.get('originalBroadcast') is not False:

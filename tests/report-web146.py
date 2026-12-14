@@ -2,7 +2,7 @@
 import hashlib,json,statistics
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-active=ROOT/'artifacts/active/WEB-146';out=ROOT/'artifacts/results/WEB-146'
+active=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-146');out=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-146'
 paths=sorted(active.glob('*.json'))
 if not paths:raise SystemExit('No active evidence; preserve existing compact result after retirement')
 previous=json.loads((out/'COMPARISON.json').read_text()) if (out/'COMPARISON.json').exists() else {}

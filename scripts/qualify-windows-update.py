@@ -36,7 +36,7 @@ try:
  with s.open(catalogpath,'rb') as f:assert f.read()==original
  with s.open(catalogpath,'wb') as f:f.write(ET.tostring(catalog,encoding='utf-8',xml_declaration=True))
 finally:t.close()
-r={'task':'WEB-161','host':'192.168.10.226','version':version,'warSha256':hashlib.sha256(war).hexdigest()};out=c.ROOT/'projects/opensagetv-vibe-WebClient-Plugin/artifacts/active/WEB-161'/('web-update-'+stamp+'.json');out.parent.mkdir(parents=True,exist_ok=True)
+r={'task':'WEB-161','host':'192.168.10.226','version':version,'warSha256':hashlib.sha256(war).hexdigest()};out=c.ROOT/'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-161'/('web-update-'+stamp+'.json');out.parent.mkdir(parents=True,exist_ok=True)
 def save():out.write_text(json.dumps(r,indent=2)+'\n')
 r['inspect']=api.call('plugin.inspect',plugin_id='sagetvwebplayer',refresh=True);assert r['inspect']['version']==version;assert api.call('server.activity')['safeToRestart']
 r['job']=api.call('plugin.install',plugin_id='sagetvwebplayer',expected_version=version,catalog_checkpoint=r['inspect']['catalogCheckpoint'],confirm=True);save()

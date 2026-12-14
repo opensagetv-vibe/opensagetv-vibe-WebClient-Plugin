@@ -30,4 +30,4 @@ try:
   except Exception as e:row['error']=str(e)[:200]
   finally:connection.close();rows.append(row);print(json.dumps(row),flush=True)
 finally:
- out=ROOT/'artifacts/active/WEB-136';out.mkdir(parents=True,exist_ok=True);path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-'+a.label+'-network.json');path.write_text(json.dumps({'label':a.label,'urllib':a.urllib,'rows':rows},indent=2)+'\n')
+ out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-136');out.mkdir(parents=True,exist_ok=True);path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-'+a.label+'-network.json');path.write_text(json.dumps({'label':a.label,'urllib':a.urllib,'rows':rows},indent=2)+'\n')

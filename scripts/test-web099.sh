@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p build/manual/test-classes
+mkdir -p ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes
 bash scripts/prepare-process-control-tests.sh
 for test in HardwarePipelineSmoke DvdReadAheadRuntimeSmoke DvdStartupFallbackSmoke MiniClientDvdWireSmoke; do
-  javac --release 8 -cp build/manual/classes -d build/manual/test-classes "tests/$test.java"
-  java -cp build/manual/classes:build/manual/test-classes "org.opensagetv.webplayer.$test" /usr/bin/ffmpeg
+  javac --release 8 -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes "tests/$test.java"
+  java -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes "org.opensagetv.webplayer.$test" /usr/bin/ffmpeg
 done
 node tests/test-miniclient-playback.js
 python3 tests/test-dvd-field-clock.py

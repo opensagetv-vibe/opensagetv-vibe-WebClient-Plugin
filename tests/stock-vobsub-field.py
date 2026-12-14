@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--engine',choices=('webkit','chromium'),default='webkit');p.add_argument('--case',choices=('normal','forced','missing'),default='normal');a=p.parse_args()
-OUT=ROOT/'artifacts/active/WP06-004';OUT.mkdir(parents=True,exist_ok=True)
+OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP06-004');OUT.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());identity='da92a86446be';owned=None;browser=context=page=pw=None;renamed=False
 passed=False;rows=[];errors=[];cleanup=[];observed=[];failure=None;palette_restored=False
 base='/mnt/user/sagemedia/OpenSageTV_Vibe_Tests/WP06-VobSub/VibeVobSubExternal-P06';ifo=base+'.ifo';held=ifo+'.palette-disabled'

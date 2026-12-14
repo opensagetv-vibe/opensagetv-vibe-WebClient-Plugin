@@ -7,7 +7,7 @@ preserve partial failures for inspection rather than deleting user files.
 import argparse,hashlib,json,subprocess,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-output=ROOT/'artifacts/test-media/VIBE_ONE_PICTURE_DVD'
+output=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_ONE_PICTURE_DVD'
 work=None
 
 def run(args,**kwargs):

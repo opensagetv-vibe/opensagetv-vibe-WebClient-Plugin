@@ -36,7 +36,7 @@ elif not native.get('fullyLoaded') or (native.get('media') or {}).get('mediaFile
 settings=tomllib.loads((BRIDGE/'config/toolbox.local.toml').read_text(encoding='utf-8'))
 box=Toolbox(settings);capture=settings['capture']
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active'/args.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task;out.mkdir(parents=True,exist_ok=True)
 video=out/(stamp+'-cellular-vpn-menu.mp4');log=video.with_suffix('.ffmpeg.log')
 report={'route':'User-confirmed cellular/VPN','physicalHDMI':True,'realBLE':True,
         'physicalFingerGesture':False,'calibratedInputToPhoton':False,'keys':[],

@@ -6,7 +6,7 @@ import argparse,json,subprocess,tomllib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];BRIDGE=ROOT.parent/'ESP32-IOS-Bridge'
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('report',type=Path);a=p.parse_args()
-path=a.report.resolve(strict=True);base=(ROOT/'artifacts/active/WEB-121').resolve()
+path=a.report.resolve(strict=True);base=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121')).resolve()
 if path.parent!=base or path.is_symlink():p.error('Exact task-owned WEB-121 report required')
 r=json.loads(path.read_text(encoding='utf-8'));video=Path(r.get('video','')).resolve(strict=True)
 if not r.get('captureCompleted') or video.parent!=base or video.stem!=path.stem or video.is_symlink():

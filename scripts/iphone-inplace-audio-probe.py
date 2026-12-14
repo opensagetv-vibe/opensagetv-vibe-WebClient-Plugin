@@ -14,7 +14,7 @@ import wireless_inspect as W
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 identity='123c8282e1ee';stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active/WEB-014';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-014');out.mkdir(parents=True,exist_ok=True)
 report=dict(utc=datetime.now(timezone.utc).isoformat(),passed=False,physicalPhone=True,
  navigation='Existing public MCP setup',inputReplayed=False,samples=[])
 def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True,timeout=8)

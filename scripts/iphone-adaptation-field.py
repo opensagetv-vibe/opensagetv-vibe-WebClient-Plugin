@@ -34,7 +34,7 @@ if a.ceiling and (a.drain or a.network_pressure or a.latency_pressure or a.press
 deadline = datetime.fromisoformat(a.deadline_utc.replace('Z', '+00:00'))
 assert deadline.tzinfo and 120 < (deadline - datetime.now(timezone.utc)).total_seconds() <= 14400
 identity, fixture = '123c8282e1ee', 20893
-out = ROOT / 'artifacts/active/WEB-127'
+out = (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-127')
 out.mkdir(parents=True, exist_ok=True)
 stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 path = out / (stamp + '-iphone-native-adaptation.json')

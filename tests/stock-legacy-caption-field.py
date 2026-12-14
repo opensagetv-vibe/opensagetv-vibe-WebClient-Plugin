@@ -17,7 +17,7 @@ p.add_argument('--trace',action='store_true',help='Temporarily enable existing p
 a=p.parse_args();identity='da92a86446be';owned=None;page=None;context=None;browser=None;pw=None
 borrowed=False;restore_attempted=False;stop_attempted=False;rows=[];errors=[];cleanup=[];passed=False;failure={}
 trace_before=None;trace_changed=False
-OUT=ROOT/'artifacts/active/WP05-003';OUT.mkdir(parents=True,exist_ok=True)
+OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP05-003');OUT.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,**values),mcp=True,timeout=60 if action=='media.seek' else 30)
 def api(action,**values):

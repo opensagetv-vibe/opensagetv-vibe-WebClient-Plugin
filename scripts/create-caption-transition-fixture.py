@@ -9,7 +9,7 @@ import argparse,hashlib,importlib.util,json,struct,subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-OUTPUT=ROOT/'artifacts/test-media/VIBE_CAPTION_PMT'
+OUTPUT=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_CAPTION_PMT'
 NAME='VibeCaptions-English-Spanish-PMT.ts'
 spec=importlib.util.spec_from_file_location('vectors',ROOT/'scripts/parity/generate_fixtures.py')
 V=importlib.util.module_from_spec(spec);spec.loader.exec_module(V)

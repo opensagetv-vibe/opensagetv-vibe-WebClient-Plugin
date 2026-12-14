@@ -22,7 +22,7 @@ cfg = C.configuration()
 engine = os.environ.get('SAGETV_BROWSER_ENGINE', 'chromium')
 if engine not in ('chromium', 'webkit'):
     raise SystemExit('Supported browser required')
-OUT = ROOT/'artifacts/active/WEB-127'
+OUT = (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-127')
 OUT.mkdir(parents=True, exist_ok=True)
 identity = 'da92a86446be'
 owned = None

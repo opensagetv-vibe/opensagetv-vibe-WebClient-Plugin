@@ -31,7 +31,7 @@ if a.action=='live-7.1':
     air=[r for r in guide.get('airings',[]) if r.get('channelNumber')=='7.1' and r.get('currentlyAiring')]
     if len(air)!=1 or air[0].get('manualRecord'):raise RuntimeError('Reviewed live channel unavailable; no tune')
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-folder=ROOT/'artifacts/active/WEB-121';folder.mkdir(parents=True,exist_ok=True)
+folder=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121');folder.mkdir(parents=True,exist_ok=True)
 path=folder/(stamp+'-vpn-'+a.action+'.json');video=path.with_suffix('.mp4');log=path.with_suffix('.ffmpeg.log')
 report=dict(action=a.action,route='Operator-confirmed cellular/VPN',physicalHDMI=True,
             initialSourceMediaId=20905,requestedChannel='7.1' if a.action=='live-7.1' else None,

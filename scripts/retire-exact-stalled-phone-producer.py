@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration()
-job=json.loads((ROOT/'artifacts/active/WP11-008/20261119T120802Z-iphone-growing-recording.json').read_text(encoding='utf-8'))
+job=json.loads(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP11-008/20261119T120802Z-iphone-growing-recording.json')).read_text(encoding='utf-8'))
 producer=job['startup']['session']
 if producer!='d32809033c0f4f08bdd567bf146482d3' or job['ownership']['mediaId']!=84256 or 'Owned producer Stop unknown; no replay' not in job.get('cleanup',[]):raise RuntimeError('Exact owned deadlock proof absent')
 a=C.activity(cfg);contexts=C.request(cfg,'/v1/control',dict(action='ui.list'),mcp=True)['contexts']
@@ -30,7 +30,7 @@ if p.exists():
  os.kill(root,signal.SIGKILL)
 print(json.dumps(dict(ownedProcessTreeReleased=True,pids=[child,root],publicStopReplayed=False,proof=proof)))
 '''
-out=ROOT/'artifacts/active/WP11-008'/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-exact-stalled-producer-cleanup.json')
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP11-008')/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-exact-stalled-producer-cleanup.json')
 plan=dict(producer=producer,mediaId=84256,pids=[7468,7474],intent=True)
 with out.open('x',encoding='utf-8') as f:json.dump(plan,f,indent=2)
 with C.ssh(cfg) as ssh:

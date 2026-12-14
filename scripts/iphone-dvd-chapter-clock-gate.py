@@ -26,7 +26,7 @@ def guard():
     return n
 if guard().get('dvdMenu') is not True:raise SystemExit('Require reviewed canonical root menu; no automatic Root/Watch')
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active/WP08-004'/(stamp+'-iphone-dvd-chapter-clock.json');out.parent.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP08-004')/(stamp+'-iphone-dvd-chapter-clock.json');out.parent.mkdir(parents=True,exist_ok=True)
 report={'utc':datetime.now(timezone.utc).isoformat(),'passed':False,'physicalPhone':True,
         'physicalFingerGesture':False,'navigation':'One BLE Select; public MCP Next Chapter test setup',
         'inputReplayed':False,'samples':[],'nextChapterSubmitted':False}

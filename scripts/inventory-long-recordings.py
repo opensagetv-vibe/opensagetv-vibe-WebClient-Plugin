@@ -31,7 +31,7 @@ report=dict(readOnly=True,complete=expected==final==len(rows),expected=expected,
     largest=[{k:r.get(k) for k in ('id','title','duration','recording')}
         for r in sorted(rows.values(),key=lambda r:r.get('duration',0),reverse=True)[:10]],
     durationIs='public Airing duration; not an independently probed source-file duration')
-out=ROOT/'artifacts/active/WP11-008';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP11-008');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-catalogue-inventory.json')
 path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(dict(complete=report['complete'],covered=len(rows),expected=expected,

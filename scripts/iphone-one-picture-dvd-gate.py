@@ -22,7 +22,7 @@ parser.add_argument('--task',choices=('WP08-006','WEB-092','WEB-093','WEB-023'),
 options=parser.parse_args()
 if not 10<=options.hold_seconds<=120:parser.error('Hold must remain10..120seconds')
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active'/options.task/(stamp+'-iphone-one-picture.json');out.parent.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/options.task/(stamp+'-iphone-one-picture.json');out.parent.mkdir(parents=True,exist_ok=True)
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,inputReplayed=False,
             menuVideoPictures=1,fixtureGenerated=True,menuHoldSeconds=options.hold_seconds,samples=[],rows=[])
 def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,**values),mcp=True,timeout=15)

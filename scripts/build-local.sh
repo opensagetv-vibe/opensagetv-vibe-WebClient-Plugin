@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build/manual"
+python3 "$ROOT/workspace.py" >/dev/null
+BUILD="$ROOT/../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual"
 SERVLET_JAR="${SERVLET_API_JAR:-/usr/share/java/servlet-api.jar}"
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(sed -n 's/^SOURCE_DATE_EPOCH=//p' "$ROOT/release.properties" | head -n 1)}"
 if [[ ! -f "$SERVLET_JAR" ]]; then
@@ -9,7 +10,7 @@ if [[ ! -f "$SERVLET_JAR" ]]; then
   exit 2
 fi
 rm -rf "$BUILD"
-mkdir -p "$ROOT/dist" "$BUILD/classes" "$BUILD/war/WEB-INF/classes"
+mkdir -p "$ROOT/../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist" "$BUILD/classes" "$BUILD/war/WEB-INF/classes"
 WEBSOCKET_CP="$(python3 "$ROOT/scripts/prepare-websocket.py" "$BUILD/war/WEB-INF/lib")"
 javac --release 8 -cp "$SERVLET_JAR:$WEBSOCKET_CP" -d "$BUILD/classes" $(find "$ROOT/src/main/java" -name '*.java')
 cp -a "$ROOT/src/main/webapp/." "$BUILD/war/"
@@ -23,7 +24,7 @@ fi
 # plugin supports, while the Python path retains sorted entries, a fixed UTC
 # timestamp and stable permissions. Compiler-emitted class bytes can differ
 # across JDK versions; compare reproducibility within a recorded toolchain.
-python3 - "$BUILD/war" "$ROOT/dist/SageTVWebPlayer.war" "$SOURCE_DATE_EPOCH" <<'PY'
+python3 - "$BUILD/war" "$ROOT/../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war" "$SOURCE_DATE_EPOCH" <<'PY'
 from pathlib import Path
 import time
 import zipfile
@@ -46,4 +47,4 @@ with zipfile.ZipFile(
         entry.external_attr = 0o100644 << 16
         archive.writestr(entry, path.read_bytes())
 PY
-echo "Built $ROOT/dist/SageTVWebPlayer.war"
+echo "Built $ROOT/../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war"

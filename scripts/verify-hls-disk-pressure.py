@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 name='vibe-web102-'+stamp.lower();label='org.opensagetv.vibe.task=WEB-102'
-out=ROOT/'artifacts/active/WEB-102';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-102');out.mkdir(parents=True,exist_ok=True)
 path=out/(stamp+'-isolated-disk-pressure.json')
 report=dict(passed=False,serverMutation=False,physicalBrowser=False,network=False,
             privateTmpfsBytes=192*1024*1024,containerName=name)

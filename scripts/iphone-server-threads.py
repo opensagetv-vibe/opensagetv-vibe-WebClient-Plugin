@@ -17,7 +17,7 @@ if activity.get('recordingCount')!=0 or activity.get('connectedClientCount')!=0 
 result=C.request(cfg,'/v1/control',{'action':'diagnostics.threads'},mcp=True)
 if not result.get('ok') or result.get('schemaVersion')!=1:raise RuntimeError('Bounded diagnostic unavailable')
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active'/options.task/(stamp+'-stock232-threads.json')
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/options.task/(stamp+'-stock232-threads.json')
 out.parent.mkdir(parents=True,exist_ok=True)
 with out.open('x',encoding='utf-8') as f:json.dump(result,f,indent=2);f.write('\n')
 print(json.dumps({'threadSnapshot':str(out),'threads':len(result['threads']),'total':result['totalThreads'],'truncated':result['truncated']}))

@@ -1,5 +1,10 @@
 # P02 completion report — SageTV Web Player 3.2.5
 
+> Storage update (2026-12-09, STOCK-CLEANUP-001): completed raw `.log`
+> files were retired recoverably under `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/legacy-project/`.
+> The phase results and structured evidence remain here. Historical raw-log
+> references below describe the original run; they are not required live files.
+
 Date: 2026-09-24
 
 P02 is complete at its local shared-architecture exit gate. All eight WP02 tasks are DONE. This checkpoint intentionally does not advertise Teletext, DVB bitmap, PGS, VobSub or general text-subtitle decoders; those remain P03/P04/P06.

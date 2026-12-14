@@ -5,10 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser();p.add_argument('--output',required=True);p.add_argument('--refresh',action='store_true');args=p.parse_args()
 target=(ROOT/args.output).resolve()
-assert target.is_relative_to((ROOT/'artifacts/results/WEB-139').resolve())
+assert target.is_relative_to((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-139').resolve())
 if target.exists():assert args.refresh and json.loads(target.read_text())['task']=='WEB-139 / ADAPT-003'
 rows=[]
-for path in sorted((ROOT/'artifacts/active/WEB-139').glob('*-installed-playback.json')):
+for path in sorted(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139')).glob('*-installed-playback.json')):
     raw=path.read_bytes();report=json.loads(raw)
     item=dict(file=path.name,sha256=hashlib.sha256(raw).hexdigest(),passed=report['passed'],
               error=report.get('error'),runtimeOptInRestored=report.get('runtimeOptInRestored'),
@@ -33,7 +33,7 @@ for path in sorted((ROOT/'artifacts/active/WEB-139').glob('*-installed-playback.
 output=dict(task='WEB-139 / ADAPT-003',physicalPhone=False,physicalVpn=False,androidImplementation=False,
             policy='All recorded verdicts retained; failed/intermediate runs are not promoted to PASS.',runs=rows)
 output['dvdRuns']=[]
-for path in sorted((ROOT/'artifacts/active/WEB-139').glob('*-search.json')):
+for path in sorted(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139')).glob('*-search.json')):
     raw=path.read_bytes();r=json.loads(raw)
     item={k:r[k] for k in ('passed','engine','stv','requestedEncoder','sourceOverride','diagnosticProbe','chapterOnly','chapterTransitions','commands','cleanup','errors','stage','failure','actualProducer') if k in r}
     item['rows']=[]
@@ -50,13 +50,13 @@ for path in sorted((ROOT/'artifacts/active/WEB-139').glob('*-search.json')):
     if r.get('clockObservations'):item['lastClockObservations']=r['clockObservations'][-10:]
     item.update(file=path.name,sha256=hashlib.sha256(raw).hexdigest());output['dvdRuns'].append(item)
 target.parent.mkdir(parents=True,exist_ok=True);target.write_text(json.dumps(output,indent=2)+'\n')
-logs=[('full-web-validator',ROOT/'artifacts/active/WEB-139/validator-final.log','Validation OK'),
-      ('final-focused-web139',ROOT/'artifacts/active/WEB-139/focused-final.log','PASS connection hardware cache'),
-      ('cache-regressions',ROOT/'artifacts/active/WEB-139/cache-tests.log','PASS connection hardware cache'),
-      ('bounded-dvd-retry',ROOT/'artifacts/active/WEB-139/dvd-cache.log','PASS cached-probe retry'),
-      ('buffer-ui',ROOT/'artifacts/active/WEB-139/browser-buffer.log','PASS webkit'),
-      ('pwa',ROOT/'artifacts/active/WEB-139/browser-pwa.log','PASS webkit'),
-      ('provider-full-suite',ROOT.parent/'opensagetv-vibe-FFmpeg-Plugin/artifacts/active/ADAPT-003/tests.log','LauncherSmokeTest PASS')]
+logs=[('full-web-validator',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139/validator-final.log'),'Validation OK'),
+      ('final-focused-web139',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139/focused-final.log'),'PASS connection hardware cache'),
+      ('cache-regressions',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139/cache-tests.log'),'PASS connection hardware cache'),
+      ('bounded-dvd-retry',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139/dvd-cache.log'),'PASS cached-probe retry'),
+      ('buffer-ui',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139/browser-buffer.log'),'PASS webkit'),
+      ('pwa',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-139/browser-pwa.log'),'PASS webkit'),
+      ('provider-full-suite',(ROOT.parents[1] if ROOT.parent.name=='projects' else ROOT.parent)/'workspace/opensagetv-vibe-FFmpeg-Plugin/tmp/active/ADAPT-003/tests.log','LauncherSmokeTest PASS')]
 checks=[]
 for name,path,witness in logs:
     raw=path.read_bytes();text=raw.decode();assert witness in text,(name,witness)
@@ -64,4 +64,4 @@ for name,path,witness in logs:
       witnesses=[line for line in text.splitlines() if 'PASS' in line or line=='Validation OK']))
 checks_path=target.with_name('CHECKS.json');assert args.refresh or not checks_path.exists()
 checks_path.write_text(json.dumps(dict(recordedExecutions=checks,additionalObservedPasses=['Five proxy unit tests including finite connection reuse','Python harness compilation','76 packaged assets / 230 Java8 classes / exact WAR and installer','18 served assets match source','Provider stock-source contract','Android task order/workspace mirror revision579 and manifest; task-only']),indent=2)+'\n')
-print(json.dumps(dict(output=str(target.relative_to(ROOT)),runs=len(rows),passingRuns=sum(r['passed'] for r in rows))))
+print(json.dumps(dict(output=str(target),runs=len(rows),passingRuns=sum(r['passed'] for r in rows))))

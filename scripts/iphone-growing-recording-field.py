@@ -18,7 +18,7 @@ parser.add_argument('--natural-completion',action='store_true',help='Keep owned 
 parser.add_argument('--channel',choices=('2.1','5.1','7.1','9.1','11.1','32.1'),help='Restrict the next independently free owned natural-completion capture')
 options=parser.parse_args()
 if options.channel and not options.natural_completion:parser.error('Channel restriction requires natural completion')
-out=ROOT/'artifacts/active/WP11-008';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP11-008');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');path=out/(stamp+'-iphone-growing-recording.json')
 report=dict(passed=False,physicalPhone=True,nativeCoreWatch=False,physicalFingerGesture=False,
  userAuthorizedTestRecording=True,acoustic=False,rows=[],cleanup=[])

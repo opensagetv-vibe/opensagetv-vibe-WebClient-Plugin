@@ -8,7 +8,7 @@ p=argparse.ArgumentParser();p.add_argument('--run-stock232',action='store_true')
 if not a.run_stock232:raise SystemExit('Explicit stock232 commissioning required')
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
-identity='da92a86446be';out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
+identity='da92a86446be';out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task;out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());rows=[];report={'passed':False,'rows':rows,'physicalPhone':False};owned=None
 def mcp(action,**values):return C.request(cfg,'/v1/control',{'action':action,**values},mcp=True)
 def observe(response):
@@ -130,4 +130,4 @@ finally:
  if owned:retire()
  report['finalActivity']=C.activity(cfg)
  path=out/(stamp+'-installed-settings.json');path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
- print(json.dumps({'passed':report['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+ print(json.dumps({'passed':report['passed'],'report':str(path)}),flush=True)

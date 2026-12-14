@@ -35,7 +35,7 @@ for name in ('miniclient.html', 'css/miniclient.css', 'js/miniclient.js',
 report={'passed': all(row['matchesSource'] for row in results), 'results': results}
 if args.output:
     target=(ROOT/args.output).resolve()
-    if not target.is_relative_to((ROOT/'artifacts/active').resolve()) or target.exists():
+    if not target.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()) or target.exists():
         raise RuntimeError('New task-owned active output path required')
     target.parent.mkdir(parents=True,exist_ok=True);target.write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report, indent=2))

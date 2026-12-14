@@ -23,7 +23,7 @@ a=p.parse_args()
 if a.source=='owned-mpeg2' and a.task!='WEB-103':p.error('Owned MPEG2 follow-up belongs to WEB-103')
 identity='da92a86446be';owned=None;page=None;context=None;browser=None;pw=None
 passed=False;failure={};cleanup=[];errors=[];samples=[];requests=[];observed=[];outcome=None;effective_plan={};codec_flags=[]
-out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task;out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 diagnostic=None
 def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True,timeout=30)
@@ -50,7 +50,7 @@ try:
     act=C.activity(cfg)
     if act.get('recordingCount')!=0 or act.get('connectedClientCount')!=0 or mcp('ui.list').get('contexts'):raise RuntimeError('Require independently idle server')
     if a.source=='owned-mpeg2':
-        baseline=json.loads((ROOT/'artifacts/active/WP11-008/20261119T174842Z-iphone-growing-recording.json').read_text(encoding='utf-8'))['ownership']
+        baseline=json.loads(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP11-008/20261119T174842Z-iphone-growing-recording.json')).read_text(encoding='utf-8'))['ownership']
         expected='/var/media/tv/DonkeyHodie-SwoopaRinoDuckDucksGreatAdventure-43081-0.ts'
         if baseline!={'mediaId':84394,'path':expected}:raise RuntimeError('Require exact prior owned test recording')
         info=C.request(cfg,'/SageTVWebPlayer/api/media?id=84394')

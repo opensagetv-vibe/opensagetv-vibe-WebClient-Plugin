@@ -28,7 +28,7 @@ a=p.parse_args();assert a.run_ubuntu225
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('c',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration('ubuntu_gpu')
-out=ROOT/'artifacts/active/WEB-158';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-158');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());target=out/(stamp+'-extended.json')
 r={'task':'WEB-158','passed':False,'physicalPhone':False,'actors':[],'isolatedFaults':not a.concurrent_only}
 actors=[];pool=ThreadPoolExecutor(max_workers=2);site=None;push_tokens=[]

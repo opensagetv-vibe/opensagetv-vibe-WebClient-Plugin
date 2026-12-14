@@ -10,7 +10,7 @@ remain available; no private Core property is advertised. Both preferences
 default off. The provider's fixed modern packaging-engine capability prevents
 global MIM policy from adding a second encode. See
 [current contract](../DVD_PROVIDER_CONTRACT.md) and
-[qualification](../../artifacts/results/WP15-002/RESULT.md).
+[qualification](../../../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WP15-002/RESULT.md).
 
 The dated table below preserves the **previous2026-11-20 boundary**. Its
 WP15-002 unavailable statement is historical, not the current implementation.

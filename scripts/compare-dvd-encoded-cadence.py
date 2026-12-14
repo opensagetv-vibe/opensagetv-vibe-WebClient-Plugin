@@ -56,7 +56,7 @@ with C.ssh(cfg) as client:
       elapsedSeconds=round(time.monotonic()-start,3),command=args,
       changedByThreshold={str(t):sum(v>t for v in diffs) for t in (.1,.25,.5,1,2)},
       differences=diffs,warningCount=error.count('incompatible video parameters'),stderrTail=error[-4000:])
-out=ROOT/'artifacts/active/WEB-099';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-099');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-content-cadence-'+a.case+'.json')
 with path.open('x',encoding='utf-8') as f:json.dump(report,f,indent=2)
 print(json.dumps(dict(path=str(path),frames=len(frames),changes=report['changedByThreshold'],warnings=report['warningCount'],first30=[round(v,3) for v in diffs[:30]])))

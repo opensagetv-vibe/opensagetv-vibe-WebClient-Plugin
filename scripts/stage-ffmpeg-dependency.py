@@ -13,8 +13,8 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 def stage():
     cfg=C.configuration()
     if not C.activity(cfg).get('safeToRestart'):raise RuntimeError('Independent idle server required')
-    plugin=ROOT.parent/'opensagetv-vibe-FFmpeg-Plugin'
-    runtime=ROOT.parent/'opensagetv-vibe-ffmpeg-mim'
+    plugin=ROOT.parent.parent / 'projects/opensagetv-vibe-FFmpeg-Plugin'
+    runtime=ROOT.parent.parent / 'projects/opensagetv-vibe-ffmpeg-mim'
     descriptor=ET.parse(plugin/'output/packages/SageTVFFmpegPluginLinux.xml').getroot()
     if descriptor.findtext('Identifier')!='SageTVFFmpegPluginLinux' or descriptor.findtext('Version')!='0.1.25':raise RuntimeError('Exact dependency candidate required')
     sources={p.name:p for p in (plugin/'output/packages').glob('*.zip')}
@@ -66,7 +66,7 @@ def stage():
             ftp.posix_rename(temporary,catalog)
     report=dict(pluginVersion='0.1.25',mimVersion='0.4.13',packages=3,hashesVerified=True,
         protectedStockFiles=protected.count(': OK'),beforeIniAndEngines=baseline.splitlines(),installation='PENDING_NORMAL_PLUGIN_MANAGER')
-    out=ROOT/'artifacts/results/WP08-006/MIM_DEPENDENCY_STAGE.json';out.parent.mkdir(parents=True,exist_ok=True)
+    out=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WP08-006/MIM_DEPENDENCY_STAGE.json';out.parent.mkdir(parents=True,exist_ok=True)
     with out.open('x',encoding='utf-8') as f:json.dump(report,f,indent=2)
     print(json.dumps(dict(pluginVersion='0.1.25',mimVersion='0.4.13',packages=3,protectedStockFiles=report['protectedStockFiles'],installation=report['installation'])))
 if __name__=='__main__':stage()

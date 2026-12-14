@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--profile',choices=('default',),required=True);a=p.parse_args()
-out=ROOT/'artifacts/active/WEB-097';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-097');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-completed-hls-'+a.profile+'.json')
 report=dict(passed=False,completedSource=True,physicalPhone=False,profile=a.profile,rows=[],cleanup=[]);owner=None
 def save():

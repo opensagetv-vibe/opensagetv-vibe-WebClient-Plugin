@@ -9,7 +9,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[1]
-ANDROID=Path(os.environ.get('SAGETV_ANDROID_REFERENCE',str(ROOT.parent/'opensagetv-vibe-android-client')))
+ANDROID=Path(os.environ.get('SAGETV_ANDROID_REFERENCE',str(ROOT.parent.parent / 'projects/opensagetv-vibe-android-client')))
 if not os.environ.get('SAGETV_ANDROID_REFERENCE') and not ANDROID.is_dir() and (ROOT.parent/'android-client').is_dir():
     ANDROID=ROOT.parent/'android-client' # Unified environment's stable bind name.
 DEST=ROOT/'docs/parity/CURRENT_ANDROID_INVENTORY.json'

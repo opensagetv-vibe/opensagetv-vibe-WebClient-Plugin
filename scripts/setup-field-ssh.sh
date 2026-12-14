@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$root/workspace.py" >/dev/null
 field_python=/opt/opensagetv-vibe/web-python/bin/python3
 test -x "$field_python"
 if [[ -n "${SAGETV_FIELD_SSH_WHEELHOUSE:-}" ]]; then

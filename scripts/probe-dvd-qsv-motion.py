@@ -39,7 +39,7 @@ with C.ssh(cfg) as client:
     progress=stdout.read().decode(errors='replace');error=stderr.read().decode(errors='replace')
     code=stdout.channel.recv_exit_status()
     report=dict(standalone=True,physicalPlaybackProof=False,case=a.case,exitCode=code,elapsedSeconds=round(time.monotonic()-started,3),command=args,progressTail=progress[-6000:],stderrTail=error[-6000:])
-out=ROOT/'artifacts/active/WEB-099';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-099');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-qsv-'+a.case+'.json')
 with path.open('x',encoding='utf-8') as f:json.dump(report,f,indent=2)
 print(json.dumps(dict(path=str(path),exitCode=code,elapsedSeconds=report['elapsedSeconds'],progress=progress[-450:],stderr=error[-1500:])))

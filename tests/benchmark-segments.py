@@ -1,7 +1,7 @@
 """Paced, stream-copy HLS/GOP publication experiment on owned WEB-136 sample."""
 import argparse,hashlib,json,subprocess,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'artifacts/active/WEB-136'
+ROOT=Path(__file__).resolve().parents[1];OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-136')
 p=argparse.ArgumentParser();p.add_argument('--sample',required=True);a=p.parse_args()
 sample=(ROOT/a.sample).resolve();assert sample.is_relative_to(OUT.resolve()) and sample.is_file() and not sample.is_symlink()
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());report={'componentOnly':True,'physicalPhone':False,'sampleSha256':hashlib.sha256(sample.read_bytes()).hexdigest(),'rows':[]}

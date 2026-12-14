@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
-OUT=ROOT/'artifacts/active/WEB-043';stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
+OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-043');stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 captured=json.loads((ROOT/'tests/fixtures/qsv-hls-startup-command.json').read_text(encoding='utf-8'))
 base=shlex.split(captured['encoderCommands'][-1]);fixture='/var/media/OpenSageTV_Vibe_Tests/VibeCaptionTest-1080i-CEA608-90s-2s.ts'
 if base[0]!='/opt/sagetv/server/plugins/SageTVFFmpegPlugin/runtime/ffmpeg.real' or base[base.index('-i')+1]!=fixture:

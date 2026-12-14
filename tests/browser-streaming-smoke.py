@@ -205,7 +205,7 @@ with sync_playwright() as p:
     assert request['expectedHlsSession']=='5'*32 and request['stream_videoKbps']=='700'
     assert 'Resume' in page.locator('#streamingResult').inner_text()
     passed('explicit DVD Apply uses existing profile endpoint/exact producer and reports submission, not presented video or forced Play')
-    out=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'build/test-results'));out.mkdir(parents=True,exist_ok=True)
+    out=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/test-results'));out.mkdir(parents=True,exist_ok=True)
     stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
     page.locator('#streamingPreferences').scroll_into_view_if_needed();page.screenshot(path=str(out/(stamp+'-streaming-settings-desktop.png')))
     page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(100)

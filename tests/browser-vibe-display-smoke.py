@@ -11,7 +11,7 @@ from contextlib import contextmanager
 import argparse, base64, json, mimetypes, os, re, subprocess, tempfile, zipfile
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'build/test-results'));OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/test-results'));OUT.mkdir(parents=True,exist_ok=True)
 count=0
 
 def passed(name):

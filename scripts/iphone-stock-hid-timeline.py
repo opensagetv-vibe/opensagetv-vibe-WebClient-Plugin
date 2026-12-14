@@ -23,7 +23,7 @@ if activity.get('recordingCount')!=0 or activity.get('connectedClientCount')!=0 
 if not mcp('captions.get',context=identity).get('stvFile','').endswith('/SageTV7.xml'):raise SystemExit('Require borrowed unmodified stock STV')
 if (mcp('ui.state',context=identity).get('media') or {}).get('mediaFileId')!=27166:raise SystemExit('Require exact long Nightline test source')
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active/WEB-049'/(stamp+'-stock-hid-timeline.json');out.parent.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-049')/(stamp+'-stock-hid-timeline.json');out.parent.mkdir(parents=True,exist_ok=True)
 report={'utc':datetime.now(timezone.utc).isoformat(),'passed':False,'physicalPhone':True,'physicalFingerGesture':False,'inputReplayed':False,'rows':[]}
 original=W.evaluate
 class Trigger:

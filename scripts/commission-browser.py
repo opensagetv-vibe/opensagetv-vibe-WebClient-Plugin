@@ -26,8 +26,8 @@ if not before.get('safeToRestart'):
     contexts=commission.request(cfg,'/v1/control',{'action':'ui.list'},mcp=True).get('contexts')
     if before.get('recordingCount')!=0 or before.get('connectedClientCount')!=0 or contexts!=['da92a86446be']:
         raise SystemExit('Commissioning requires idle server or only its exact owned test UI')
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-019')).resolve()
-if not OUT.is_relative_to((ROOT/'artifacts/active').resolve()):
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-019'))).resolve()
+if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):
     raise SystemExit('Commissioning captures must remain in project artifacts/active/<task>')
 OUT.mkdir(parents=True,exist_ok=True)
 owned=None;browser=None;counter=0
@@ -128,7 +128,7 @@ try:
                 trace=page.evaluate("()=>{clearInterval(TIMELINE_TIMER);return{inputs:TIMELINE_TRACE.map(r=>({...r,start:r.start-TIMELINE_T0,ack:r.ack==null?null:r.ack-TIMELINE_T0})),samples:TIMELINE_SAMPLES,stats:document.getElementById('stats').textContent}}")
                 trace_path=OUT/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-timeline.json')
                 trace_path.write_text(json.dumps(trace,indent=2)+'\n',encoding='utf-8')
-                respond({'timelineTrace':str(trace_path.relative_to(ROOT)),'inputs':trace['inputs']})
+                respond({'timelineTrace':str(trace_path),'inputs':trace['inputs']})
         elif action=='text':page.locator(item['selector']).fill(str(item['text']),timeout=5000)
         elif action=='wait':page.wait_for_timeout(max(0,min(10,float(item.get('seconds',1))))*1000)
         elif action=='viewport':
@@ -142,7 +142,7 @@ try:
         uis=commission.request(cfg,'/v1/control',{'action':'ui.list'},mcp=True)
         states=[commission.request(cfg,'/v1/control',{'action':'ui.state','context':name},mcp=True) for name in uis.get('contexts',[]) if name.replace(':','').lower()=='da92a86446be']
         state=commission.request(cfg,'/SageTVWebPlayer/api/miniclient?action=status&session='+owned) if action=='status' and owned else None
-        result={'capture':str(path.relative_to(ROOT)),'ui':states,'ownedSession':bool(owned),'errors':errors[-5:],'nativeState':state}
+        result={'capture':str(path),'ui':states,'ownedSession':bool(owned),'errors':errors[-5:],'nativeState':state}
         if action=='render-info':
             result['render']=page.evaluate("""()=>({viewport:[innerWidth,innerHeight,devicePixelRatio],canvas:[gfxCanvas.width,gfxCanvas.height],trace:window.GFX_TRACE?{commands:GFX_TRACE.commands,blend:GFX_TRACE.blend,samples:GFX_TRACE.samples,seen:GFX_TRACE.seen}:null,stats:document.getElementById('stats').textContent})""")
             result['browserMedia']=page.evaluate("""()=>({hlsVersion:window.Hls&&Hls.version,hlsSupported:!!(window.Hls&&Hls.isSupported()),mse:!!window.MediaSource,

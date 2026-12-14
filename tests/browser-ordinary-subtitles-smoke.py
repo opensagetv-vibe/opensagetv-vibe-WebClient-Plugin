@@ -51,7 +51,7 @@ with sync_playwright() as p:
  page.evaluate('TEST.time=2.2'); page.wait_for_function("document.querySelectorAll('#fileSubtitles .file-subtitle-cue').length===0",timeout=3000); passed('overlapping text cues expire independently at their authored end times')
  external=os.getenv('SAGETV_VOBSUB_CUE')
  if external:
-  source=Path(external).resolve();active=(ROOT/'artifacts/active/WP06-004').resolve()
+  source=Path(external).resolve();active=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP06-004')).resolve()
   if not source.is_relative_to(active) or source.is_symlink():raise ValueError('Owning genuine VobSub cue required')
   witness=json.loads(source.read_text(encoding='utf-8'));cue=witness['cue'];raw=base64.b64decode(cue['data'],validate=True)
   assert cue['owner']=='local_file' and cue['format']=='rgba-straight' and len(raw)==cue['rect'][2]*cue['rect'][3]*4

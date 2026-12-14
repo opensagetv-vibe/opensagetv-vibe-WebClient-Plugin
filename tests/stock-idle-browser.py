@@ -13,7 +13,7 @@ spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commissio
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source-client',action='store_true');args=p.parse_args()
 identity='da92a86446be';owned=None;page=None;context=None;browser=None;pw=None
-out=ROOT/'artifacts/active/WEB-092';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-092');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());report=dict(passed=False,stock232=True,physicalPhone=False,sourceClient=args.source_client,rows=[],receipts=0,errors=[],cleanup=[])
 def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True,timeout=10)
 def api(action):return C.request(cfg,'/SageTVWebPlayer/api/miniclient?action='+action+'&session='+owned,timeout=8)

@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 WEB=ROOT/'src/main/webapp'
 count=0
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-025'));OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-025')));OUT.mkdir(parents=True,exist_ok=True)
 STAMP=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 
 def passed(name):

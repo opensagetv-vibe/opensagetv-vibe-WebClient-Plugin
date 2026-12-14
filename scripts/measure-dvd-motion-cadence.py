@@ -11,10 +11,10 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('capture')
 a=p.parse_args()
 source=Path(a.capture).resolve(strict=True)
-folder=(ROOT/'artifacts/active/WEB-099').resolve(strict=True)
+folder=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-099')).resolve(strict=True)
 if source.parent!=folder or source.suffix!='.mp4' or source.is_symlink():
     raise RuntimeError('Require exact task-owned WEB-099 MP4')
-ffmpeg=ROOT.parent/'opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe'
+ffmpeg=ROOT.parent/'../workspace/opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe'
 # Exclude letterboxing, AssistiveTouch and overlay; downscale for robust motion
 # differences rather than counting lossy capture re-encoding noise as changes.
 command=[str(ffmpeg),'-hide_banner','-nostdin','-v','error','-i',str(source),

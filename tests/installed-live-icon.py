@@ -8,7 +8,7 @@ if not a.run_stock232:raise SystemExit('Explicit stock232 commissioning required
 c=runpy.run_path(str(ROOT/'scripts/commission-mobile.py'));cfg=c['configuration']()
 identity='da92a86446be';owned=None
 if not c['activity'](cfg)['safeToRestart']:raise SystemExit('Preserve existing recordings/clients')
-out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task;out.mkdir(parents=True,exist_ok=True)
 report={'passed':False,'physicalPhone':False,'physicalReceiver':False,'rows':[]}
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-'+uuid.uuid4().hex[:8]
 path=out/(stamp+'-installed-icons.json')
@@ -88,4 +88,4 @@ finally:
         try:c['request'](cfg,'/SageTVWebPlayer/api/miniclient',{'action':'stop','session':owned})
         except Exception:pass
     path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
-    print(json.dumps({'passed':report['passed'],'report':str(path.relative_to(ROOT))}))
+    print(json.dumps({'passed':report['passed'],'report':str(path)}))

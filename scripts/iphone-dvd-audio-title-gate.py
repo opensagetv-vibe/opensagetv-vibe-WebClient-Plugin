@@ -20,7 +20,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--capture-current-tone',choices=('english','spanish'),help='Read current owned feature audio only; no playback controls')
 options=parser.parse_args()
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active/WEB-014';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-014');out.mkdir(parents=True,exist_ok=True)
 report={'utc':datetime.now(timezone.utc).isoformat(),'passed':False,'physicalPhone':True,
         'navigation':'Existing public stock MCP test setup; not hardware key evidence',
         'physicalFingerGesture':False,'inputReplayed':False,'rows':[]}

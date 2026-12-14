@@ -8,7 +8,7 @@ import argparse,json,subprocess,tomllib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];BRIDGE=ROOT.parent/'ESP32-IOS-Bridge'
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('report',type=Path);a=p.parse_args()
-path=a.report.resolve();base=(ROOT/'artifacts/active/WEB-037').resolve()
+path=a.report.resolve();base=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-037')).resolve()
 if not path.is_relative_to(base):p.error('Require owning WEB037 report')
 report=json.loads(path.read_text(encoding='utf-8'));video=Path(report['video']).resolve()
 if video.parent!=base or not report.get('deliveryAndCaptureCompleted'):p.error('Require completed owned HDMI capture')

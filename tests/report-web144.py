@@ -4,12 +4,12 @@ from pathlib import Path
 from playback_measurement import event_to_picture
 
 ROOT=Path(__file__).resolve().parents[1]
-ACTIVE=ROOT/'artifacts/active/WEB-144'
+ACTIVE=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-144')
 rows=[];sources=[]
 for path in sorted(ACTIVE.glob('*-installed-playback.json')):
     if path.is_symlink():raise ValueError('Refuse linked evidence')
     data=json.loads(path.read_text())
-    sources.append({'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+    sources.append({'path':str(path),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
                     'passed':data.get('passed',False),'error':data.get('error'),
                     'finalActivity':data.get('finalActivity'),'finalSocketState':data.get('finalSocketState')})
     for original in data.get('rows',[]):
@@ -41,7 +41,7 @@ report={'task':'WEB-144','physicalPhone':False,'installedDefaultsChanged':False,
         'sources':sources,'rows':rows,'groups':groups,
         'boundary':'Control to real video-frame callback, plus same-browser start-event to callback. Neither equals Android OPENURL/FLUSH or physical HDMI.'}
 if not sources:raise ValueError('No active evidence; preserve the completed compact report after raw retirement')
-target=ROOT/'artifacts/results/WEB-144/COMPARISON.json'
+target=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-144/COMPARISON.json'
 target.parent.mkdir(parents=True,exist_ok=True)
 target.write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps({'sources':len(sources),'groups':groups},indent=2))

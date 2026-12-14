@@ -25,7 +25,7 @@ args = parser.parse_args()
 engines = args.engines.split(',')
 assert engines and all(v in ('chromium', 'webkit') for v in engines)
 target = Path(args.output).resolve()
-assert target.parent == (ROOT / 'artifacts/active/WEB-161').resolve()
+assert target.parent == ((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-161')).resolve()
 assert not target.exists(), 'Do not overwrite an existing experiment receipt'
 if args.vendor == 'base64:stdin':
     vendor = base64.b64decode(sys.stdin.buffer.read(3 * 1024 * 1024 + 1).strip(), validate=True)

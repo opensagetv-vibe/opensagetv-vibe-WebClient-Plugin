@@ -15,7 +15,7 @@ s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-m
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--engine',choices=('chromium','webkit'),required=True)
 a=p.parse_args();identity='da92a86446be';airing_id=32620
-out=ROOT/'artifacts/active/WEB-080';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-080');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());path=out/(stamp+'-'+a.engine+'-future-record.json')
 report=dict(passed=False,engine=a.engine,physicalPhone=False,realStock232=True,airingId=airing_id,
     userAuthorizedTestRecording=True,rows=[],cleanup=[],retirementReadFailures=[])

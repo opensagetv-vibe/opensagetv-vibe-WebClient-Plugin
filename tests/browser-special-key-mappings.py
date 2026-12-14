@@ -11,8 +11,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path(os.environ.get('SAGETV_ARTIFACT_DIR', ROOT / 'artifacts/active/WEB-112')).resolve()
-if not OUT.is_relative_to((ROOT / 'artifacts/active').resolve()):
+OUT = Path(os.environ.get('SAGETV_ARTIFACT_DIR', (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-112'))).resolve()
+if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):
     raise RuntimeError('Owning active task output required')
 OUT.mkdir(parents=True, exist_ok=True)
 spec = importlib.util.spec_from_file_location('fixture', ROOT / 'tests/browser-vibe-display-smoke.py')

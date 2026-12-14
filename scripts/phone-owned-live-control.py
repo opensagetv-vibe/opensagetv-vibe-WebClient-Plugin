@@ -9,7 +9,7 @@ s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-m
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--ownership-report',type=Path,required=True)
 p.add_argument('--operation',choices=('Back','TV','stop'),required=True);a=p.parse_args()
-base=(ROOT/'artifacts/active/WEB-121').resolve();path=a.ownership_report.resolve(strict=True)
+base=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121')).resolve();path=a.ownership_report.resolve(strict=True)
 if path.parent!=base or path.is_symlink():p.error('Exact active owning VPN report required')
 owned=json.loads(path.read_text(encoding='utf-8'));identity='123c8282e1ee'
 if owned.get('action')!='live-7.1' or not owned.get('intent') or not owned.get('receipt',{}).get('accepted'):

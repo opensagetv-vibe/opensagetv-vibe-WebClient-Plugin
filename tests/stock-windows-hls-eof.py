@@ -27,16 +27,16 @@ assert not a.run_stock176 or a.task=='WEB-164' and a.encoder=='amf','Exact nativ
 assert a.encoder!='amf' or a.run_stock176,'AMF cannot silently retarget Intel'
 assert a.task!='WEB-164' or a.run_stock176,'AMD task cannot retarget Intel'
 assert a.task not in ('WEB-163','WEB-164') or not a.candidate_playback,'Installed hardware acceptance must not inject a candidate'
-android=ROOT.parent/'opensagetv-vibe-android-client'
+android=ROOT.parent.parent / 'projects/opensagetv-vibe-android-client'
 if not android.is_dir():android=ROOT.parent/'android-client'
-data=tomllib.loads((android/'config/firetv.toml').read_text())
+data=tomllib.loads((android/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml').read_text())
 cfg=data['servers']['windows_amd' if a.run_stock176 else 'windows_fixed']
 assert cfg['address']==('192.168.10.176' if a.run_stock176 else '192.168.10.185') and cfg['stock'] is True
 base='http://'+cfg['address']+':8080/SageTVWebPlayer/'
 user=cfg.get('web_username') or data['servers']['vibe']['web_username']
 password=cfg.get('web_password') or data['servers']['vibe']['web_password']
 owned=None;page=None;cleanup=[];rows=[];failure=None;stage='idle-preflight';completed=False;vendor_sha=None
-out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task;out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 
 def request(path,values=None,mcp=False):

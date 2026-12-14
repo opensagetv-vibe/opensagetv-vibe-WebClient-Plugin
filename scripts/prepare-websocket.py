@@ -3,7 +3,7 @@ import hashlib,json,sys,urllib.request,shutil,zipfile,io
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 lock=json.loads((ROOT/'third_party/websocket-dependencies.json').read_text())
-cache=ROOT/'.deps/websocket'/lock['version'];cache.mkdir(parents=True,exist_ok=True)
+cache=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/deps/websocket'/lock['version'];cache.mkdir(parents=True,exist_ok=True)
 paths=[]
 for row in lock['artifacts']:
  name=row['name']+'-'+lock['version']+'.jar';path=cache/name

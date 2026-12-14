@@ -1,5 +1,10 @@
 # SageTV WebPlayer — P01 completion checkpoint, revision 3
 
+> Storage update (2026-12-09, STOCK-CLEANUP-001): completed raw `.log`
+> files were retired recoverably under `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/legacy-project/`.
+> The phase results and structured evidence remain here. Historical raw-log
+> references below describe the original run; they are not required live files.
+
 Dated current update2026-11-17: WP01-004 actual pinned mpegts.js1.8.0 and
 hls.js1.7.3 MSE start/advance/Pause/resume now PASS on stock232/Chromium.
 See artifacts/results/WEB-020/REAL_VENDOR_MSE.md and current TASKS ledger.

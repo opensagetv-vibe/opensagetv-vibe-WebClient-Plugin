@@ -14,7 +14,7 @@ import wireless_inspect as W
 from field_hid import InputOwner
 s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration();identity='123c8282e1ee'
-out=ROOT/'artifacts/active/WP05-006';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP05-006');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');path=out/(stamp+'-iphone-original-cea.json')
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,originalBroadcastPrefix=True,
             exportsCaptionPayload=False,inputReplayed=False,rows=[],cleanup=[])

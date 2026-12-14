@@ -13,9 +13,9 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 
 def main():
     cfg=C.configuration()
-    before=json.loads((ROOT/'artifacts/results/WP08-006/MIM_DEPENDENCY_STAGE.json').read_text())
-    plugin=ROOT.parent/'opensagetv-vibe-FFmpeg-Plugin'
-    runtime=ROOT.parent/'opensagetv-vibe-ffmpeg-mim'
+    before=json.loads((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WP08-006/MIM_DEPENDENCY_STAGE.json').read_text())
+    plugin=ROOT.parent.parent / 'projects/opensagetv-vibe-FFmpeg-Plugin'
+    runtime=ROOT.parent.parent / 'projects/opensagetv-vibe-ffmpeg-mim'
     owned={
         '/opt/sagetv/server/plugins/SageTVFFmpegPlugin/runtime/ffmpeg_MIM':runtime/'output/linux-x64/ffmpeg_MIM',
         '/opt/sagetv/server/JARs/SageTVFFmpegPlugin.jar':plugin/'output/packages/SageTVFFmpegPlugin.jar',
@@ -33,7 +33,7 @@ def main():
     matched={path:actual.get(path)==digest for path,digest in expected.items()}
     report=dict(checkedUtc=datetime.now(timezone.utc).isoformat(),passed=all(matched.values()) and version=='SageTV FFmpeg MIM 0.4.13 (linux-x64)' and protected.count(': OK')==20,
                 stockFiles=protected.count(': OK'),mimVersion=version,hashes=actual,matches=matched,activity=C.activity(cfg),readOnly=True)
-    out=ROOT/'artifacts/active/WP08-006'/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-dependency-verification.json')
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP08-006')/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-dependency-verification.json')
     out.parent.mkdir(parents=True,exist_ok=True)
     with out.open('x',encoding='utf-8') as f:json.dump(report,f,indent=2)
     print(json.dumps(dict(passed=report['passed'],stockFiles=report['stockFiles'],mimVersion=version,matches=matched,report=str(out))))

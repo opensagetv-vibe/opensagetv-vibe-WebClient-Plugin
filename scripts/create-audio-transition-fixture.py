@@ -10,7 +10,7 @@ import hashlib, importlib.util, json, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT/'artifacts/test-media/VIBE_AUDIO_PMT'
+OUTPUT = ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_AUDIO_PMT'
 NAME = 'VibeAudio-PMT-Mono-to-51.ts'
 
 

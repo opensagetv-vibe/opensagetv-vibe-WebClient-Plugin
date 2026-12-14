@@ -11,7 +11,7 @@ identity='da92a86446be';owned=None;complete=False;results=[];errors=[];last_stat
 parser=argparse.ArgumentParser();parser.add_argument('--task',default='WEB-021');parser.add_argument('--engine',choices=('chromium','webkit'),default='chromium');args=parser.parse_args()
 import re
 assert re.fullmatch(r'WEB-\d{3}',args.task)
-stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());OUT=ROOT/'artifacts/active'/args.task;OUT.mkdir(parents=True,exist_ok=True)
+stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task;OUT.mkdir(parents=True,exist_ok=True)
 def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,**values),mcp=True)
 def gate(label,**detail):results.append(dict(gate=label,passed=True,**detail));print('PASS '+label,flush=True)
 def observe(response):

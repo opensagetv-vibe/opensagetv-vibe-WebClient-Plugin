@@ -15,7 +15,7 @@ from field_hid import InputOwner
 from ble_hid import call
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
-out=ROOT/'artifacts/active/WEB-023';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-023');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');path=out/(stamp+'-iphone-input.json')
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,syntheticFocusAndEditorSetup=True,rows=[],cleanup=[])
 def save():path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')

@@ -18,7 +18,7 @@ from field_hid import InputOwner
 s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration();identity='123c8282e1ee'
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active/WP11-008'/(stamp+'-iphone-recording-changeover.json');out.parent.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP11-008')/(stamp+'-iphone-recording-changeover.json');out.parent.mkdir(parents=True,exist_ok=True)
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,nativeCoreWatch=True,acoustic=False,rows=[],cleanup=[])
 original=W.evaluate
 class Trigger:

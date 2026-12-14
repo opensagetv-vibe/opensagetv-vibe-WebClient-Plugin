@@ -18,7 +18,7 @@ p.add_argument('--seconds',type=int,default=60)
 a=p.parse_args()
 if a.media_id<=0 or not 15<=a.seconds<=180:p.error('Positive exact media and15..180s required')
 cfg=C.configuration();identity='123c8282e1ee'
-out=ROOT/'artifacts/active/WEB-121'/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-vpn-phone-health.json')
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121')/(datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-vpn-phone-health.json')
 out.parent.mkdir(parents=True,exist_ok=True)
 report=dict(passed=False,readOnly=True,physicalPictureProof=False,
             route='Operator-confirmed cellular/VPN; not independently measured carrier',

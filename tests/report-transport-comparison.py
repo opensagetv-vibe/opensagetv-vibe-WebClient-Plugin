@@ -1,15 +1,15 @@
 """Compact existing WEB-136 evidence without converting failed rows to PASS."""
 import argparse,hashlib,json,statistics
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];ACTIVE=ROOT/'artifacts/active/WEB-136'
+ROOT=Path(__file__).resolve().parents[1];ACTIVE=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-136')
 p=argparse.ArgumentParser();p.add_argument('--baseline',required=True);a=p.parse_args()
 baseline=(ROOT/a.baseline).resolve();assert baseline.is_relative_to(ACTIVE.resolve())
 comparison=json.loads(baseline.read_text());sources=[];rows=[]
-for path in sorted([*ACTIVE.glob('*-installed-playback.json'),*(ROOT/'artifacts/active/WEB-137').glob('*-installed-playback.json')]):
- data=json.loads(path.read_text());sources.append({'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
+for path in sorted([*ACTIVE.glob('*-installed-playback.json'),*((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-137')).glob('*-installed-playback.json')]):
+ data=json.loads(path.read_text());sources.append({'path':str(path),'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
  for row in data.get('rows',[]):
   item={k:row.get(k) for k in ('engine','mode','bufferPreset','seekPath','actual','browserEngine','startupWallMs','firstFrameMs','watchControlMs','producerTiming','seeks','passed','skipped','reason')}
-  item.update(report=str(path.relative_to(ROOT)),build=data.get('build',data.get('warSha256')),completePass=data.get('passed',False),error=data.get('error'),cleanupVerified=bool(data.get('finalActivity',{}).get('safeToRestart')) and data.get('finalSocketState',{}).get('activeWriters')==0)
+  item.update(report=str(path),build=data.get('build',data.get('warSha256')),completePass=data.get('passed',False),error=data.get('error'),cleanupVerified=bool(data.get('finalActivity',{}).get('safeToRestart')) and data.get('finalSocketState',{}).get('activeWriters')==0)
   item['slowControls']=[{k:c.get(k) for k in ('action','elapsedMs','workerMs','connectMs','headersMs','error')} for c in data.get('controls',[]) if c.get('elapsedMs',0)>1000 or c.get('error')]
   rows.append(item)
 def distribution(values):
@@ -33,7 +33,7 @@ for path in sorted(ACTIVE.glob('*-framing.json')):
   # A corrected prototype must keep its original failures in the summary.
  framing.append({'report':path.name,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'completed':data.get('completed'),'delayMoov':data.get('delayMoov',False),'activeProcessesAtEnd':data.get('activeProcessesAtEnd'),'groups':groups})
 segments=[{'report':p.name,**json.loads(p.read_text())} for p in sorted(ACTIVE.glob('*-segments.json'))]
-report={'schemaVersion':1,'task':'WEB-136','physicalPhone':False,'baseline':str(baseline.relative_to(ROOT)),'regularSummary':summary,'runs':rows,'framing':framing,'segments':segments,'sources':sources}
-target=ROOT/'artifacts/results/WEB-136/METRICS.json';target.parent.mkdir(parents=True,exist_ok=True)
+report={'schemaVersion':1,'task':'WEB-136','physicalPhone':False,'baseline':str(baseline),'regularSummary':summary,'runs':rows,'framing':framing,'segments':segments,'sources':sources}
+target=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-136/METRICS.json';target.parent.mkdir(parents=True,exist_ok=True)
 if target.exists():assert json.loads(target.read_text()).get('task')=='WEB-136'
 target.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({'regularSummary':summary,'componentReports':len(framing),'installedReports':len(sources)},indent=2))

@@ -46,8 +46,9 @@ class OwnedWindowsPaths(unittest.TestCase):
         with self.assertRaises(ValueError):progress_directory('ffmpeg -progress C:/Temp/x/progress.log','../x')
     def test_native185_uses_explicit_enrollment_and_reject_trust(self):
         with tempfile.TemporaryDirectory() as directory:
-            parent=Path(directory);root=parent/'web';root.mkdir()
-            config=parent/'opensagetv-vibe-android-client/config';config.mkdir(parents=True)
+            parent=Path(directory);root=parent/'projects/web';root.mkdir(parents=True)
+            (parent/'projects/opensagetv-vibe-android-client').mkdir()
+            config=parent/'workspace/opensagetv-vibe-android-client/persistent/config';config.mkdir(parents=True)
             path=config/'firetv.toml'
             initial='[servers.windows_fixed]\naddress="192.168.10.185"\nstock=true\nwindows_ssh_username="fixture-user"\nwindows_ssh_password="fixture-secret"\n'
             path.write_text(initial)
@@ -67,8 +68,9 @@ class OwnedWindowsPaths(unittest.TestCase):
                 with self.assertRaises(ValueError):WindowsEncoderEvidence(root,'a'*32,'production')
     def test_native185_auth_failure_closes_only_its_connection(self):
         with tempfile.TemporaryDirectory() as directory:
-            parent=Path(directory);root=parent/'web';root.mkdir()
-            config=parent/'android-client/config';config.mkdir(parents=True)
+            parent=Path(directory);root=parent/'projects/web';root.mkdir(parents=True)
+            (parent/'projects/opensagetv-vibe-android-client').mkdir()
+            config=parent/'workspace/opensagetv-vibe-android-client/persistent/config';config.mkdir(parents=True)
             (config/'firetv.toml').write_text('[servers.windows_fixed]\naddress="192.168.10.185"\nstock=true\nwindows_ssh_username="x"\nwindows_ssh_password="y"\n')
             client=MagicMock();client.connect.side_effect=RuntimeError('fixture refusal')
             fake=SimpleNamespace(SSHClient=lambda:client,RejectPolicy=object)

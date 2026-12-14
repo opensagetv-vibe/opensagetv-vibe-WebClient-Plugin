@@ -23,7 +23,7 @@ profile_encoder=os.environ.get('SAGETV_DVD_RECONFIGURE_ENCODER','software')
 if profile_encoder not in ('software','qsv'):raise RuntimeError('Unsupported field encoder')
 if production_apply and not (reconfigure and current_position):raise RuntimeError('Production Apply requires same-position profile probe')
 if (current_position or paused_probe) and not reconfigure:raise RuntimeError('Profile probe required')
-out=ROOT/'artifacts/active'/('WEB-108' if reconfigure else 'WP08-004');out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/('WEB-108' if reconfigure else 'WP08-004');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());report=dict(passed=False,realStock232=True,physicalIPhone=False,engine=engine,rows=[],samples=[],errors=[],cleanup=[])
 def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True,timeout=60 if action=='media.seek' else 10)
 def api(action,**v):

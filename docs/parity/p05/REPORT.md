@@ -1,5 +1,10 @@
 # P05 report — Stock SageTV CC authority and virtual CC1/CC2
 
+> Storage update (2026-12-09, STOCK-CLEANUP-001): completed raw `.log`
+> files were retired recoverably under `workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/legacy-project/`.
+> The phase results and structured evidence remain here. Historical raw-log
+> references below describe the original run; they are not required live files.
+
 ## Current2026-11-19 audit
 
 WP05-006 is complete within its documented audit acceptance: real original

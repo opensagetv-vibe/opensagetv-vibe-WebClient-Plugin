@@ -24,7 +24,7 @@ options=parser.parse_args()
 if options.capture_visible and not options.fullscreen:parser.error('--capture-visible requires --fullscreen')
 if options.seek_bounce and not options.eof_only:parser.error('--seek-bounce requires --eof-only')
 if options.eof_only:options.lifecycle=True
-out=ROOT/'artifacts/active/WP04-007';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP04-007');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');path=out/(stamp+'-iphone-caption-pmt.json')
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,generatedSource=True,inputReplayed=False,lifecycle=options.lifecycle,rows=[],samples=[],cleanup=[])
 original=W.evaluate

@@ -17,11 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 class BuildInfoTests(unittest.TestCase):
     def setUp(self):
         self.info = json.loads((ROOT / 'BUILD_INFO.json').read_text(encoding='utf-8'))
-        self.package = ROOT / 'dist/local-install/SageTVPluginsDev.d'
+        self.package = ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/local-install/SageTVPluginsDev.d'
 
     def test_version_and_development_boundary(self):
         self.assertEqual(self.info['version'], (ROOT / 'VERSION').read_text().strip())
-        self.assertEqual('2026-12-09', self.info['release_date'])
+        self.assertEqual('2026-12-14', self.info['release_date'])
         self.assertIn(self.info['phase'], ('STOCK-SERVER-BETA-QUALIFIED-SCOPES-RELEASED', 'UNRELEASED-SCOPED-HOST-QUALIFIED', 'UNRELEASED-IMPLEMENTATION-IN-PROGRESS'))
 
     def test_clean_ci_has_verified_real_provider_dependency(self):
@@ -31,11 +31,11 @@ class BuildInfoTests(unittest.TestCase):
         self.assertIn('sha256sum --check --strict', workflow)
         self.assertIn('SAGETV_FFMPEG_PLUGIN_JAR: ${{ runner.temp }}', workflow)
         helper = (ROOT / 'scripts/prepare-process-control-tests.sh').read_text()
-        self.assertIn('cd build/manual/test-classes', helper)
-        self.assertNotIn('cd build/manual/classes', helper)
+        self.assertIn('cd ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes', helper)
+        self.assertNotIn('cd ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes', helper)
 
     def test_current_artifact_hashes(self):
-        paths = {'war_sha256': ROOT / 'dist/SageTVWebPlayer.war',
+        paths = {'war_sha256': ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war',
                  'local_installer_sha256': self.package / ('sagetv-webplayer-' + self.info['version'] + '.zip'),
                  'plugin_xml_sha256': self.package / 'sagetv-webplayer.xml',
                  'plugin_xml_windows_sha256': self.package / 'sagetv-webplayer-windows.xml'}

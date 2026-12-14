@@ -21,7 +21,7 @@ p=argparse.ArgumentParser();p.add_argument('--observe-existing',action='store_tr
 activity=C.activity(cfg);uis=C.request(cfg,'/v1/control',{'action':'ui.list'},mcp=True)
 if activity.get('recordingCount')!=0 or activity.get('connectedClientCount')!=0 or uis.get('contexts')!=[identity]:raise SystemExit('Require exact idle phone ownership')
 if args_cli.observe_existing and C.request(cfg,'/v1/control',{'action':'ui.state','context':identity},mcp=True).get('media',{}).get('mediaFileId')!=20905:raise SystemExit('Require already-owned canonical source')
-stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=ROOT/'artifacts/active/WEB-081'/(stamp+'-iphone-eof.json');out.parent.mkdir(parents=True,exist_ok=True)
+stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-081')/(stamp+'-iphone-eof.json');out.parent.mkdir(parents=True,exist_ok=True)
 report={'passed':False,'physicalPhone':True,'physicalFingerGesture':False,'syntheticSetup':'read-only existing canonical source' if args_cli.observe_existing else 'one exact public watchContent media20905','inputReplayed':False,'rows':[]}
 original=W.evaluate
 class Trigger:

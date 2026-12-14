@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
-expected=hashlib.sha256((ROOT/'dist/SageTVWebPlayer.war').read_bytes()).hexdigest()
+expected=hashlib.sha256((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war').read_bytes()).hexdigest()
 with C.ssh(cfg) as client:
     command='docker exec '+shlex.quote(cfg['unraid_container_name'])+' sha256sum /opt/sagetv/server/jetty/webapps/SageTVWebPlayer.war'
     actual=C.remote(client,command).split()[0]

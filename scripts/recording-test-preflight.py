@@ -16,7 +16,7 @@ for row in guide['airings']:
     if row.get('manualRecord') or row.get('mediaId') or row['airingId'] in occupied:continue
     if row.get('channelNumber') not in ('2.1','5.1','7.1','9.1','11.1','32.1'):continue
     candidates.append({k:row.get(k) for k in ('airingId','mediaId','title','channelNumber','start','end','manualRecord','currentlyAiring')})
-out=ROOT/'artifacts/active/WEB-080';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-080');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report=dict(readOnly=True,now=now,activity=activity,scheduled=schedule['scheduled'],
     conflicts=schedule['conflicts'],activeRecordings=active.get('recordings'),candidates=candidates)

@@ -23,7 +23,7 @@ rows=[];errors=[];cleanup=[];passed=False;failure=None;launcher=None;wm=None;las
 last_request=None;phase='preflight'
 pw=None;capabilities=None;unsupported=False
 class UnsupportedTransport(RuntimeError):pass
-out=ROOT/'artifacts/active/WP16-002';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP16-002');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 def mcp(action,**kw):
     global last_request
@@ -192,7 +192,7 @@ except Exception as e:
                 if diagnostic.get('ok') and diagnostic.get('schemaVersion')==1:
                     dest=out/(stamp+'-'+a.engine+'-'+a.transport+'-threads.json')
                     dest.write_text(json.dumps(diagnostic,indent=2)+'\n',encoding='utf-8')
-                    failure['boundedThreadSnapshot']=str(dest.relative_to(ROOT))
+                    failure['boundedThreadSnapshot']=str(dest)
         except Exception:failure['threadSnapshotUnavailable']=True
 finally:
     try:

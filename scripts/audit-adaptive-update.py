@@ -20,8 +20,8 @@ with C.ssh(cfg) as ssh:
  container=shlex.quote(cfg['unraid_container_name'])
  r['protectedStockFiles']=C.remote(ssh,'docker exec -w /opt/sagetv/server '+container+' sha256sum -c /usr/local/share/sagetv-stock/protected.sha256').count(': OK')
  r['warSha256']=C.remote(ssh,'docker exec '+container+' sha256sum /opt/sagetv/server/jetty/webapps/SageTVWebPlayer.war').split()[0]
- if r['protectedStockFiles']!=20 or r['warSha256']!=hashlib.sha256((ROOT/'dist/SageTVWebPlayer.war').read_bytes()).hexdigest():raise RuntimeError('Stock/WAR mismatch')
+ if r['protectedStockFiles']!=20 or r['warSha256']!=hashlib.sha256((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war').read_bytes()).hexdigest():raise RuntimeError('Stock/WAR mismatch')
 r['activityObserved']=C.activity(cfg);r['passed']=True
-out=ROOT/'artifacts/active/WEB-152';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-152');out.mkdir(parents=True,exist_ok=True)
 (out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-served-audit.json')).write_text(json.dumps(r,indent=2)+'\n')
 print(json.dumps({'passed':True,'servedAssets':len(assets),'stockFiles':20,'warSha256':r['warSha256'],'activity':r['activityObserved']}))

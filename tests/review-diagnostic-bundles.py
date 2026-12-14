@@ -23,7 +23,7 @@ def scan(value):
   try:parsed=json.loads(value)
   except (ValueError,RecursionError):return
   if isinstance(parsed,(dict,list)):scan(parsed)
-directory=ROOT/'artifacts/active'/args.task
+directory=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task
 if args.retired:directory=ROOT.parents[1]/'deleteme'/directory.relative_to(ROOT.parents[1])
 files=list(directory.glob('*.zip'))
 if not files:raise SystemExit('No owned reports to review')

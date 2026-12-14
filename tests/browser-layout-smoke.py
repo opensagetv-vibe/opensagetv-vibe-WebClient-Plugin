@@ -108,7 +108,7 @@ with sync_playwright() as p:
     assert page.evaluate('!!document.fullscreenElement')
     page.evaluate('document.exitFullscreen()');page.wait_for_timeout(500);check_geometry()
     passed('fullscreen entry and exit preserve the complete native drawing surface')
-    out=ROOT/'build/test-results';out.mkdir(parents=True,exist_ok=True)
+    out=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/test-results';out.mkdir(parents=True,exist_ok=True)
     page.screenshot(path=str(out/'miniclient-window-fit.png'))
     # A blocked PNG decode previously held media startup behind the GFX chain.
     page.evaluate("""(()=>{const original=window.createImageBitmap;

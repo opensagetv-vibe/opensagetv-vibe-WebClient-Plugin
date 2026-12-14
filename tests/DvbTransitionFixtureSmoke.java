@@ -26,7 +26,7 @@ public final class DvbTransitionFixtureSmoke {
         return color;
     }
     public static void main(String[] args)throws Exception{
-        byte[] data=Files.readAllBytes(Paths.get("artifacts/test-media/VIBE_CAPTION_PMT/VibeCaptions-English-Spanish-PMT.ts"));
+        byte[] data=Files.readAllBytes(Paths.get("../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_CAPTION_PMT/VibeCaptions-English-Spanish-PMT.ts"));
         PlaybackSessionContext c=new PlaybackSessionContext();PlaybackSessionContext.Token t=c.beginSource();
         DvbSubtitleSession d=new DvbSubtitleSession(c,t,0);d.configure(true,336,1,"eng");
         int previous=0;byte[] english=null,spanish=null;

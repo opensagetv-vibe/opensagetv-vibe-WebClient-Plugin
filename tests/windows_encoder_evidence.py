@@ -19,7 +19,7 @@ class WindowsEncoderEvidence:
         if server=='windows_fixed':
             android=root.parent/'opensagetv-vibe-android-client'
             if not android.is_dir():android=root.parent/'android-client'
-            path=android/'config/firetv.toml'
+            path=android/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml'
             if path.is_symlink():raise ValueError('Refuse credential symlink')
             cfg=tomllib.loads(path.read_text(encoding='utf-8'))['servers']['windows_fixed']
             if cfg['address']!='192.168.10.185' or cfg.get('stock') is not True or cfg.get('server_platform','native-windows')!='native-windows':
@@ -27,7 +27,7 @@ class WindowsEncoderEvidence:
             # This optional185 lane uses already enrolled known-host trust.
             # It never weakens226's independent pinned-fingerprint contract.
             client=paramiko.SSHClient();client.load_system_host_keys()
-            trust=root/'config/ssh_known_hosts.local'
+            trust=root/'../../workspace/opensagetv-vibe-WebClient-Plugin/persistent/config/ssh_known_hosts.local'
             if trust.is_symlink():raise ValueError('Refuse SSH trust symlink')
             if trust.is_file():client.load_host_keys(str(trust))
             client.set_missing_host_key_policy(paramiko.RejectPolicy())
@@ -37,7 +37,7 @@ class WindowsEncoderEvidence:
                 client.close();raise
             self.token=token;self.client=client;self.connection=client.get_transport()
             return
-        candidates=[root.parent/'opensagetv-vibe-container',Path('/workspace/container')]
+        candidates=[root.parent/'sagetvopen-sagetv-server-java11-gpu',Path('/workspace/container')]
         owner=next((p for p in candidates if p.is_dir()),None)
         if owner is None:raise ValueError('Missing enrolled Windows configuration')
         path=owner/'config/windows226.local.json'

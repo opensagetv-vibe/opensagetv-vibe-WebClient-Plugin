@@ -5,7 +5,7 @@ S=(Path(__file__).resolve().parents[1]/'scripts/iphone-vpn-action-capture.py').r
 class VpnActionCaptureTests(unittest.TestCase):
  def test_bounded_owned_fixture(self):
   ast.parse(S)
-  for token in ('choices=range(8,31)',"'artifacts/active/WEB-121'","contexts')!=[identity]",'mediaFileId'):
+  for token in ('choices=range(8,31)',"'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121'","contexts')!=[identity]",'mediaFileId'):
    self.assertIn(token,S)
   self.assertIn('!=20905',S)
  def test_no_automatic_pass_or_replay(self):

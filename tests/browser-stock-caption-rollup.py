@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 identity='da92a86446be';owned=None;page=None;passed=False;rows=[];errors=[]
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-034'));OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-034')));OUT.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 experience=os.environ.get('SAGETV_EXPERIENCE_GATE')=='1'
 abort_quality=os.environ.get('SAGETV_QUALITY_ABORT_GATE')=='1'

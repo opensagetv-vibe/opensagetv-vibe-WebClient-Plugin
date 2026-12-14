@@ -25,7 +25,7 @@ p.add_argument('--allow-idle-phone', action='store_true', help='Preserve the exa
 args = p.parse_args()
 identity = 'da92a86446be'
 fixture = '/var/media/OpenSageTV_Vibe_Tests/WP04-Caption-PMT/VibeCaptions-English-Spanish-PMT.ts'
-out = ROOT / 'artifacts/active/WEB-111'
+out = (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-111')
 out.mkdir(parents=True, exist_ok=True)
 stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
 report = dict(passed=False, engine=args.engine, physicalPhone=False, nativeSafari=False,

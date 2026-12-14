@@ -19,7 +19,7 @@ p.add_argument('--engine', choices=('chromium', 'webkit'), required=True)
 p.add_argument('--late-nar', action='store_true', help='Explicitly select the late-discovered NAR PID, never an automatic fallback')
 a = p.parse_args()
 identity = 'da92a86446be'; media_id = 84231
-out = ROOT/'artifacts/active/WP12-001'; out.mkdir(parents=True, exist_ok=True)
+out = (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP12-001'); out.mkdir(parents=True, exist_ok=True)
 stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
 report = dict(passed=False, generatedSource=True, originalBroadcast=False, physicalPhone=False,
     acoustic=False, engine=a.engine, mediaId=media_id, lateNar=a.late_nar, rows=[], cleanup=[])

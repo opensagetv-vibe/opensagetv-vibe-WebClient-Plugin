@@ -6,7 +6,7 @@ class VpnCaptureTests(unittest.TestCase):
     def test_script_syntax_and_owning_task(self):
         ast.parse(SOURCE)
         self.assertIn("choices=('WEB-023','WEB-037'),default='WEB-023'",SOURCE)
-        self.assertIn("ROOT/'artifacts/active'/args.task",SOURCE)
+        self.assertIn("'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active'",SOURCE)
     def test_capture_and_input_are_bounded(self):
         for token in ('choices=range(8,31)','1<=len(args.keys)<=12',
                       'len(args.keys)*args.interval+4>args.seconds',"not .3<=args.interval<=2"):

@@ -20,7 +20,7 @@ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--abort',action='
 p.add_argument('--skip-preview',action='store_true',help='Do not repeat the already-qualified shared-preview row')
 a=p.parse_args()
 identity='123c8282e1ee';fixture=20905;owned=None
-out=ROOT/'artifacts/active/WEB-105';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-105');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');path=out/(stamp+('-abort' if a.abort else '-recovery')+'-iphone-experience.json')
 cancel_path=out/(stamp+'-cancel.request')
 checkpoint_path=out/(stamp+'-profile-checkpoint.private.json')

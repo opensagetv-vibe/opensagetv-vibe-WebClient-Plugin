@@ -21,7 +21,7 @@ a=C.activity(cfg)
 if a.get('recordingCount')!=0 or a.get('connectedClientCount')!=0 or mcp('ui.list').get('contexts')!=[identity]:raise SystemExit('Require exact idle test ownership')
 s=mcp('ui.state',context=identity)
 if not s.get('dvd') or bool(s.get('dvdMenu'))==args_cli.observe_existing or (s.get('media') or {}).get('mediaFileId')!=20819:raise SystemExit('Require exact authored root menu or explicitly existing feature')
-stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=ROOT/'artifacts/active'/args_cli.task/(stamp+'-iphone-natural-dvd-eof.json');out.parent.mkdir(parents=True,exist_ok=True)
+stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args_cli.task/(stamp+'-iphone-natural-dvd-eof.json');out.parent.mkdir(parents=True,exist_ok=True)
 report={'utc':datetime.now(timezone.utc).isoformat(),'passed':False,'physicalPhone':True,'physicalFingerGesture':False,'inputReplayed':False,'samples':[]}
 original=W.evaluate
 class Trigger:

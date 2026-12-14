@@ -5,10 +5,10 @@ ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser();p.add_argument('--run-stock232',action='store_true');a=p.parse_args()
 if not a.run_stock232:raise SystemExit('Explicit isolated stock232 experiment required')
 s=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py');C=importlib.util.module_from_spec(s);s.loader.exec_module(C);cfg=C.configuration()
-out=ROOT/'artifacts/active/WEB-145';out.mkdir(parents=True,exist_ok=True)
-baseline=out/'baseline-web143.war';candidate=ROOT/'dist/SageTVWebPlayer.war'
-test=ROOT/'build/manual/test-classes/org/opensagetv/webplayer/StartupProbeTiming.class'
-unpack=ROOT/'build/manual/test-classes/UnpackStartupProbe.class'
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-145');out.mkdir(parents=True,exist_ok=True)
+baseline=out/'baseline-web143.war';candidate=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war'
+test=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes/org/opensagetv/webplayer/StartupProbeTiming.class'
+unpack=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes/UnpackStartupProbe.class'
 for path in (baseline,candidate,test,unpack):assert path.is_file() and not path.is_symlink()
 for path in (baseline,candidate):
  with zipfile.ZipFile(path) as archive:
@@ -46,5 +46,5 @@ with C.ssh(cfg) as ssh:
    C.remote(ssh,'rm -r -- '+shlex.quote(host))
   report['temporaryTreesRemoved']=True;report['finalActivity']=C.activity(cfg)
   path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-probe-comparison.json');path.write_text(json.dumps(report,indent=2)+'\n')
-  print(json.dumps({'passed':report['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+  print(json.dumps({'passed':report['passed'],'report':str(path)}),flush=True)
 raise SystemExit(0 if report['passed'] else 1)

@@ -206,8 +206,10 @@ final class MiniClientSession {
         phase = "connecting";
         note("start: media type 1, then GFX type 0");
         enqueue(statusJson("connecting"));
+        String startupStage = "media handshake";
         try {
             if (!installMedia(establish(1, 30000))) throw new IOException("Connection was closed during startup");
+            startupStage = "graphics handshake";
             if (!installGfx(establish(0, 30000))) throw new IOException("Connection was closed during startup");
             synchronized (lifecycleLock) {
                 if (closed.get()) throw new IOException("Connection was closed during startup");
@@ -216,6 +218,7 @@ final class MiniClientSession {
             mediaThread = new Thread(new Runnable() { @Override public void run() { mediaLoop(); } }, "web-vibe-media-" + shortId());
             mediaThread.setDaemon(true);
             mediaThread.start();
+            startupStage = "media worker readiness";
             try {
                 if (!mediaReady.await(2, TimeUnit.SECONDS)) throw new IOException("Media worker readiness timed out");
             } catch (InterruptedException e) {
@@ -231,8 +234,10 @@ final class MiniClientSession {
             gfxThread.setDaemon(true);
             gfxThread.start();
         } catch (IOException e) {
-            fail("MiniClient startup failed: " + exceptionText(e));
-            throw e;
+            String detail = "MiniClient startup failed for " + server + ":" + port
+                    + " during " + startupStage + ": " + exceptionText(e);
+            fail(detail);
+            throw new IOException(detail, e);
         }
     }
 

@@ -20,9 +20,9 @@ def require_fresh_extraction_timestamp(candidate_epoch,extracted_epoch,different
     if different and candidate_epoch<=extracted_epoch:
         raise RuntimeError('Changed WAR predates Jetty extracted application; rebuild with a fresh SOURCE_DATE_EPOCH before manager installation')
 def configuration(server='vibe'):
-    android=ROOT.parent/'opensagetv-vibe-android-client'
+    android=ROOT.parent.parent / 'projects/opensagetv-vibe-android-client'
     if not android.is_dir():android=ROOT.parent/'android-client'
-    path=Path(os.environ.get('SAGETV_TEST_CONFIG',str(android/'config/firetv.toml')))
+    path=Path(os.environ.get('SAGETV_TEST_CONFIG',str(android/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml')))
     allowed={'vibe':'192.168.10.232','ubuntu_gpu':'192.168.10.225','ubuntu_amd':'192.168.10.225','windows_rtx':'192.168.10.226','windows_wsl':'192.168.10.226','windows_fixed':'192.168.10.185','windows_amd':('192.168.10.176','192.168.10.172'),'windows_amd_wsl':('192.168.10.176','192.168.10.172')}
     allowed.update(windows_nv172='192.168.10.172',windows_nv172_wsl='192.168.10.172')
     if server not in allowed:raise RuntimeError('Uncommissioned server alias')
@@ -76,13 +76,13 @@ def ssh(cfg):
     client=paramiko.SSHClient();client.load_system_host_keys()
     known=Path.home()/'.ssh/known_hosts'
     if known.is_file():client.load_host_keys(str(known))
-    shared_known=ROOT/'config/ssh_known_hosts.local'
+    shared_known=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/persistent/config/ssh_known_hosts.local'
     if shared_known.is_symlink():raise RuntimeError('Refuse SSH trust-file symlink')
     if shared_known.is_file():client.load_host_keys(str(shared_known))
     if cfg.get('address')=='192.168.10.225':
-        owner=ROOT.parent/'opensagetv-vibe-container'
+        owner=ROOT.parent.parent / 'projects/sagetvopen-sagetv-server-java11-gpu'
         if not owner.is_dir():owner=Path('/workspace/container')
-        known225=owner/'config/ssh_known_hosts.local'
+        known225=owner/'../../workspace/sagetvopen-sagetv-server-java11-gpu/persistent/config/ssh_known_hosts.local'
         if known225.is_symlink() or not known225.is_file():raise RuntimeError('Missing commissioned225 SSH trust')
         client.load_host_keys(str(known225))
     client.set_missing_host_key_policy(paramiko.RejectPolicy())
@@ -112,7 +112,7 @@ if __name__=='__main__':
     if args.action=='verify-stock':
         with ssh(cfg) as client:
             name=shlex.quote(cfg['unraid_container_name'])
-            checked=remote(client,'docker exec -w /opt/sagetv/server '+name+' sha256sum -c /usr/local/share/sagetv-stock/protected.sha256')
+            checked=remote(client,'docker exec -w /opt/sagetv/server '+name+' sha256sum -c .sagetv-gpu-stock/protected.sha256')
             processes=remote(client,'docker exec '+name+' ps -eo pid,comm')
             encoders=[line.strip() for line in processes.splitlines() if line.split() and line.split()[-1] in ['ffmpeg','ffmpeg.real','SageTVTranscoder','ffmpeg-mim']]
         print(json.dumps({'protectedStockFilesVerified':checked.count(': OK'),'encoderProcesses':encoders,'activity':activity(cfg)},indent=2));raise SystemExit()
@@ -148,8 +148,8 @@ if __name__=='__main__':
         raise SystemExit()
     if args.action=='stage':
         if not activity(cfg).get('safeToRestart'):raise RuntimeError('Test install requires independently idle server')
-        version=(ROOT/'VERSION').read_text().strip();package=ROOT/'dist/local-install/SageTVPluginsDev.d'/('sagetv-webplayer-'+version+'.zip')
-        xml=ROOT/'dist/local-install/SageTVPluginsDev.d/sagetv-webplayer.xml'
+        version=(ROOT/'VERSION').read_text().strip();package=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/local-install/SageTVPluginsDev.d'/('sagetv-webplayer-'+version+'.zip')
+        xml=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/local-install/SageTVPluginsDev.d/sagetv-webplayer.xml'
         import xml.etree.ElementTree as ET
         descriptor=ET.fromstring(xml.read_bytes())
         if descriptor.findtext('Identifier')!='sagetvwebplayer' or descriptor.findtext('Version')!=version:raise RuntimeError('Package identity mismatch')
@@ -159,7 +159,7 @@ if __name__=='__main__':
             name=shlex.quote(cfg['unraid_container_name']);data=json.loads(remote(client,'docker inspect '+name))[0]
             appdata=[m['Source'] for m in data['Mounts'] if m['Destination']=='/opt/sagetv']
             if len(appdata)!=1 or not (appdata[0].startswith('/mnt/user/appdata/') if args.server=='vibe' else appdata[0]=='/srv/sagetv225/appdata'):raise RuntimeError('Unrecognized stock appdata mount')
-            result=remote(client,'docker exec -w /opt/sagetv/server '+name+' sha256sum -c /usr/local/share/sagetv-stock/protected.sha256')
+            result=remote(client,'docker exec -w /opt/sagetv/server '+name+' sha256sum -c .sagetv-gpu-stock/protected.sha256')
             target=appdata[0]+'/server/SageTVPluginsDev.d'
             with client.open_sftp() as files:
                 parent=files.lstat(appdata[0]+'/server')
@@ -175,7 +175,7 @@ if __name__=='__main__':
                     with zipfile.ZipFile(package) as archive:
                         candidate_stamp=archive.getinfo('jetty/webapps/SageTVWebPlayer.war').date_time
                     installed_hash=remote(client,'docker exec '+name+' sha256sum /opt/sagetv/server/jetty/webapps/SageTVWebPlayer.war').split()[0]
-                    candidate_hash=hashlib.sha256((ROOT/'dist/SageTVWebPlayer.war').read_bytes()).hexdigest()
+                    candidate_hash=hashlib.sha256((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war').read_bytes()).hexdigest()
                     require_new_war_timestamp(candidate_stamp,installed_stamp,candidate_hash!=installed_hash)
                     # Stock manager interprets ZIP wall time in the server's
                     # timezone. Jetty may retain a newer extracted tree even

@@ -63,10 +63,12 @@ def record_war(data,label,result):
 
 
 def inspect_file(path,root,result,large_zip_metadata=False,max_member=None):
+    # Caller boundary violations are fatal, not ordinary unreadable archive
+    # results. Check before the recoverable archive/path error handler.
+    relative=path.relative_to(root)
+    if not path.resolve().is_relative_to(root.resolve()):raise ValueError('outside-root')
     try:
         # Reject reparse-point traversal, including junctions, before reading.
-        relative=path.relative_to(root)
-        if not path.resolve().is_relative_to(root.resolve()):raise ValueError('outside-root')
         for ancestor in (path,*path.parents):
             if ancestor==root:break
             attrs=getattr(ancestor.lstat(),'st_file_attributes',0)
@@ -80,7 +82,7 @@ def inspect_file(path,root,result,large_zip_metadata=False,max_member=None):
             record_war(path.read_bytes(),label,result)
         else:inspect_zip(path,label,result,max_member=max_member)
     except (OSError,ValueError):
-        result['skipped'].append(dict(path=str(path.relative_to(root)),reason='path-unavailable-or-reparse'))
+        result['skipped'].append(dict(path=str(path),reason='path-unavailable-or-reparse'))
 
 
 def main():
@@ -92,7 +94,7 @@ def main():
     args=parser.parse_args()
     repo=Path(__file__).resolve().parents[1];root=repo.parent.parent.resolve()
     output=Path(args.output).resolve()
-    allowed=repo/'artifacts/active/WP17-004'
+    allowed=(repo.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP17-004')
     if not output.is_relative_to(allowed.resolve()):parser.error('Exact task-owned output required')
     if output.exists():parser.error('Refuse report overwrite')
     if args.candidate:

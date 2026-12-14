@@ -7,13 +7,13 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser();p.add_argument('--input',type=Path,required=True)
     p.add_argument('--expected',type=int,choices=(440,1000),required=True);a=p.parse_args()
-    source=a.input.resolve();base=(ROOT/'artifacts/active/WEB-014').resolve()
+    source=a.input.resolve();base=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-014')).resolve()
     if not source.is_relative_to(base) or not source.is_file() or source.stat().st_size>100*1024*1024:
         raise ValueError('Bounded owned WEB-014 capture required')
     for parent in (source,*source.parents):
         if parent==ROOT.parent:break
         if parent.is_symlink() or (hasattr(parent,'is_junction') and parent.is_junction()):raise ValueError('Reparse capture rejected')
-    ffmpeg=ROOT.parent/'opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe'
+    ffmpeg=ROOT.parent/'../workspace/opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe'
     r=subprocess.run([str(ffmpeg),'-hide_banner','-nostdin','-v','error','-i',str(source),
         '-t','6','-vn','-ac','1','-ar','48000','-f','f32le','pipe:1'],capture_output=True,timeout=20,check=True)
     s=np.frombuffer(r.stdout,dtype='<f4')

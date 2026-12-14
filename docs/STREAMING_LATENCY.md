@@ -2,7 +2,7 @@
 
 ## Physical iPhone — December3 qualification
 
-See [WEB-153 results](../artifacts/results/WEB-153/RESULT.md) for actual device
+See [WEB-153 results](../../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-153/RESULT.md) for actual device
 startup/replacement-picture timings at1000/4000/8000kbps, independently verified
 encoder targets, Native versus MSE attribution and automatic ramp measurements.
 The initial2000-ceiling comparison retained adjustment; it is not a fixed2000

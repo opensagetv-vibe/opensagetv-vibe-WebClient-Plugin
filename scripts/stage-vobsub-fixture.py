@@ -18,7 +18,7 @@ HASHES={'idx':'75d31f05ba05b8fd3efca87d8109cde7','sub':'03b4ad4d5386aa2ec520e4db
 def stage():
     cfg=C.configuration();a=C.activity(cfg)
     if not a.get('safeToRestart'):raise RuntimeError('Independent idle server required for fixture staging')
-    source=WORKSPACE/'artifacts/temp/wp06-vobsub-public-sample'
+    source=WORKSPACE/'workspace/opensagetv-vibe-WebClient-Plugin/output/references/wp06-vobsub-public-sample'
     files={ext:source/(PUBLIC+'.'+ext) for ext in HASHES};files['ts']=source/(FIXTURE+'.ts')
     for ext,path in files.items():
         if not path.is_file() or path.is_symlink() or path.resolve().parent!=source.resolve():raise RuntimeError('Exact reviewed local fixture required')

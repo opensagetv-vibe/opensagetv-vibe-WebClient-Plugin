@@ -2,7 +2,7 @@
 import importlib.util,os,json,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1];OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-135'));OUT.mkdir(parents=True,exist_ok=True)
+ROOT=Path(__file__).resolve().parents[1];OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-135')));OUT.mkdir(parents=True,exist_ok=True)
 s=importlib.util.spec_from_file_location('fixture',ROOT/'tests/browser-vibe-display-smoke.py');F=importlib.util.module_from_spec(s);s.loader.exec_module(F)
 def expose(main):
  before,after=main.rsplit('})();',1);return before+'window.WS_TEST={params:qualifiedTransportParams};\n})();'+after

@@ -2,13 +2,13 @@
 import hashlib,json,statistics
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-ACTIVE=ROOT/'artifacts/active/WEB-138'
-OUT=ROOT/'artifacts/results/WEB-138'
+ACTIVE=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-138')
+OUT=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-138'
 baseline='20261201T104221Z-installed-playback.json'
 rows=[];gates=[]
 for path in sorted(ACTIVE.glob('*-installed-playback.json')):
  data=json.loads(path.read_text())
- gate={'report':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'passed':data.get('passed',False),'rows':[]}
+ gate={'report':str(path),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'passed':data.get('passed',False),'rows':[]}
  if not data.get('passed'):gate['boundary']='Invalid/aborted harness run; excluded from timing comparison'
  else:
   assert data.get('runtimeOptInRestored') and data['finalActivity']['safeToRestart']
@@ -49,11 +49,11 @@ for engine in ('chromium','webkit'):
 info=json.loads((ROOT/'BUILD_INFO.json').read_text())
 aborts=[]
 for p in ACTIVE.glob('*aborted-settle.json'):
- aborts.append({'report':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'record':json.loads(p.read_text())})
+ aborts.append({'report':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'record':json.loads(p.read_text())})
 report={'task':'WEB-138','physicalPhone':False,'physicalVpn':False,'model':'Real HLS through exact-origin application-layer proxy; media payload cap and added per-request latency, not full TCP/VPN simulation','developmentSnapshot':info['development_snapshot'],'warSha256':info['war_sha256'],'baselineWarSha256':'2c9c202687fdcae77257f3fcbf0a2c76ca633552122d3ebf0fc4fd1167a46c48','summary':summary,'gates':gates,'harnessAborts':aborts,'rawPolicy':'Reviewed completed/corrected raw files retire recoverably to root deleteme with receipt; meaningful measurements and failure dispositions remain here.'}
 OUT.mkdir(parents=True,exist_ok=True)
 if (OUT/'GATES.json').exists():
  previous=json.loads((OUT/'GATES.json').read_text())
  assert {g['report'] for g in previous['gates']}<={g['report'] for g in gates},'Raw inputs retired: refuse replacing fuller compact evidence; use its retirement receipt'
 (OUT/'GATES.json').write_text(json.dumps(report,indent=2)+'\n')
-print(json.dumps({'compactReport':str((OUT/'GATES.json').relative_to(ROOT)),'summary':summary},indent=2))
+print(json.dumps({'compactReport':str(OUT/'GATES.json'),'summary':summary},indent=2))

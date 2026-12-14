@@ -17,10 +17,10 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--input',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--roi',required=True,help='Explicit observed calibration x,y,width,height')
-    p.add_argument('--ffmpeg',type=Path,default=ROOT.parent/'opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe')
+    p.add_argument('--ffmpeg',type=Path,default=ROOT.parent/'../workspace/opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe')
     a=p.parse_args();source=a.input.resolve();out=a.output.resolve()
-    if not source.is_relative_to((ROOT/'artifacts/active/WEB-023').resolve()) or not source.is_file() or source.stat().st_size>100*1024*1024:raise ValueError('Require bounded owned WEB-023 capture')
-    if not out.is_relative_to((ROOT/'artifacts/results/WEB-023').resolve()) or out.exists():raise ValueError('Use a fresh owning compact result')
+    if not source.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-023')).resolve()) or not source.is_file() or source.stat().st_size>100*1024*1024:raise ValueError('Require bounded owned WEB-023 capture')
+    if not out.is_relative_to((ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-023').resolve()) or out.exists():raise ValueError('Use a fresh owning compact result')
     x,y,w,h=map(int,a.roi.split(','))
     if min(x,y)<0 or not 32<=w<=640 or not 32<=h<=360:raise ValueError('Invalid bounded fixture ROI')
     common=[str(a.ffmpeg.resolve()),'-hide_banner','-nostdin','-i',str(source),'-t','15']

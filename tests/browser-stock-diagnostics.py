@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 owned=None;complete=False;report=None;stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-054'));OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-054')));OUT.mkdir(parents=True,exist_ok=True)
 def observe(response):
     global owned
     if '/api/miniclient' not in response.url or response.request.method!='POST':return

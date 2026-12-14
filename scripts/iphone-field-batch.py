@@ -34,7 +34,7 @@ for value in a.step:
 if sum(row[2] for row in steps)>120 or len(steps)>30:p.error('Batch exceeds bound')
 if a.thread_dump_after_tap and (a.task!='WEB-049' or sum(n=='iphone-timeline-tap-live.js' for n,_,_ in steps)!=1):p.error('Requires exactly one WEB-049 live test tap')
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-out=ROOT/'artifacts/active'/a.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task;out.mkdir(parents=True,exist_ok=True)
 report={'utc':datetime.now(timezone.utc).isoformat(),'passed':False,'physicalPhone':True,
         'inputEvidence':'synthetic DOM unless explicitly user-confirmed','steps':[]}
 original=W.evaluate

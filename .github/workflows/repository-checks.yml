@@ -62,5 +62,5 @@ jobs:
         run: |
           test -x dev.sh
           test -x update.sh
-          grep -Fq '<Plugin>SageTVFFmpegPluginLinux</Plugin>' dist/local-install/SageTVPluginsDev.d/sagetv-webplayer.xml
-          grep -Fq '<Plugin>SageTVFFmpegPluginWinx64</Plugin>' dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-windows.xml
+          grep -Fq '<Plugin>SageTVFFmpegPluginLinux</Plugin>' ../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/local-install/SageTVPluginsDev.d/sagetv-webplayer.xml
+          grep -Fq '<Plugin>SageTVFFmpegPluginWinx64</Plugin>' ../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/local-install/SageTVPluginsDev.d/sagetv-webplayer-windows.xml

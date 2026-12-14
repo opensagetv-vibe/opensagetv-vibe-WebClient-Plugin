@@ -8,6 +8,11 @@ import java.util.List;
 
 /** HTTP control/long-poll bridge for the browser Vibe MiniClient. */
 public final class MiniClientServlet extends HttpServlet {
+    private final MiniClientEndpoint.ServerApi serverApi;
+
+    public MiniClientServlet() { this(MiniClientEndpoint.SYSTEM); }
+    MiniClientServlet(MiniClientEndpoint.ServerApi serverApi) { this.serverApi = serverApi; }
+
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException { handle(req,resp,false); }
     @Override protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException { handle(req,resp,true); }
 
@@ -19,8 +24,7 @@ public final class MiniClientServlet extends HttpServlet {
                 resp.setHeader("Allow", "POST"); HttpUtil.jsonError(resp,405,"Use POST for MiniClient controls"); return;
             }
             if("start".equals(action)){
-                String server=param(req,"server","");
-                if(server.length()==0){ try{server=SageApiBridge.create().getServerAddress();}catch(Exception ignored){} }
+                String server=MiniClientEndpoint.resolve(param(req,"server",""),serverApi);
                 MiniClientSession s=MiniClientSessionManager.start(server,param(req,"clientId",""),
                         HttpUtil.optionalInt(req.getParameter("width"),1280,"width"),
                         HttpUtil.optionalInt(req.getParameter("height"),720,"height"), StreamOptions.fromRequest(req::getParameter), booleanParam(req,"unifiedGraphics",false),booleanParam(req,"frameAcks",false));

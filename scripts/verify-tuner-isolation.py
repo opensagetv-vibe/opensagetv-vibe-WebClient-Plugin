@@ -16,7 +16,7 @@ def main():
     if not 140<=a.seconds<=180 or len(a.producer)!=32 or not all(x in '0123456789abcdef' for x in a.producer):
         p.error('Require exact producer and bounded140..180-second observation')
     c=runpy.run_path(str(ROOT/'scripts/commission-mobile.py'));cfg=c['configuration']()
-    out=ROOT/'artifacts/active/WEB-121';out.mkdir(parents=True,exist_ok=True)
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121');out.mkdir(parents=True,exist_ok=True)
     path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-'+uuid.uuid4().hex[:8]+'-isolated-live.json')
     report={'passed':False,'scope':'Existing physical iPhone feedback and real tuner status; not HDMI visual proof',
         'producer':a.producer,'mediaId':a.media_id,'seconds':a.seconds,'samples':[]}
@@ -56,6 +56,6 @@ def main():
     finally:
         report['elapsed']=round(time.monotonic()-began,2)
         path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
-        print(json.dumps({'passed':report['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+        print(json.dumps({'passed':report['passed'],'report':str(path)}),flush=True)
 
 if __name__=='__main__':main()

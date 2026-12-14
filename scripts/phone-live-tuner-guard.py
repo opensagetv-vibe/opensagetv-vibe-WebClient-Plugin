@@ -33,7 +33,7 @@ stock=report['servers']['stock175'];test=report['servers']['stock232']
 free=[t for t in tuners if t.get('Resource')=='tuner3' and not t.get('VctNumber') and not t.get('TargetIP')]
 report['passed']=bool(stock and len(test)==1 and '10703705-3' in test[0].get('name','') and
     all('10703705-3' not in r.get('name','') for r in stock) and len(free)==1)
-folder=ROOT/'artifacts/active/WEB-121';folder.mkdir(parents=True,exist_ok=True)
+folder=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121');folder.mkdir(parents=True,exist_ok=True)
 path=folder/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-vpn-tuner-guard.json')
 with path.open('x',encoding='utf-8') as stream:json.dump(report,stream,indent=2)
 print(json.dumps(dict(passed=report['passed'],sources=report['servers'],report=str(path))))

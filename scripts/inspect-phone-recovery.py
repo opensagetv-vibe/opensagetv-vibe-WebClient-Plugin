@@ -35,7 +35,7 @@ for sid in list(dict.fromkeys(sessions))[-20:]:
             'playback':playback})
     except RuntimeError:pass
 report={'activity':c['activity'](cfg),'phoneAssets':assets[-32:],'lastPhoneCalls':last_calls[-12:],'phoneSessions':current}
-out=ROOT/'artifacts/active/WEB-121';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-phone-recovery.json')
 path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
-print(json.dumps(report,indent=2));print(str(path.relative_to(ROOT)))
+print(json.dumps(report,indent=2));print(str(path))

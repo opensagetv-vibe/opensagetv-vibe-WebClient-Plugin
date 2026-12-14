@@ -18,8 +18,8 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configu
 inplace=os.environ.get('SAGETV_INPLACE_TEST')=='1'
 task=os.environ.get('SAGETV_TEST_TASK','WEB-127')
 if task not in ('WEB-127','WEB-142','WEB-152'):raise SystemExit('Explicit owning adaptation task required')
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active'/task)).resolve()
-if OUT!=(ROOT/'artifacts/active'/task).resolve():raise SystemExit('Use '+task+' active output')
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/task)).resolve()
+if OUT!=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/task).resolve():raise SystemExit('Use '+task+' active output')
 OUT.mkdir(parents=True,exist_ok=True)
 engine=os.environ.get('SAGETV_BROWSER_ENGINE','chromium')
 if engine not in ('chromium','webkit'):raise SystemExit('Unsupported browser')

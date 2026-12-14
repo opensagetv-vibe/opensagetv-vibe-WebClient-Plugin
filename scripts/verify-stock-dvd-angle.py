@@ -41,7 +41,7 @@ def angle_path(disassembly):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--jar', type=Path, default=Path('/workspace/container/artifacts/stock/server/Sage.jar'))
+    parser.add_argument('--jar', type=Path, default=Path('/workspace/sagetvopen-sagetv-server-java11-gpu/output/stock/server/Sage.jar'))
     args = parser.parse_args()
     jar = args.jar.resolve(strict=True)
     digest = hashlib.sha256(jar.read_bytes()).hexdigest()

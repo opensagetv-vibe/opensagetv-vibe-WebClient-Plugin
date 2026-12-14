@@ -7,7 +7,7 @@ spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commissio
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 p=argparse.ArgumentParser();p.add_argument('--stamp',required=True);p.add_argument('--task',choices=['WEB-043','WEB-044'],default='WEB-043');args=p.parse_args()
 if not re.fullmatch('[0-9]{8}T[0-9]{4,6}Z',args.stamp):raise SystemExit('Invalid stamp')
-out=ROOT/'artifacts/active'/args.task;marker=out/(args.stamp+'-probe-request.json');destination=out/(args.stamp+'-probe-result.json')
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task;marker=out/(args.stamp+'-probe-request.json');destination=out/(args.stamp+'-probe-result.json')
 if destination.exists() or marker.exists():raise SystemExit('Require fresh marker/result paths')
 deadline=time.monotonic()+60
 while not marker.exists() and time.monotonic()<deadline:time.sleep(.25)

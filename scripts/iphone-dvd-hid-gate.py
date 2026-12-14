@@ -19,7 +19,7 @@ activity=C.activity(cfg)
 if activity.get('recordingCount')!=0 or activity.get('connectedClientCount')!=0 or mcp('ui.list').get('contexts')!=[identity]:raise SystemExit('Require exact idle test ownership')
 state=mcp('ui.state',context=identity)
 if not state.get('dvdMenu') or (state.get('media') or {}).get('mediaFileId')!=20819:raise SystemExit('Require exact authored root menu')
-stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=ROOT/'artifacts/active/WEB-023'/(stamp+'-dvd-hid-gate.json')
+stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-023')/(stamp+'-dvd-hid-gate.json')
 report={'utc':datetime.now(timezone.utc).isoformat(),'passed':False,'physicalPhone':True,'physicalFingerGesture':False,'rows':[],'inputReplayed':False}
 original=W.evaluate
 class Trigger:

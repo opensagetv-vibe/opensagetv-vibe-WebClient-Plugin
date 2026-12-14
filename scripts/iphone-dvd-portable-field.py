@@ -19,7 +19,7 @@ spec=importlib.util.spec_from_file_location('dvd_clock',ROOT/'scripts/dvd-field-
 Clock=importlib.util.module_from_spec(spec);spec.loader.exec_module(Clock)
 p=argparse.ArgumentParser(description=__doc__);mode=p.add_mutually_exclusive_group();mode.add_argument('--apply-only',action='store_true');mode.add_argument('--diagnostics-only',action='store_true');mode.add_argument('--chapters-only',action='store_true');a=p.parse_args()
 identity='123c8282e1ee';fixture=20819;owned=None
-stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=ROOT/'artifacts/active/WEB-023';out.mkdir(parents=True,exist_ok=True)
+stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-023');out.mkdir(parents=True,exist_ok=True)
 path=out/(stamp+('-dvd-apply' if a.apply_only else '-dvd-diagnostics' if a.diagnostics_only else '-dvd-chapters' if a.chapters_only else '-dvd-search')+'-iphone.json')
 report=dict(passed=False,physicalPhone=True,physicalFingerGesture=False,nativeTrickDecoding=False,syntheticFocusAndFixtureSetup=True,rows=[],cleanup=[])
 def save():path.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')

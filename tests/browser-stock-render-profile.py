@@ -18,7 +18,7 @@ if os.environ.get('SAGETV_RUN_STV_RENDER_PROFILE') != '1':
     raise SystemExit('Opt in with SAGETV_RUN_STV_RENDER_PROFILE=1')
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ['SAGETV_ARTIFACT_DIR']).resolve()
-if not OUT.is_relative_to((ROOT/'artifacts/active/WEB-037').resolve()):
+if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-037')).resolve()):
     raise SystemExit('Require WEB-037 output directory')
 OUT.mkdir(parents=True, exist_ok=True)
 spec = importlib.util.spec_from_file_location('commission', ROOT/'scripts/commission-mobile.py')

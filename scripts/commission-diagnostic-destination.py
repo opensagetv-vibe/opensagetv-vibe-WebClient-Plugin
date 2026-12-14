@@ -12,11 +12,11 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=('configure','restore'));a=p.parse_args()
-helper=ROOT.parent/'opensagetv-vibe-container/scripts/recreate-unraid-test-container.py'
-out=ROOT/'artifacts/active/WP14-006';out.mkdir(parents=True,exist_ok=True)
+helper=ROOT.parent.parent / 'projects/sagetvopen-sagetv-server-java11-gpu/scripts/recreate-unraid-test-container.py'
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP14-006');out.mkdir(parents=True,exist_ok=True)
 stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 report={'action':a.action,'restartSubmitted':False,'passed':False,'stockCoreUnchanged':False}
-name=cfg['unraid_container_name'];appdata='/mnt/user/appdata/sagetv-stock-u26-gpu-j11'
+name=cfg['unraid_container_name'];appdata='/mnt/user/appdata/sagetvopen-sagetv-server-java11-gpu'
 backup=appdata+'/.vibe-commissioning/WP14-006';baseline=backup+'/environment-before.private.json'
 def idle():
     state=C.activity(cfg)
@@ -27,7 +27,7 @@ try:
     report['activityBefore']=idle()
     with C.ssh(cfg) as client:
         container=json.loads(C.remote(client,'docker inspect '+shlex.quote(name)))[0]
-        if (container['Config'].get('Labels') or {}).get('org.opensagetv.vibe.core.flavor')!='stock':
+        if (container['Config'].get('Labels') or {}).get('org.sagetv.core.flavor')!='stock':
             raise RuntimeError('Require commissioned stock container')
         if [m['Source'] for m in container['Mounts'] if m['Destination']=='/opt/sagetv']!=[appdata]:
             raise RuntimeError('Appdata identity changed')

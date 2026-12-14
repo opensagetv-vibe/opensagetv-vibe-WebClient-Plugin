@@ -16,7 +16,7 @@ class FieldSshContract(unittest.TestCase):
   self.assertIn('/opt/opensagetv-vibe/web-python/bin/python3',source)
  def test_shared_local_trust_is_optional_private_and_rejects_unknown_peers(self):
   source=(ROOT/'scripts/commission-mobile.py').read_text()
-  self.assertIn("ROOT/'config/ssh_known_hosts.local'",source)
+  self.assertIn("ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/persistent/config/ssh_known_hosts.local'",source)
   self.assertIn('shared_known.is_symlink()',source)
   self.assertIn('set_missing_host_key_policy(paramiko.RejectPolicy())',source)
   self.assertNotIn('AutoAddPolicy',source)

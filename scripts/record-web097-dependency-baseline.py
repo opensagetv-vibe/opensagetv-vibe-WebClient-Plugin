@@ -15,7 +15,7 @@ with C.ssh(cfg) as client:
     if protected.count(': OK')!=20:raise RuntimeError('Protected stock mismatch')
     hashes=C.remote(client,'docker exec '+container+' sha256sum '+' '.join(map(shlex.quote,paths))).splitlines()
 report=dict(readOnly=True,activity=activity,stockFiles=20,hashes={row.split()[1]:row.split()[0] for row in hashes})
-folder=ROOT/'artifacts/active/WEB-097';folder.mkdir(parents=True,exist_ok=True)
+folder=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-097');folder.mkdir(parents=True,exist_ok=True)
 path=folder/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-dependency-baseline.json')
 with path.open('x',encoding='utf-8') as f:json.dump(report,f,indent=2)
 print(json.dumps(dict(path=str(path),protectedStockFiles=20,files=len(paths))))

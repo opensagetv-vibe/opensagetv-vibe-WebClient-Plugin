@@ -30,7 +30,7 @@ if args.diagnostic_probe and args.engine!='chromium':p.error('Diagnostic probe r
 if args.diagnostic_self_test and not args.chapter_only:p.error('Diagnostic self-test requires chapter-only scope')
 if args.chapter_transitions>1 and not args.chapter_only:p.error('Multiple chapter transitions require chapter-only scope')
 identity='da92a86446be';owned=page=context=browser=pw=None;activated=False;borrowed_stock=False
-out=ROOT/'artifacts/active'/args.task;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/args.task;out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 report=dict(passed=False,realStock232=True,physicalPhone=False,nativeTrickVideo=False,sourceOverride=args.source_candidate,
             engine=args.engine,stv=args.stv,requestedEncoder=args.encoder,diagnosticProbe=args.diagnostic_probe,chapterOnly=args.chapter_only,chapterTransitions=args.chapter_transitions,segmentDelayMs=args.segment_delay_ms,diagnosticSelfTest=args.diagnostic_self_test,commands=[],rows=[],cleanup=[],errors=[])

@@ -19,7 +19,7 @@ p.add_argument('--engine', choices=('chromium', 'webkit'), required=True)
 p.add_argument('--policy', choices=('default', 'first', 'strict'), required=True)
 a = p.parse_args()
 identity = 'da92a86446be'
-out = ROOT/'artifacts/active/WP12-001'; out.mkdir(parents=True, exist_ok=True)
+out = (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP12-001'); out.mkdir(parents=True, exist_ok=True)
 stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
 report = dict(passed=False, physicalPhone=False, acoustic=False,
               engine=a.engine, policy=a.policy, requestedLanguage='fra', rows=[])

@@ -27,7 +27,7 @@ a=p.parse_args();identity='da92a86446be';owned=None;page=None;pw=None;context=No
 if not 1<=a.off_cycles<=8:p.error('Off cycles must be1..8')
 if a.natural_clears and a.caption_offset is None:p.error('Natural-clear observation requires the signed observer')
 passed=False;rows=[];cleanup=[];errors=[];failure={};subtitle_metadata=[];observed_errors=[];initial_gaps=[];observed_alignments=[]
-out=ROOT/'artifacts/active'/('WP13-003' if a.unified_graphics is not None else 'WP03-008' if a.caption_offset is not None else 'WEB-020');out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/('WP13-003' if a.unified_graphics is not None else 'WP03-008' if a.caption_offset is not None else 'WEB-020');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 files={'breakfast':'Breakfast-26711345-0.ts','taskmaster':'Taskmaster-ThisIsFoodGlue-26714235-0.ts'}
 def mcp(action,**v):

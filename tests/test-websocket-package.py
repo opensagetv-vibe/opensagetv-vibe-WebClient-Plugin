@@ -5,11 +5,11 @@ ROOT=Path(__file__).resolve().parents[1]
 class PackageTest(unittest.TestCase):
  def test_exact_plugin_libraries_without_host_replacement(self):
   lock=json.loads((ROOT/'third_party/websocket-dependencies.json').read_text())
-  with zipfile.ZipFile(ROOT/'dist/SageTVWebPlayer.war') as war:
+  with zipfile.ZipFile(ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war') as war:
    expected={'WEB-INF/lib/'+r['name']+'-'+lock['version']+'.jar':r for r in lock['artifacts'] if r['bundle']}
    self.assertEqual({n for n in war.namelist() if n.startswith('WEB-INF/lib/') and n.endswith('.jar')},set(expected))
    for name,row in expected.items():
-    original=(ROOT/'.deps/websocket'/lock['version']/Path(name).name).read_bytes()
+    original=(ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/deps/websocket'/lock['version']/Path(name).name).read_bytes()
     self.assertEqual(hashlib.sha256(original).hexdigest(),row['sha256'])
     data=war.read(name)
     if row['name']!='websocket-server':self.assertEqual(original,data)

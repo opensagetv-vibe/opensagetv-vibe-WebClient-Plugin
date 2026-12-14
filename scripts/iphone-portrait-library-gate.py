@@ -20,7 +20,7 @@ def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,*
 before=C.activity(cfg)
 if before.get('recordingCount')!=0 or before.get('connectedClientCount')!=0 or mcp('ui.list').get('contexts')!=[identity]:raise SystemExit('Require only the exact approved phone and no recording activity')
 if mcp('media.resolve_exact_path',path='/var/media/OpenSageTV_Vibe_Tests/VibeCaptionTest-1080i-CEA608-90s-2s.ts').get('mediaFileId')!=20905:raise SystemExit('Canonical fixture mismatch')
-stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=ROOT/'artifacts/active/WEB-023'/(stamp+'-portrait-library.json');out.parent.mkdir(parents=True,exist_ok=True)
+stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ');out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-023')/(stamp+'-portrait-library.json');out.parent.mkdir(parents=True,exist_ok=True)
 report={'passed':False,'physicalPhone':True,'physicalFingerGesture':False,'inputRoute':'ESP32 BLE keyboard Enter','inputReplayed':False,'syntheticSetup':['explicit DOM button focus','scrollIntoView','grid scroll offsets','canonical search and All view'],'rows':[]}
 original=W.evaluate
 class Trigger:
@@ -78,7 +78,7 @@ async def evaluate(session,expression):
   if initial.get('view')!='series' or not initial.get('folders'):raise RuntimeError('Portrait did not retain grouped content')
   keys=['sagetvWebStreaming.v1','sagetvWebMiniClientSettings.v1','sagetvWebCaptionAuthority.v1']
   saved=[await ev('localStorage.getItem('+json.dumps(k)+')') for k in keys]
-  checkpoint=ROOT/'artifacts/active/WEB-127'/(stamp+'-profiles.private.json');checkpoint.parent.mkdir(parents=True,exist_ok=True)
+  checkpoint=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-127')/(stamp+'-profiles.private.json');checkpoint.parent.mkdir(parents=True,exist_ok=True)
   with checkpoint.open('x',encoding='utf-8') as stream:json.dump(dict(keys=keys,saved=saved),stream)
   configured=(await asyncio.to_thread(C.request,cfg,'/SageTVWebPlayer/api/miniclient?action=streamSettings&session='+owned)).get('configured')
   row('actual-grouped-recordings-after-explicit-navigation',**initial)

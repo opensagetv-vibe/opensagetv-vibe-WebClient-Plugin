@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 cfg=C.configuration();identity='da92a86446be';owned=None;page=None;results=[];complete=False;errors=[];caption_requests=[];state_reads=[]
-stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());OUT=ROOT/'artifacts/active/WEB-020';OUT.mkdir(parents=True,exist_ok=True)
+stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-020');OUT.mkdir(parents=True,exist_ok=True)
 def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,**values),mcp=True)
 def mini(action,**values):
     if action in ['status','streamSettings'] and not values:return C.request(cfg,'/SageTVWebPlayer/api/miniclient?'+urlencode({'action':action,'session':owned}))

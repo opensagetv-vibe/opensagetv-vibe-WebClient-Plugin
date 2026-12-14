@@ -75,7 +75,7 @@ try:
         page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(200);page.locator('#remoteToggle').click();page.wait_for_timeout(100)
         assert page.evaluate('document.documentElement.scrollWidth')<=391
         card=page.locator('.mc-remote-card').bounding_box();assert card['x']>=-1 and card['x']+card['width']<=391;passed('mobile remote fits viewport without horizontal clipping')
-        out=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'build/test-results'));out.mkdir(parents=True,exist_ok=True);stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());page.screenshot(path=str(out/(stamp+'-miniclient-mobile.png')))
+        out=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/test-results'));out.mkdir(parents=True,exist_ok=True);stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());page.screenshot(path=str(out/(stamp+'-miniclient-mobile.png')))
         page.set_viewport_size({'width':1440,'height':1000});page.screenshot(path=str(out/(stamp+'-miniclient-desktop.png')))
         page.locator('#hideRemote').click()
         page.evaluate("""window.Hls=class { constructor(config){this.config=config;} static isSupported(){return true;} static Events={ERROR:'error',MANIFEST_PARSED:'manifest'}; static ErrorTypes={NETWORK_ERROR:'network',MEDIA_ERROR:'media'}; on(){} loadSource(){} attachMedia(){} startLoad(){} destroy(){} };

@@ -20,12 +20,12 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--checkpoint',type=Path,required=True)
 a=p.parse_args()
 checkpoint=a.checkpoint.resolve()
-if not checkpoint.is_relative_to((ROOT/'artifacts/active/WEB-127').resolve()) or not checkpoint.name.endswith('-profiles.private.json'):
+if not checkpoint.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-127')).resolve()) or not checkpoint.name.endswith('-profiles.private.json'):
     p.error('Exact current-session private transport checkpoint required')
 saved=json.loads(checkpoint.read_text(encoding='utf-8'))
 if saved['keys']!=['sagetvWebStreaming.v1','sagetvWebMiniClientSettings.v1','sagetvWebCaptionAuthority.v1'] or len(saved['saved'])!=3:
     raise SystemExit('Unexpected checkpoint schema; preserve it')
-out=ROOT/'artifacts/results/WEB-153/FINAL_STATE.json'
+out=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-153/FINAL_STATE.json'
 report=dict(passed=False,utc=datetime.now(timezone.utc).isoformat(),readOnlyPhone=True,inputSent=False)
 original=W.evaluate
 class Trigger:

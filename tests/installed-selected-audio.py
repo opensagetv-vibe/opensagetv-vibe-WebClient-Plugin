@@ -28,10 +28,10 @@ C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configu
 assert cfg['address']==('192.168.10.172' if nv172 else '192.168.10.225' if args.run_amd_linux225 else '192.168.10.176' if args.run_windows176 or args.run_wsl176 else '192.168.10.185' if args.run_windows185 else '192.168.10.232')
 if args.run_amd_linux225:assert cfg.get('server_platform')=='linux-native' and cfg.get('qualification_profile')=='amd-linux225'
 identity='da92a86446be';owned=None;page=None;sockets=[];http_resumes=[]
-out=ROOT/'artifacts/active'/('WEB-169' if nv172 else 'WEB-168' if args.run_amd_linux225 else 'WEB-164' if args.run_windows176 or args.run_wsl176 else 'WEB-163' if args.run_windows185 else 'WEB-141' if args.qsv_budget else 'WEB-140');out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/('WEB-169' if nv172 else 'WEB-168' if args.run_amd_linux225 else 'WEB-164' if args.run_windows176 or args.run_wsl176 else 'WEB-163' if args.run_windows185 else 'WEB-141' if args.qsv_budget else 'WEB-140');out.mkdir(parents=True,exist_ok=True)
 report={'passed':False,'physicalPhone':False,'acoustic':False,'rows':[]}
 report['browserHost']='native Windows' if args.native_windows_browser else 'unified Linux'
-tools=ROOT.parent/'opensagetv-vibe-ffmpeg-mim/output/windows-x64'
+tools=ROOT.parent/'../workspace/opensagetv-vibe-ffmpeg-mim/output/windows-x64'
 ffmpeg=str(tools/'ffmpeg.real.exe') if args.native_windows_browser else '/project/output/linux-x64/ffmpeg.real'
 ffprobe=str(tools/'ffprobe.exe') if args.native_windows_browser else '/project/output/linux-x64/ffprobe'
 def browser_call(call,*values,**options):

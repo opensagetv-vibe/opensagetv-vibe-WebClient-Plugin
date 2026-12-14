@@ -16,7 +16,7 @@ if a.audio_device and not a.audio:p.error('Audio input selection requires --audi
 cfg=tomllib.loads((BRIDGE/'config/toolbox.local.toml').read_text(encoding='utf-8'))['capture']
 exe=Path(cfg['ffmpeg'])
 if not exe.is_file():raise RuntimeError('Existing explicit local FFmpeg required')
-folder=ROOT/'artifacts/active'/a.task
+folder=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')/a.task
 if any(x.is_symlink() or (hasattr(x,'is_junction') and x.is_junction()) for x in (folder,*folder.parents)):
     raise RuntimeError('Reparse output path rejected')
 folder.mkdir(parents=True,exist_ok=True)

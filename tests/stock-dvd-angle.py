@@ -15,8 +15,8 @@ identity='da92a86446be';owned=None;page=None;pw=None;context=None;browser=None;b
 optional=os.environ.get('SAGETV_ANGLE_COMPANION')=='1'
 engine=os.environ.get('SAGETV_BROWSER_ENGINE','webkit')
 if engine not in ('webkit','chromium'):raise RuntimeError('Unsupported browser')
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-014')).resolve()
-if not OUT.is_relative_to((ROOT/'artifacts/active').resolve()):raise RuntimeError('Owning active output required')
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-014'))).resolve()
+if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):raise RuntimeError('Owning active output required')
 OUT.mkdir(parents=True,exist_ok=True);stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 def mcp(action,**v):return C.request(cfg,'/v1/control',dict(action=action,**v),mcp=True,timeout=8)
 def api(action,**v):

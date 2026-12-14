@@ -17,7 +17,7 @@ def main():
  contexts=C.request(cfg,'/v1/control',dict(action='ui.list'),mcp=True)['contexts']
  if contexts not in ([],['123c8282e1ee']):raise RuntimeError('Unrelated UI present')
  if contexts and C.request(cfg,'/v1/control',dict(action='ui.state',context=contexts[0]),mcp=True).get('fullyLoaded'):raise RuntimeError('Phone playback active')
- source=ROOT/'artifacts/test-media/VIBE_CAPTION_PMT';name='VibeCaptions-English-Spanish-PMT.ts'
+ source=ROOT/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/test-media/VIBE_CAPTION_PMT';name='VibeCaptions-English-Spanish-PMT.ts'
  meta=json.loads((source/'fixture.json').read_text())
  if meta.get('name')!=name or not meta.get('generated') or meta.get('originalBroadcast') is not False:raise RuntimeError('Canonical generated identity required')
  files=[source/name,source/'fixture.json']
@@ -54,7 +54,7 @@ def main():
  media=C.request(cfg,'/v1/control',dict(action='media.resolve_exact_path',path=path),mcp=True)
  if not media.get('mediaFileId'):raise RuntimeError('Exact source not imported; no alternate scan')
  report=dict(staged=True,generated=True,mediaFileId=media['mediaFileId'],path=path,sha256=meta['sha256'],readOnly=a.verify_existing)
- folder=ROOT/'artifacts/active/WP04-007';folder.mkdir(parents=True,exist_ok=True)
+ folder=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP04-007');folder.mkdir(parents=True,exist_ok=True)
  with (folder/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-caption-fixture-stage.json')).open('x') as f:json.dump(report,f,indent=2)
  print(json.dumps(report))
 if __name__=='__main__':main()

@@ -7,7 +7,7 @@ class HostStagingGuard(unittest.TestCase):
   source=(ROOT/'scripts/verify-clean-runtime.py').read_text(encoding='utf-8')
   guard=source.index("if ROOT.parent.name!='projects'")
   self.assertIn("not (WORKSPACE/'AGENTS.md').is_file()",source)
-  self.assertLess(guard,source.index("relative=Path('artifacts/temp')"))
+  self.assertLess(guard,source.index("relative=Path('workspace/opensagetv-vibe-WebClient-Plugin/tmp/staging')"))
   self.assertLess(guard,source.index('archive.parent.mkdir'))
   self.assertIn('Run this staging orchestrator from the native workspace host',source)
 if __name__=='__main__':unittest.main()

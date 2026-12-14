@@ -50,7 +50,7 @@ with C.ssh(cfg) as client:
  # No full command environment/credentials; only exact owned encoder argv.
  owned=[line.replace(hls,'<owned-session>') for line in commands if directory+'/' in line]
  report=dict(readOnly=True,actualPhone=True,physicalFingerGesture=False,activity=activity,native=state,hls=status,publishedSegment=files[-2],output=output,source=source,contentCadence=content,ownedEncoderCommands=owned)
-out=ROOT/'artifacts/active/WEB-099';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-099');out.mkdir(parents=True,exist_ok=True)
 path=out/(time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())+'-dvd-motion.json')
 with path.open('x',encoding='utf-8') as f:json.dump(report,f,indent=2)
 print(json.dumps(dict(path=str(path),outputStreams=output.get('streams'),sourceStreams=source.get('streams'),outputFrames=len(output.get('frames',[])),sourceFrames=len(source.get('frames',[])),effective={k:status.get(k) for k in ('hardware','hardwareDecode','hardwareFilters','encoder','accelerator','decodeAccelerator','fallbackStage')})))

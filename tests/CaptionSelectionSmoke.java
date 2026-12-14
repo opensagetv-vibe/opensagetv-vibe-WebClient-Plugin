@@ -17,7 +17,7 @@ public final class CaptionSelectionSmoke {
         check(!context.cues().offer(SubtitleCue.text(old,SubtitleCue.Owner.LOCAL_BROADCAST,1200,0,"stale",false,false)),"retired decoder must not clear/repopulate new CC");
         check(context.cues().offer(SubtitleCue.text(current,SubtitleCue.Owner.LOCAL_BROADCAST,1200,0,"new CC",false,false)),"current caption accepted");
         check(context.cues().drainDue(current,2000,10).size()==1,"only current CC delivered");
-        HlsSessionManager.Session session=new HlsSessionManager.Session("caption-test",1,0,0,20,60000,false,new File("build/manual/caption-test"),StreamOptions.defaults(),context,current);
+        HlsSessionManager.Session session=new HlsSessionManager.Session("caption-test",1,0,0,20,60000,false,new File("../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/caption-test"),StreamOptions.defaults(),context,current);
         check(!SubtitlePumpPosition.shouldWait(session,25000),"five-second source lead allowed");
         check(SubtitlePumpPosition.shouldWait(session,25001),"source reader must not race through whole recording");
         session.broadcastTimeMs=30000;check(!SubtitlePumpPosition.shouldWait(session,25001),"reader resumes from proven browser recording clock");

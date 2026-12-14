@@ -5,7 +5,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import importlib.util,json,os,threading,time,socket,re
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1];OUT=Path(os.getenv('SAGETV_ARTIFACT_DIR',str(ROOT/'artifacts/active/WEB-019')));OUT.mkdir(parents=True,exist_ok=True)
+ROOT=Path(__file__).resolve().parents[1];OUT=Path(os.getenv('SAGETV_ARTIFACT_DIR',str((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-019'))));OUT.mkdir(parents=True,exist_ok=True)
 spec=importlib.util.spec_from_file_location('display',ROOT/'tests/browser-vibe-display-smoke.py');fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
 class Handler(SimpleHTTPRequestHandler):
     network_down=False

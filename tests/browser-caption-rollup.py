@@ -6,7 +6,7 @@ import importlib.util,json,os,threading,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-034'));OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-034')));OUT.mkdir(parents=True,exist_ok=True)
 spec=importlib.util.spec_from_file_location('display',ROOT/'tests/browser-vibe-display-smoke.py')
 fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
 class Quiet(SimpleHTTPRequestHandler):

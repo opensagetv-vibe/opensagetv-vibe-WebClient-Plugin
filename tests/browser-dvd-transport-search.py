@@ -5,8 +5,8 @@ from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1];OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',ROOT/'artifacts/active/WEB-113')).resolve()
-if not OUT.is_relative_to((ROOT/'artifacts/active').resolve()):raise RuntimeError('Task-owned active output required')
+ROOT=Path(__file__).resolve().parents[1];OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-113'))).resolve()
+if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):raise RuntimeError('Task-owned active output required')
 OUT.mkdir(parents=True,exist_ok=True)
 spec=importlib.util.spec_from_file_location('fixture',ROOT/'tests/browser-vibe-display-smoke.py')
 F=importlib.util.module_from_spec(spec);spec.loader.exec_module(F)

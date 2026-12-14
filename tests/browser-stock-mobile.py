@@ -14,7 +14,7 @@ spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commissio
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 cfg=C.configuration();identity='da92a86446be'
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
-OUT=ROOT/'artifacts/active/WEB-020';OUT.mkdir(parents=True,exist_ok=True)
+OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-020');OUT.mkdir(parents=True,exist_ok=True)
 results=[];owned=None;page=None;complete=False;hls_states=[];leases=[];errors=[];caption_reads=[]
 def mcp(action,**values):return C.request(cfg,'/v1/control',dict(action=action,**values),mcp=True)
 def gate(label,**evidence):results.append(dict(gate=label,passed=True,**evidence));print('PASS '+label,flush=True)

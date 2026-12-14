@@ -13,12 +13,12 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser();p.add_argument('--run-stock185',action='store_true');p.add_argument('--engine',choices=('chromium','webkit'),required=True);p.add_argument('--recording-only',action='store_true');p.add_argument('--skip-eof',action='store_true',help='Separate DVD qualification; does not certify the retained EOF failure');a=p.parse_args()
 if not a.run_stock185:raise SystemExit('Explicit Windows185 authorization required')
-data=tomllib.loads((ROOT.parent/'android-client/config/firetv.toml').read_text())
+data=tomllib.loads((ROOT.parent/'../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml').read_text())
 cfg=data['servers']['windows_fixed'];assert cfg['address']=='192.168.10.185' and cfg['stock'] is True
 base='http://192.168.10.185:8080';identity='da92a86446be';owned=None
 user=cfg.get('web_username') or data['servers']['vibe']['web_username']
 password=cfg.get('web_password') or data['servers']['vibe']['web_password']
-out=ROOT/'artifacts/active/MIM-WIN-001';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/MIM-WIN-001');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());rows=[];failure=None;cleanup=[];page=None;stage='preflight'
 def request(path,values=None,mcp=False,timeout=30):
     target=cfg['core_mcp_base_url'] if mcp else base

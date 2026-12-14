@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('report',type=Path);a=p.parse_args()
-path=a.report.resolve();directory=(ROOT/'artifacts/active/WP11-008').resolve()
+path=a.report.resolve();directory=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP11-008')).resolve()
 if path.parent!=directory or not re.fullmatch(r'\d{8}T\d{6}Z-chromium-elapsed-long-recording\.json',path.name):p.error('Exact owned elapsed report required')
 r=json.loads(path.read_text(encoding='utf-8'));identity=r.get('ownedSession','')
 if r.get('mediaId')!=1444 or not r.get('ownedStopIntent') or r.get('cleanup') or not re.fullmatch('[0-9a-f]{32}',identity):raise RuntimeError('Owned Stop provenance unavailable; no controls sent')

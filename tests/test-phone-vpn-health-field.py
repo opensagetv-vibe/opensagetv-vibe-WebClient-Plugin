@@ -6,7 +6,7 @@ class PhoneVpnHealthTests(unittest.TestCase):
  def test_syntax_and_bounds(self):
   ast.parse(SOURCE)
   self.assertIn('15<=a.seconds<=180',SOURCE)
-  self.assertIn("ROOT/'artifacts/active/WEB-121'",SOURCE)
+  self.assertIn("'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-121'",SOURCE)
  def test_exact_fresh_source_and_revision(self):
   for token in ("get('contexts')!=[identity]","get('mediaFileId')!=a.media_id",'len(fresh)!=1',
                 "get('browserFeedbackAgeMs',10000)<5000","playback_revision(ROOT)","fresh[0]['session']!=owned"):

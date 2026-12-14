@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-out=a.output.resolve();base=(ROOT/'artifacts/active/WP05-003').resolve()
+out=a.output.resolve();base=((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WP05-003')).resolve()
 if out.exists() or not out.is_relative_to(base):raise ValueError('Fresh owning WP05-003 output required')
 if C.activity(cfg).get('recordingCount')!=0:raise RuntimeError('Unrelated recording activity')
 with C.ssh(cfg) as client:
