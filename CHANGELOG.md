@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.2 beta - 2026-12-14
+
+- Fix MiniClient media command16 rejecting raw spaces in stock SageTV recording paths.
+- Preserve existing encoded paths, literal plus signs, Windows separators and authorization.
+- No SageTV Core, stock FFmpeg or GPU requirement changes.
+
 ## 3.4.0 (2026-12-09)
 
 - Published beta with verified public assets; SageTV catalog PR133 merged with

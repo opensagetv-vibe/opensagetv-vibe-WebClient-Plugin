@@ -20,7 +20,10 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
-Web Client 3.4.1 beta fixes default MiniClient startup when a Docker hostname
+Web Client 3.4.2 beta fixes media paths containing raw spaces, including
+live TV and recording filenames. See [3.4.2 release notes](docs/RELEASE-v3.4.2.md).
+
+Version 3.4.1 fixes default MiniClient startup when a Docker hostname
 does not resolve internally, and reports clearer startup failures. See the
 [release and future GPU setup notes](docs/RELEASE-v3.4.1.md). The GPU-ready Docker
 image is a separate upstream contribution, not a requirement for this fix.
@@ -186,7 +189,7 @@ Diagnostics and the stats overlay have buffer, published-reserve and video-
 target bars; unavailable values are labeled, not invented as zero or CPU data.
 WEB-127/128/129 track qualification; no publication/physical-WAN claim.
 
-Current beta version: **3.4.1**. This stock-SageTV-compatible
+Current beta version: **3.4.2**. This stock-SageTV-compatible
 Jetty WAR provides a browser MiniClient, recording player, captions/subtitles,
 DVD playback, diagnostics, and HTML5 compatibility transcoding.
 

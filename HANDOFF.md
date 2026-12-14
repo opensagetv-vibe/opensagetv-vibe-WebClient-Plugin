@@ -1,4 +1,34 @@
-# Handoff — OpenSageTV Vibe Web Client 3.4.1 beta
+# Handoff — OpenSageTV Vibe Web Client 3.4.2 beta
+
+## WEB-174 - authorized3.4.2 release2026-12-14
+
+User explicitly requests repository/plugin updates and a Community368 reply.
+Isolated checkout excludes unrelated WEB-172 hardware preference edits. Gates
+are selected by impact: filename/disc/startup, Java8-target package/metadata,
+PWA cache versions and installed spaced-path playback. Focused local gates pass. Normal-manager snapshot3.4.2.20261214.190554
+hot-reloads without a server restart; runtime3.4.2, exact extracted parser
+182d462c and stock20 verify. Imported-fixture3.4.1 baseline already decodes,
+so only the exact Java reproducer proves the raw-path failure. Installed
+Chromium/WebKit playback acceptance is running. Reporter live-TV retest
+remains WEB-173; no new GPU/platform matrix is implied. Publication evidence:
+`../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-174/RESULT.md`.
+
+## WEB-173 — filename parsing investigation2026-12-14
+
+Community368 reporter confirms the original3.4.1 startup fix in comment20397220.
+New comment20398161 shows raw spaces in a stock OPENURL path causing exactly
+Illegal character/index33. Reproduced that precise path and added a local
+normalization before URI parsing, preserving existing percent escapes, literal
+plus, Windows paths and existing authorization. Eighteen regression checks
+include reading the same physical file through raw-space and encoded paths.
+Full Java11/Java8-target compile, disc-source8/8 and MiniClient protocol smoke
+also pass; an initial ad-hoc compile omitted host Jetty utilities and was
+corrected using the normal pinned dependency preparer, with failure retained.
+Release/installed-path qualification and reporter retest remain pending; the
+check request does not publish a new release/reply or establish why it occurred
+after thirty seconds. No Core/FFmpeg/GPU change. Concurrent WEB-172 edits are
+preserved separately. Evidence:
+`../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-173/RESULT.md`.
 
 ## WEB-171 — publication and discussion reply complete2026-12-14
 

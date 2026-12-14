@@ -13,11 +13,12 @@ final class MediaUrlPath {
         String value=url==null?"":url.trim();
         int hash=value.indexOf('#'); if(hash>=0)value=value.substring(0,hash);
         if(value.startsWith("stv://")){
-            // Stock Windows sends a filesystem path, not a fully escaped URI:
-            // stv://host/V:\tv\recording.ts. Escape only the wire backslashes
-            // for URI parsing, then restore them once. Authorization remains
-            // the caller's existing MediaFile/import-root resolver.
-            URI u=new URI(value.replace("\\","%5C"));
+            // Stock sends a filesystem path, not a fully escaped URI, including
+            // raw spaces on Linux and backslashes on Windows. Escape those wire
+            // characters for URI parsing without re-encoding existing % escapes,
+            // then decode once. Authorization remains the caller's existing
+            // MediaFile/import-root resolver.
+            URI u=new URI(value.replace("\\","%5C").replace(" ","%20"));
             String raw=u.getRawPath();if(raw==null)raw="";
             String path=percentDecode(raw);
             if(path.length()>3&&path.charAt(0)=='/'&&Character.isLetter(path.charAt(1))

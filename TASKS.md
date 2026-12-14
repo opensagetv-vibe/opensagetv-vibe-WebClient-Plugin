@@ -7,16 +7,18 @@
 
 Last updated: 2026-12-14 UTC
 
-## Community discussion 368 — connection startup
+## Community discussion 368 — media filenames
 
-- [ ] **WEB-170 — discussion368 field confirmation.**
-  Candidate3.4.1 implementation and installed stock232 startup qualification
-  are complete to the ledger's scope. Reporter retest is still required to
-  confirm its original `sagetest` cause and affected Unraid behavior. Version3.4.1,
-  both catalog entries and the discussion reply are published as WEB-171.
-  Its software-only GPU probe remains separate.
-  Evidence: `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-170/FIX_RESULT.md`.
-  Do not promote this field follow-up or unrelated hardware/playback rows to PASS.
+- [ ] **WEB-174 - user-authorized3.4.2 publication.**
+  Build/package, focused filename/disc/startup regressions, affected PWA checks,
+  normal-manager stock232 install and actual spaced-filename playback before
+  source/CI/release/catalog/discussion publication. Exclude unrelated WEB-172
+  edits. Preserve protected stock20, settings and other users. Evidence:
+  `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-174/RESULT.md`.
+- [ ] **WEB-173 - reporter live-TV retest.**
+  Exact raw-space/index33 failure and local correction are established. After
+  qualified publication, reporter must confirm the affected NFL/live case;
+  its thirty-second timing and GPU behavior are not inferred from source tests.
 
 WEB-169 is scoped complete2026-12-09; see artifacts/results/WEB-169/RESULT.md
 and parent STOCK-015 for exact acceptance, builds, final preservation and limits.
@@ -940,6 +942,25 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-170 — original connection field follow-up (2026-12-14).**
+  Reporter mickgeller confirms in Community368 comment20397220 that updating
+  the Web plugin works. This closes the original startup/retest scope without
+  claiming independently captured container DNS or GTX1660/GPU qualification.
+  New live playback error20398161 is separately owned by WEB-173.
+  Saved comments/screenshot: output/results/WEB-173 under this project's workspace.
+
+- [x] **WEB-173 — screenshot investigation and local parser correction (2026-12-14).**
+  Exact released-source Illegal-character/index33 failure reproduced, caused
+  by constructing a URI from an OPENURL filesystem path with raw spaces.
+  Normalize spaces alongside existing backslashes before parsing; existing
+  percent escapes decode once, literal plus and authorization remain intact.
+  Eighteen path/file-identity checks pass with Java11 targeting Java8. The
+  full Java compile, disc-source8/8 and MiniClient protocol smoke pass. Initial
+  extra compile missed host Jetty utilities; the standard pinned dependency
+  preparer corrects that test classpath. Correction remains local; active
+  release/installed/field acceptance stays open.
+  Evidence: output/results/WEB-173/RESULT.md under this project's workspace.
 
 - [x] **WEB-171 — 3.4.1 publication/reply (2026-12-14).** User-authorized
   source3b8a39d and exact-source CI49309442258 pass; full local source/unit/

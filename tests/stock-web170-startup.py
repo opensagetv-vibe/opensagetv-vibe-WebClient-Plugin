@@ -35,7 +35,7 @@ def wait_idle():
 try:
     report['before'] = idle()
     report['health'] = C.request(cfg, '/SageTVWebPlayer/api/health')
-    if report['health'].get('version') != '3.4.1':
+    if report['health'].get('version') != (ROOT / 'VERSION').read_text().strip():
         raise RuntimeError('Candidate runtime is not loaded')
     with sync_playwright() as pw:
         for engine in ('chromium', 'webkit'):

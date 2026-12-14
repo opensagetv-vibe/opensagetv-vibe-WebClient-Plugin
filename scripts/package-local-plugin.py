@@ -44,6 +44,10 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <Desktop>false</Desktop>
   <ResourcePath>sagetvwebplayer</ResourcePath>
   <ReleaseNotes><![CDATA[
+3.4.2
+- Fix MiniClient OPENURL paths containing raw spaces, including live TV and recordings with spaced filenames.
+- Preserve encoded paths, literal plus signs, Windows separators and existing MediaFile authorization.
+
 3.4.1
 - Connect locally through loopback when the public SageTV API confirms a server process, avoiding Docker hostname lookup failures.
 - Preserve explicit remote server addresses and ports; report startup destination, stage and exception type on failure.
