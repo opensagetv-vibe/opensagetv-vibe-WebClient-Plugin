@@ -9,18 +9,12 @@ Last updated: 2026-12-14 UTC
 
 ## Community discussion 368 — connection startup
 
-- [ ] **WEB-171 — publish3.4.1 and respond to discussion368.** User2026-12-14
-  approves repository/release/plugin-catalog updates and the public reply, including
-  current NVIDIA/Unraid requirements and the GPU-image publication boundary.
-  Preserve tested WAR identity, verify public assets/catalog, and retain field
-  uncertainty. Include reviewed external-storage build/test placement changes;
-  no FFmpeg/Android/Mesa release or new hardware matrix.
-
 - [ ] **WEB-170 — discussion368 field confirmation.**
   Candidate3.4.1 implementation and installed stock232 startup qualification
   are complete to the ledger's scope. Reporter retest is still required to
-  confirm its original `sagetest` cause and affected Unraid behavior; publication
-  is authorized2026-12-14 and in progress below. Its software-only GPU probe remains separate.
+  confirm its original `sagetest` cause and affected Unraid behavior. Version3.4.1,
+  both catalog entries and the discussion reply are published as WEB-171.
+  Its software-only GPU probe remains separate.
   Evidence: `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-170/FIX_RESULT.md`.
   Do not promote this field follow-up or unrelated hardware/playback rows to PASS.
 
@@ -946,6 +940,20 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-171 — 3.4.1 publication/reply (2026-12-14).** User-authorized
+  source3b8a39d and exact-source CI49309442258 pass; full local source/unit/
+  generated-media, deterministic/package and prior installed browser scope pass.
+  Public beta releasev3.4.1's five assets byte-match; WAR43c7e6ef/installer55a3583a.
+  Catalog PR134 mergesef6ef683; official generator refreshad06b963 preserves all
+  355 entries and unrelated descriptors. Public Git-blob MD5c41d7d85 verifies.
+  Windows source line-ending refresh stopped before commit; conversion-disabled
+  checkout preserves official generator bytes, including canonical mixed upstream
+  endings, with exact staged/public checksum proof. Reply20391983 on Community368
+  covers update/retest, NVIDIA driver/runtime/UUID/video libraries/actual-output
+  requirements and unpublished GPU-image boundary. No new FFmpeg/Android/Mesa/
+  image release, hardware PASS or field closure. Evidence:
+  `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-171/RESULT.md`.
 
 - [x] **WEB-170 — 3.4.1 implementation and stock232 startup scope (2026-12-14).**
   Public local IsClient=false selects loopback without resolving the advertised

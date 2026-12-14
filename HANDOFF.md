@@ -1,16 +1,17 @@
-# Handoff — OpenSageTV Vibe Web Client 3.4.1 candidate
+# Handoff — OpenSageTV Vibe Web Client 3.4.1 beta
 
-## WEB-171 — publication authorized2026-12-14
+## WEB-171 — publication and discussion reply complete2026-12-14
 
-User approves repository, release and the two platform catalog updates plus a
-reply to Community368 explaining the fix/current GPU requirements. Full local
-source/unit/generated-media validation passes after the reviewed external-storage
-path migration; deterministic WAR remains43c7e6ef and installer55a3583a.
-Five focused Java and installed four-row browser/PWA scope is preserved.
-Publish only Web3.4.1; FFmpeg0.1.42 remains the dependency. Upstream GPU image
-PR1 is open and its public Docker Hub tag lookup returns404; do not advertise
-that tag as available. Public assets, exact source CI, catalog and reply remain
-to be verified in WEB-171 before closure. Intel185/AMD order is unchanged.
+User-authorized source3b8a39d, full local validation and exact-source GitHub
+CI49309442258 pass. Public beta v3.4.1 and five downloaded assets match the
+qualified WAR43c7e6ef/installer55a3583a. Catalog PR134 merged; official generated
+refreshad06b963 preserves355 entries/unrelated descriptors and its public MD5.
+Reply20391983 on Community368 explains update/retest and current NVIDIA/Unraid
+driver/runtime/device/video-library and actual-output requirements. GPU image
+PR1 remains open with no public Docker Hub tag; no image/FFmpeg/Android/Mesa
+publication or new hardware qualification is inferred. WEB-170 field retest
+remains open. Intel185/AMD order is unchanged. Final receipts:
+`../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-171/RESULT.md`.
 
 ## WEB-170 — 3.4.1 fix qualified on stock232, field retest pending2026-12-14
 
@@ -24,7 +25,7 @@ pass. Installed explicit DNS failure remains clear and does not fall back.
 Initial guard/observer/RESTART tooling failures were diagnosed and preserved;
 installed release's enrollment, not newer image defaults, owns protected hashes.
 Field reporter's original DNS/Unraid and GPU capabilities remain unconfirmed;
-publication still needs final approval. No Core/FFmpeg or185/AMD change.
+Publication is complete as WEB-171. No Core/FFmpeg or185/AMD change.
 Evidence: `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-170/FIX_RESULT.md`.
 
 ## Current local storage
