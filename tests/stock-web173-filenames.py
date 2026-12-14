@@ -113,9 +113,11 @@ try:
                     row.update(before=start, after35Seconds=end)
                     assert 'actual ' + transport in end['notice'], 'Negotiated transport differs'
                     row['actualTransport'] = transport
-                    assert api('command', command=6).get('ok')
+                    # Production controls own browser Pause as well as the
+                    # native command. A raw native command ACK proves neither.
+                    page.evaluate("()=>document.getElementById('nav_media_pause').click()")
                     wait(lambda: sample(page)['paused'], 'Pause', 15)
-                    assert api('command', command=7).get('ok')
+                    page.evaluate("()=>document.getElementById('nav_media_play').click()")
                     paused_time = sample(page)['time']
                     wait(lambda: not sample(page)['paused'] and sample(page)['time'] > paused_time + .5, 'resume', 20)
                     assert not errors, errors
