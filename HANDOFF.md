@@ -1,5 +1,14 @@
 # Handoff — OpenSageTV Vibe Web Client 3.4.3 beta
 
+Publication: source `6b57ef0` passed GitHub repository checks run
+`49780527403`. The five-asset [3.4.3 beta release](https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin/releases/tag/v3.4.3)
+was downloaded and its hashes matched `SHA256SUMS`. SageTV catalog PR136
+merged; the aggregate refresh `20060c1` preserves all 353 unrelated entries
+and has two 3.4.3 Web entries with matching package MD5. The
+[Community368 reply](https://github.com/OpenSageTV/Community/discussions/368#discussioncomment-20450002)
+asks for the reporter's Unraid wizard/playback retest. That field confirmation
+is not yet a PASS.
+
 ## WEB-175/176 — 3.4.3 candidate verification 2026-12-16
 
 The final candidate was installed through the stock `.232` plugin manager as

@@ -121,7 +121,7 @@
     "p14_local_tasks_complete": 7,
     "p14_field_tasks_pending": 0,
     "p14_field_gates": [],
-    "next_task": "WEB-174 publication/reply complete2026-12-14. WEB-173 reporter NFL/Unraid live-TV retest, WEB-121 recurrence and WEB-123 receiver remain external. Unrelated Intel185/Mesa work and AMD sequencing remain separate; no new GPU qualification.",
+    "next_task": "Web3.4.3 source CI, five-asset release, SageTV catalog and Community368 reply are complete2026-12-16. WEB-175/176 reporter Unraid all-source playback/client-wizard confirmation remains external; WEB-173 NFL retest, WEB-121 recurrence and WEB-123 receiver also remain external. Windows Playwright WebKit HLS is not Safari proof; no new GPU qualification.",
     "historical_validation_counts_3_2_30": {
         "p02_architecture": 34,
         "p13_gfx_lifecycle_java": 8,

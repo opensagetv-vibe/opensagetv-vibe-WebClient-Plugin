@@ -22,6 +22,9 @@ Last updated: 2026-12-16 UTC
   The final 3.4.3 candidate passes exact-artifact package checks, real
   stock `.232` plugin-manager installation and Chromium HLS start/seek;
   Windows Playwright WebKit has no usable HLS player and is not a Safari pass.
+  Source `6b57ef0` passed CI; release v3.4.3 and official catalog refresh
+  `20060c1` are public, with Community368 reply `20450002` requesting the
+  outstanding reporter field retest.
 - [ ] **WEB-176 — reporter Unraid retest of client-wizard correction.** The
   server-wizard origin is now identified: Web's server-hosted MiniClient used a
   same-address loopback socket, which stock SageTV classifies as a server UI.
