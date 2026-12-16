@@ -1,5 +1,5 @@
 """Pinned plugin-local WebSocket libraries; never replaces host Jetty/Core."""
-import hashlib,json,sys,urllib.request,shutil,zipfile,io
+import hashlib,json,sys,urllib.request,urllib.error,shutil,zipfile,io,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 lock=json.loads((ROOT/'third_party/websocket-dependencies.json').read_text())
@@ -9,8 +9,19 @@ for row in lock['artifacts']:
  name=row['name']+'-'+lock['version']+'.jar';path=cache/name
  if path.exists():data=path.read_bytes()
  else:
-  url='https://repo.maven.apache.org/maven2/'+row['group'].replace('.','/')+'/'+row['name']+'/'+lock['version']+'/'+name
-  with urllib.request.urlopen(url,timeout=30) as response:data=response.read(4*1024*1024+1)
+  artifact=row['group'].replace('.','/')+'/'+row['name']+'/'+lock['version']+'/'+name
+  data=None
+  for host in ('maven-central.storage-download.googleapis.com','repo.maven.apache.org','repo1.maven.org'):
+   for attempt in range(3):
+    try:
+     with urllib.request.urlopen('https://'+host+'/maven2/'+artifact,timeout=30) as response:
+      data=response.read(4*1024*1024+1)
+     break
+    except urllib.error.HTTPError as error:
+     if error.code not in (429,500,502,503,504):raise
+     if attempt<2:time.sleep(2**attempt)
+   if data is not None:break
+  if data is None:raise SystemExit('Pinned dependency download unavailable: '+name)
  if len(data)>4*1024*1024 or hashlib.sha256(data).hexdigest()!=row['sha256']:raise SystemExit('Pinned dependency mismatch: '+name)
  if not path.exists():path.write_bytes(data)
  paths.append(str(path))
