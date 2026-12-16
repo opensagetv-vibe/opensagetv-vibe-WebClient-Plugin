@@ -21,7 +21,7 @@ class BuildInfoTests(unittest.TestCase):
 
     def test_version_and_development_boundary(self):
         self.assertEqual(self.info['version'], (ROOT / 'VERSION').read_text().strip())
-        self.assertEqual('2026-12-14', self.info['release_date'])
+        self.assertEqual('2026-12-16', self.info['release_date'])
         self.assertIn(self.info['phase'], ('STOCK-SERVER-BETA-QUALIFIED-SCOPES-RELEASED', 'UNRELEASED-SCOPED-HOST-QUALIFIED', 'UNRELEASED-IMPLEMENTATION-IN-PROGRESS'))
 
     def test_clean_ci_has_verified_real_provider_dependency(self):

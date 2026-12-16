@@ -5,7 +5,36 @@
 > `## Checklist change ledger`. Preserve IDs, evidence, and context; never
 > discard completion history. Active sections contain unchecked work only.
 
-Last updated: 2026-12-14 UTC
+Last updated: 2026-12-16 UTC
+
+## Community discussion 368 — all-source black playback and setup wizard
+
+- [ ] **WEB-175 — verify modern FFmpeg runtime and reporter playback.**
+  The 2026-12-15 diagnostic ZIP shows the root `SageTVTranscoder` launcher
+  delegating to stock FFmpeg: `Unrecognized option 'hide_banner'`, exit 1,
+  zero input/output bytes and six browser recovery attempts. The broken pipe
+  is secondary. Web-owned transcoding now tests the actual launcher and may
+  select the plugin's `ffmpeg.real` directly when the launcher falls back;
+  it never treats a present launcher as sufficient. Qualify the local build,
+  installed stock-server playback, and the reporter's Unraid retest before
+  closure. Verify the reporter's FFmpeg runtime/INI/launcher health through
+  plugin diagnostics; do not infer GPU encoding from plugin installation.
+  The final 3.4.3 candidate passes exact-artifact package checks, real
+  stock `.232` plugin-manager installation and Chromium HLS start/seek;
+  Windows Playwright WebKit has no usable HLS player and is not a Safari pass.
+- [ ] **WEB-176 — reporter Unraid retest of client-wizard correction.** The
+  server-wizard origin is now identified: Web's server-hosted MiniClient used a
+  same-address loopback socket, which stock SageTV classifies as a server UI.
+  Both local sockets now source-bind `127.0.0.2` so stock UI/STV client-wizard
+  branches apply; bind failure does not fall back to server mode. Real TCP
+  endpoint/startup/auth/recovery checks passed. Installed development build
+  `3.4.2.20261216.061937` passed fresh-context/accepted-socket and browser
+  render checks on stock `.232`; protected stock files stayed unchanged. The
+  final 3.4.3 candidate again passed the stock `.232` fresh-context/two-socket
+  check with protected stock files unchanged. The reporter's Unraid
+  installation and confirmation of its first-run wizard are still pending.
+  Do not alter server properties or answer that wizard as a test
+  shortcut; a server already disabled must be re-enabled in normal server setup.
 
 ## Community discussion 368 — media filenames
 
@@ -937,6 +966,33 @@ below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
 
+- [x] **WEB-INTEL185-FULLGPU-001 — scoped installed follow-up PASS
+  2026-12-15.** Chromium and WebKit on `.185` pinned Mesa26.2.4/manager `.21`
+  pass actual hardware decode/filter/encode, captions, ordered seeks and EOF.
+  Web build is unchanged private3.4.2.20261215.1. No physical iPhone,
+  newer-driver, other-vendor or client rate-control certification. See stock
+  owner full-gpu-workaround/RESULT.md.
+
+- [x] **WEB-INTEL185-EOF-001 — completed-file Web HLS workaround scoped
+  PASS 2026-12-15.** Web requests the private MIM capability only for a
+  confirmed completed HLS source, never growing/Copy/older-provider paths.
+  Primary video and original-video caption tap use the same EOF bound.
+  Chromium/WebKit startup, CC, ordered seeks and EOF pass on the installed
+  stock Intel185 test server. Private Web3.4.2.20261215.1; no public release
+  or full-driver/runtime-rate claim. Parent STOCK-020 remains open. Evidence:
+  stock owner `output/results/STOCK-020/eof-loop-plugin/RESULT.md`.
+
+- **WEB-172 follow-up2026-12-14 - scoped probe policy complete.**
+  Honor Owned Stream GPU Decode Off before health/stream capability probing,
+  isolate Off cache entries and preserve On/DVD reuse. Five-vendor finite fake-
+  process/refusal, provider bridge,76 pipeline and cache/lease checks pass.
+  Normal-manager private3.4.2.20261214.2 loads after recoverable exact stale-Jetty
+  cache retirement; all extracted WAR entries match. Final actual Arc Chromium/
+  WebKit HLS rates/captions/seeks/EOF, strict A/V and byte-prefix log audit pass
+  with zero unwanted decoder/VPP probes, assertions or segfaults. No physical
+  phone or failed full-hardware qualification. Parent STOCK-020 remains open.
+  Evidence: stock owner output/results/STOCK-020/assertion-fix/RESULT.md.
+
 - [x] **WEB-174 -3.4.2 publication/reply (2026-12-14).**
   User-authorized narrow source excludes unrelated WEB-172 edits. Focused
   Java/file18/disc8/startup/package/PWA gates pass; normal-manager snapshot
@@ -972,6 +1028,17 @@ below; do not retain a duplicate active checkbox or rerun it as a new matrix.
   preparer corrects that test classpath. Correction remains local; active
   release/installed/field acceptance stays open.
   Evidence: output/results/WEB-173/RESULT.md under this project's workspace.
+
+- [x] **WEB-172** — owned-stream decode selection complete2026-12-14.
+  Parent STOCK-020 remains failed/open. Web now honors the optional provider's
+  Owned Stream GPU Decode Off preference for ordinary streams, retaining the
+  selected hardware encoder and accurate software decode/filter diagnostics.
+  Cached capabilities/default/old providers remain intact. Bridge/76 pipeline
+  checks, normal-manager private3.4.1.20261214.1, actual intended producer argv,
+  and final Chromium/WebKit software/caption seeks/EOF pass. The candidate
+  VAAPI encoder asserted before video; this is not an Intel rate pass. No MCP
+  playback dependency or publication. Evidence: sibling stock GPU owner
+  output/results/STOCK-020/handoff-20261214/RESULT.md.
 
 - [x] **WEB-171 — 3.4.1 publication/reply (2026-12-14).** User-authorized
   source3b8a39d and exact-source CI49309442258 pass; full local source/unit/

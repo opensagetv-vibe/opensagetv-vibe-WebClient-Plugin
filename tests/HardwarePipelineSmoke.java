@@ -21,6 +21,13 @@ public final class HardwarePipelineSmoke {
         String previousDevice=System.getProperty("sagetv.webplayer.vaapiDevice");
         try {
             System.setProperty("sagetv.webplayer.vaapiDevice","/dev/dri/renderD129");
+            TranscoderManager.Probe full=p("h264_vaapi","VAAPI",true,"Intel VAAPI");
+            TranscoderManager.Probe disabled=TranscoderManager.ownedDecodePolicy(full,false);
+            List<String> cpuDecode=cmd(disabled);
+            ok(full.hardwareDecode&&full.hardwareFilters,"administrator policy never mutates cached GPU capability");
+            ok(disabled.hardware&&!disabled.hardwareDecode&&!disabled.hardwareFilters&&"h264_vaapi".equals(disabled.videoEncoder),"decode Off retains VAAPI hardware encoding");
+            ok(!cpuDecode.contains("-hwaccel")&&hasPair(cpuDecode,"-vaapi_device","/dev/dri/renderD129"),"decode Off builds software decode/filter and selected VAAPI upload");
+            ok(TranscoderManager.ownedDecodePolicy(full,true)==full,"decode On retains existing full hardware path");
             List<String> selected=cmd(p("h264_vaapi","VAAPI",true,"AMD VAAPI"));
             ok(hasPair(selected,"-hwaccel_device","/dev/dri/renderD129"),"VAAPI GPU decode/filter/encode uses the selected non-default device");
             List<String> encodeOnly=cmd(p("h264_vaapi","",false,"AMD VAAPI"));

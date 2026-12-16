@@ -14,15 +14,28 @@ public final class TranscoderPluginResolutionSmoke {
         Path root = Files.createTempDirectory("vibe-web-transcoder-");
         try {
             Path launcher = root.resolve("SageTVTranscoder");
-            Files.write(launcher, "#!/bin/sh\nexit 0\n".getBytes(StandardCharsets.UTF_8));
+            Files.write(launcher, "#!/bin/sh\nprintf 'ffmpeg version plugin-test\\n'\n".getBytes(StandardCharsets.UTF_8));
             launcher.toFile().setExecutable(true, false);
             System.clearProperty("sagetv.webplayer.transcoder");
             System.clearProperty("sagetv.webplayer.ffmpeg");
             System.setProperty("user.dir", root.toString());
             same(launcher.toFile(), TranscoderManager.findExecutable(), "server-root plugin bridge");
 
+            // Reproduce Community #368: an installed launcher can delegate to
+            // SageTV's old FFmpeg after MIM goes missing. The Web Client must
+            // not mistake its executable bit for a usable HLS runtime.
+            Files.write(launcher, "#!/bin/sh\necho \"Unrecognized option 'hide_banner'\" >&2\nexit 1\n".getBytes(StandardCharsets.UTF_8));
+            same(null, TranscoderManager.findExecutable(), "stock fallback rejected");
+            if (TranscoderManager.probe().available) throw new AssertionError("stock fallback reported as a usable Web transcoder");
+            Path runtime = root.resolve("plugins/SageTVFFmpegPlugin/runtime");
+            Files.createDirectories(runtime);
+            Path modern = runtime.resolve("ffmpeg.real");
+            Files.write(modern, "#!/bin/sh\nprintf 'ffmpeg version plugin-real\\n'\n".getBytes(StandardCharsets.UTF_8));
+            modern.toFile().setExecutable(true, false);
+            same(modern.toFile(), TranscoderManager.findExecutable(), "modern plugin runtime fallback");
+
             Path explicit = root.resolve("explicit-transcoder");
-            Files.write(explicit, "#!/bin/sh\nexit 0\n".getBytes(StandardCharsets.UTF_8));
+            Files.write(explicit, "#!/bin/sh\nprintf 'ffmpeg version explicit-test\\n'\n".getBytes(StandardCharsets.UTF_8));
             explicit.toFile().setExecutable(true, false);
             System.setProperty("sagetv.webplayer.transcoder", explicit.toString());
             same(explicit.toFile(), TranscoderManager.findExecutable(), "explicit plugin transcoder override");
@@ -40,7 +53,7 @@ public final class TranscoderPluginResolutionSmoke {
     }
 
     private static void same(File expected, File actual, String label) throws Exception {
-        if (actual == null || !expected.getCanonicalFile().equals(actual.getCanonicalFile())) {
+        if (expected == null ? actual != null : actual == null || !expected.getCanonicalFile().equals(actual.getCanonicalFile())) {
             throw new AssertionError(label + ": expected " + expected + " but got " + actual);
         }
     }

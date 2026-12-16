@@ -72,7 +72,20 @@ public final class HardwareProbeDedupSmoke {
             qualified=(TranscoderManager.Probe)qualify.invoke(null,exe.toFile(),"h264_qsv","vpp_qsv","qsv",true);
             check(qualified.hardware&&qualified.hardwareDecode&&!qualified.hardwareFilters,"independent encode/software-filter fallback lost");
             check(Files.readAllLines(log).size()==5,"failed VPP must retain independent encoder/decode qualification");
-            System.out.println("PASS hardware probe dedup: QSV/NVENC/VAAPI full pipeline, failed/missing VPP, exit0 Software fallback rejection, absent accelerator");
+            Method encodeOnly=TranscoderManager.class.getDeclaredMethod("qualifyEncoder",java.io.File.class,String.class,String.class,String.class,boolean.class,boolean.class);encodeOnly.setAccessible(true);
+            for(String encoder:Arrays.asList("h264_qsv","h264_nvenc","h264_vaapi","h264_amf","h264_videotoolbox")){
+                Files.deleteIfExists(log);Files.deleteIfExists(fail);
+                TranscoderManager.Probe off=(TranscoderManager.Probe)encodeOnly.invoke(null,exe.toFile(),encoder,"vpp_qsv scale_cuda yadif_cuda scale_vaapi deinterlace_vaapi","qsv cuda vaapi",true,false);
+                List<String> calls=Files.readAllLines(log);
+                check(off.hardware&&!off.hardwareDecode&&!off.hardwareFilters,"decode Off lost hardware encoding "+encoder);
+                check(off.detail.contains("Owned Stream GPU Decode is disabled")&&!off.detail.contains("could not initialize"),"explicit Off reported as a hardware failure");
+                check(calls.size()==1&&calls.get(0).contains(" -f lavfi ")&&!calls.get(0).contains("-hwaccel"),"decode Off launched an unwanted decoder/VPP probe "+calls);
+            }
+            Method key=TranscoderManager.class.getDeclaredMethod("encoderKey",java.io.File.class,String.class,boolean.class);key.setAccessible(true);
+            check(!key.invoke(null,exe.toFile(),"h264_vaapi",false).equals(key.invoke(null,exe.toFile(),"h264_vaapi",true)),"On inherited an encode-only cached probe");
+            Files.write(encodeFail,new byte[]{1});Files.deleteIfExists(log);
+            check(encodeOnly.invoke(null,exe.toFile(),"h264_qsv","vpp_qsv","qsv",true,false)==null,"decode Off accepted an unavailable encoder");
+            System.out.println("PASS hardware probe dedup and decode-Off no-probe/cache/encoder-refusal contracts");
         }finally{
             if(old==null)System.clearProperty("sagetv.webplayer.vaapiDevice");else System.setProperty("sagetv.webplayer.vaapiDevice",old);
             for(Path p:Arrays.asList(log,fail,encodeFail,exe))Files.deleteIfExists(p);Files.deleteIfExists(dir);

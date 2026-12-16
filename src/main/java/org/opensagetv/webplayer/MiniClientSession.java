@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.InetAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -250,7 +251,16 @@ final class MiniClientSession {
         }
         note("handshake type " + connectionType + " started");
         try {
-            s.connect(new InetSocketAddress(server, port), timeoutMs);
+            // Stock SageTV marks a MiniClient as a server UI when its peer is
+            // 127.0.0.1 or the peer and local socket addresses are identical.
+            // A server-hosted Web Client must remain a *client* UI: source-bind
+            // the local connection to a distinct loopback alias. Do not fall
+            // back to the ordinary loopback source if this bind is unavailable;
+            // that would expose server-only setup (including Enable Server).
+            if ("127.0.0.1".equals(server) || "localhost".equalsIgnoreCase(server)) {
+                s.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.2"), 0));
+            }
+            s.connect(new InetSocketAddress("localhost".equalsIgnoreCase(server) ? "127.0.0.1" : server, port), timeoutMs);
             s.setSoTimeout(timeoutMs);
             s.setTcpNoDelay(true);
             s.setKeepAlive(true);

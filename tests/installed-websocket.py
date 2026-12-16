@@ -60,7 +60,7 @@ p.add_argument('--delay-local-ack-ms',type=int,default=0,help='WEB-146: delay on
 p.add_argument('--reorder-seeks',action='store_true',help='WEB-146: release the older real browser request only after the newer one is accepted')
 p.add_argument('--source-switch',action='store_true',help='WEB-142: verify actual new-producer pictures across two owned fixture changes')
 p.add_argument('--seek-path',choices=('stock','browser'),default='stock');a=p.parse_args()
-assert not a.native_windows_browser or os.name=='nt' and (a.run_wsl226 and a.task==('WEB-164' if a.amd_wsl176 else 'WEB-162') or a.run_windows185 and a.task=='WEB-163' or a.run_windows176 and a.task=='WEB-164'),'Native browser comparison requires explicit Windows host and scoped185/176/WSL226'
+assert not a.native_windows_browser or os.name=='nt' and (a.run_stock232 and a.task=='WEB-175' or a.run_wsl226 and a.task==('WEB-164' if a.amd_wsl176 else 'WEB-162') or a.run_windows185 and a.task=='WEB-163' or a.run_windows176 and a.task=='WEB-164'),'Native browser comparison requires explicit Windows host and scoped stock232/185/176/WSL226 task'
 nv172=a.returned_nv172
 assert not nv172 or a.task=='WEB-169' and (a.run_windows226 or a.run_wsl226) and not a.amd_wsl176 and a.hardware_encoder=='nvenc','Returned RTX2060 requires exact WEB-169/native-or-WSL/NVENC scope'
 nativeWindows=a.run_windows226 or a.run_windows185 or a.run_windows176

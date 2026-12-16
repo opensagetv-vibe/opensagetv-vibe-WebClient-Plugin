@@ -33,6 +33,17 @@ Use workspace `scripts/workspace-artifacts.py path|audit|retire` and
 `artifacts/README.md`; retire completed task data in the same session after
 recording results. This supersedes older project-local raw-capture paths below.
 
+## Stock client-wizard boundary (WEB-176)
+
+The server-hosted Web MiniClient must be a **client UI** under unchanged stock
+SageTV. For the default local endpoint, bind both graphics and media sockets to
+`127.0.0.2` before connecting to `127.0.0.1`; two sides of the same loopback
+address are classified as a server UI by stock Core and can expose the
+server-setup wizard. Do not answer that wizard or change the server-enabled
+property as a workaround. Run `scripts/test-web170.sh` for the endpoint smoke
+and `tests/stock-client-wizard.py` against an independently idle stock test
+server; verify both accepted socket peers and an active client UI context.
+
 
 For a growing browser failure, preserve exact requested/actual delivery,
 source/epoch, element seeking/buffer/real frame state and current producer

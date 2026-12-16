@@ -38,12 +38,17 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <Description>Browser MiniClient and media player for stock SageTV servers. Uses the required OpenSageTV Vibe FFmpeg Plugin for transcoding while preserving the stock Sage.jar and stock ffmpeg.</Description>
   <Author>OpenSageTV Vibe</Author>
   <CreationDate>2026.09.22</CreationDate>
-  <ModificationDate>2026.12.14</ModificationDate>
+  <ModificationDate>2026.12.16</ModificationDate>
   <Version beta="true">{VERSION}</Version>
   <OS>Linux</OS>
   <Desktop>false</Desktop>
   <ResourcePath>sagetvwebplayer</ResourcePath>
   <ReleaseNotes><![CDATA[
+3.4.3
+- Keep the server-hosted Web MiniClient in stock SageTV client-UI mode, so its setup wizard does not ask server-only questions.
+- Detect an old stock FFmpeg delegation from SageTVTranscoder and select the compatible FFmpeg plugin runtime for browser playback.
+- Preserve stock SageTV Core and FFmpeg; reporter Unraid verification remains pending.
+
 3.4.2
 - Fix MiniClient OPENURL paths containing raw spaces, including live TV and recordings with spaced filenames.
 - Preserve encoded paths, literal plus signs, Windows separators and existing MediaFile authorization.

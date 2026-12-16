@@ -17,7 +17,7 @@ public final class EncoderProbeLeaseSmoke {
   Path exe=Files.createTempFile("web139-probe-",".sh");String old=System.getProperty("sagetv.webplayer.ffmpeg");
   MiniClientSession owner=null;
   try{
-   Files.write(exe,"#!/bin/sh\nexit 0\n".getBytes("UTF-8"));check(exe.toFile().setExecutable(true),"fixture executable");
+   Files.write(exe,"#!/bin/sh\nprintf 'ffmpeg version probe-fixture\\n'\n".getBytes("UTF-8"));check(exe.toFile().setExecutable(true),"fixture executable");
    System.setProperty("sagetv.webplayer.ffmpeg",exe.toString());TranscoderManager.clearProbeCache();
    StreamOptions o=options("qsv",4000);
    MediaProbe.Info info=MediaProbe.parseFfmpeg("Stream #0:0: Video: mpeg2video, yuv420p, 1280x720, 30 fps");

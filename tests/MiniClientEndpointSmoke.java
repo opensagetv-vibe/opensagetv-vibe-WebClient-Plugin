@@ -60,13 +60,18 @@ public final class MiniClientEndpointSmoke {
             }
         }
 
-        // Default internal MiniClient port: the advertised hostname is deliberately
-        // invalid, while the real servlet must reach only this loopback peer.
+        // The advertised hostname is deliberately invalid. A server-hosted Web
+        // session still reaches the local listener, but with a distinct peer
+        // address so stock SageTV classifies it as a client UI, not a server UI.
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try (ServerSocket listener = new ServerSocket(31099, 5, InetAddress.getByName("127.0.0.1"))) {
             listener.setSoTimeout(3000);
             Future<?> peer = worker.submit(() -> {
                 try (Socket media = listener.accept(); Socket graphics = acceptMediaThenGraphics(media, listener)) {
+                    check("127.0.0.2".equals(media.getInetAddress().getHostAddress())
+                            && "127.0.0.2".equals(graphics.getInetAddress().getHostAddress())
+                            && !media.getInetAddress().equals(media.getLocalAddress()),
+                            "both local MiniClient sockets use the client-only loopback peer");
                     byte[] header = MiniClientRecoverySmoke.bytes(graphics.getInputStream(), 8);
                     check(header[7] == 0, "default servlet opens graphics after media");
                     graphics.getOutputStream().write(0); graphics.getOutputStream().flush();

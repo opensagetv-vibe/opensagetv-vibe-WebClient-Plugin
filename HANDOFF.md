@@ -1,4 +1,83 @@
-# Handoff — OpenSageTV Vibe Web Client 3.4.2 beta
+# Handoff — OpenSageTV Vibe Web Client 3.4.3 beta
+
+## WEB-175/176 — 3.4.3 candidate verification 2026-12-16
+
+The final candidate was installed through the stock `.232` plugin manager as
+`3.4.3.20261216.105433`; all 20 protected stock files stayed verified and
+the installed WAR hash matched the local package. The fresh-context stock
+client-UI gate observed both accepted sockets and no server-UI match.
+Chromium HLS playback and seek on the installed `.232` candidate passed
+(`20261216T105507Z-installed-playback.json`: startup 7.44 s, seek 2.28 s);
+native Windows Playwright WebKit did not provide a working HLS player, so it
+does not qualify Safari. Reporter Unraid wizard/playback retests remain open.
+The earlier 3.4.2 development result below is retained as historical evidence.
+
+## WEB-176 — stock client-wizard classification corrected 2026-12-16
+
+Cause: Web 3.4.1's Docker-safe local endpoint used `127.0.0.1` for both ends
+of its MiniClient sockets. Stock `UIManager.isServerUI()` delegates to
+`MiniClientSageRenderer.isLoopbackConnection()`, whose `IOUtils` rule treats a
+peer of `127.0.0.1` **or** a peer equal to the listening socket address as a
+server UI. Stock SageTV7 therefore did not skip its server-only configuration
+wizard, including `SetSageTVServerEnabled(false)` on the No choice. This is a
+Web socket-origin defect, not a reason to change SageTV Core or auto-answer
+the wizard.
+
+The Web MiniClient now source-binds both local connections to `127.0.0.2`
+before connecting to `127.0.0.1`. An unavailable bind fails closed instead of
+falling back to a server UI. Remote explicit endpoints retain their original
+route. The real-TCP endpoint/startup/auth/recovery regression passed. The
+development plugin `3.4.2.20261216.061937` was installed through the stock
+plugin manager on idle `.232`; all 20 protected stock files remained verified.
+`tests/stock-client-wizard.py` created a fresh disposable UI context and saw
+both accepted stock sockets with local `127.0.0.1:31099`, peer `127.0.0.2`.
+The installed browser session rendered SageMC without page errors. The
+reporter's Unraid install/retest remains a separate field gate; no release or
+public plugin publication occurred. A server whose `enable_server` was already
+turned off must be re-enabled through normal SageTV server setup; this client
+change does not silently change that property.
+
+## WEB-175/176 — Community368 field diagnostics 2026-12-16
+
+The reporter's Dec15 ZIP shows successful MiniClient handshake and source
+metadata, then zero encoder input/output bytes. `SageTVTranscoder` delegates to
+the bundled old FFmpeg, which exits1 on `-hide_banner`; subsequent input feeder
+broken pipes and six browser recoveries are effects. Web discovery now checks
+the actual delegated executable and prefers the FFmpeg plugin's modern
+`ffmpeg.real` when the launcher delegates to stock; if neither works it reports
+the plugin runtime unavailable. This is a Web-owned selection change, not a
+stock launcher/Core/FFmpeg edit. Local build/test and installed playback are
+separate gates; reporter Unraid remains unverified. The diagnostic ZIP did not
+contain the wizard screen; the independent WEB-176 investigation above found
+the exact stock UI classification cause and installed the Web-side correction.
+Never answer the server-run question as a client setup step or silently alter
+`enable_server`.
+
+## WEB-INTEL185-EOF-001 — scoped PASS 2026-12-15
+
+The ordinary browser HLS command now negotiates the exact MIM completed-file
+EOF capability and requests it only for a SageTV-confirmed finished recording.
+The installed private Web3.4.2.20261215.1 and FFmpeg.20 pass Chromium/WebKit
+start, original-video CC, seeks and EOF on Intel185. The first failed Web
+seek lacked this separate producer flag; the correction and both-output MIM
+bound are verified in real producer logs. No public release or full Intel rate
+claim. See stock GPU owner `output/results/STOCK-020/eof-loop-plugin/RESULT.md`.
+
+## WEB-172 - probe policy and stale deployment follow-up2026-12-14
+
+Explicit Owned Stream GPU Decode Off now prevents hardware decoder/VPP probes
+in both health discovery and ordinary stream selection. Hardware encoding stays
+selected; Off has separate cache identity while On/DVD sharing stays unchanged.
+Five-vendor fake-process,76 pipeline, bridge/cache/lease checks and Java8-target
+build/package pass. Private normal-manager3.4.2.20261214.2 WAR2f37bda1 was installed
+once; the existing Jetty3.4.1 extracted cache survived restarts and was retired
+recoverably. Every regenerated WAR entry matches; loaded health reports3.4.2.
+Actual final Arc Chromium/WebKit rates/captions/seeks/EOF, strict A/V and log-
+prefix audit pass with no unwanted probes or child assertion/segfault. Broader
+corrected Mesa UHD/Arc acceptance and remaining Non-Pro/original fault/failed
+optional full-hardware scope remain in the stock owner's assertion-fix result.
+No new public release, Core/FFmpeg replacement or physical phone qualification.
+
 
 ## WEB-174 -3.4.2 publication complete2026-12-14
 
@@ -33,6 +112,20 @@ check request does not publish a new release/reply or establish why it occurred
 after thirty seconds. No Core/FFmpeg/GPU change. Concurrent WEB-172 edits are
 preserved separately. Evidence:
 `../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-173/RESULT.md`.
+
+## WEB-172 — owned-stream decode selection complete2026-12-14
+
+Ordinary Web streams now honor the optional FFmpeg provider's public Owned
+Stream GPU Decode Off preference. Hardware encoding remains selected and
+diagnostics accurately report software decode/filtering; cached capabilities
+and old-provider/default behavior are preserved. Bridge/76 pipeline checks,
+normal-manager private3.4.1.20261214.1 and final actual Chromium/WebKit Software
+HLS captions, routine seeks and EOF pass. Intended VAAPI producer argv confirms
+the preference; its encoder asserts in Mesa before usable video. Parent
+STOCK-020 rate acceptance is FAILED/unqualified, Non-Pro offline, original
+fault investigation policy-blocked. Settings/network restored and protected
+native37/container20 unchanged. Exact scope/evidence:
+stock GPU owner output/results/STOCK-020/handoff-20261214/RESULT.md.
 
 ## WEB-171 — publication and discussion reply complete2026-12-14
 

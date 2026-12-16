@@ -20,8 +20,10 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
-Web Client 3.4.2 beta fixes media paths containing raw spaces, including
-live TV and recording filenames. See [3.4.2 release notes](docs/RELEASE-v3.4.2.md).
+Web Client 3.4.3 beta fixes the server-hosted MiniClient being classified as a
+server UI and improves FFmpeg runtime selection for playback on stock SageTV.
+See [3.4.3 release notes](docs/RELEASE-v3.4.3.md). The 3.4.2 raw-space media
+path fix remains included.
 
 Version 3.4.1 fixes default MiniClient startup when a Docker hostname
 does not resolve internally, and reports clearer startup failures. See the

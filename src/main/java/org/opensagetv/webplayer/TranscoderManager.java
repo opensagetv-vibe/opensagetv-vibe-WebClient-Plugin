@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -51,17 +52,34 @@ final class TranscoderManager {
     private static String cachedProbeKey = "";
     private static long cachedProbeAt;
     private static long probeRevision;
+    private static String completedEofCapabilityKey = "";
+    private static boolean completedEofCapability;
+
+    /** Private MIM option must never be sent to stock FFmpeg or an older plugin. */
+    static synchronized boolean completedEofLoopAvailable(Probe probe) {
+        if (probe == null || probe.executable == null) return false;
+        File exe = new File(probe.executable);
+        String key = fileIdentity(exe);
+        if (!key.equals(completedEofCapabilityKey)) {
+            completedEofCapability = runText(exe, "--mim-capabilities")
+                    .contains("\"completedEofLoopRevision\":1");
+            completedEofCapabilityKey = key;
+        }
+        return completedEofCapability;
+    }
 
     /** Hardware initialization probes are expensive. Reuse them across seeks and
      * recordings, invalidating on executable/config changes or after five minutes. */
     static synchronized Probe probe() {
         File executable = findExecutable();
+        boolean decodeEnabled=HardwareDeviceBridge.ownedDecodeEnabled();
         String key = (executable == null ? "missing" : executable.getAbsolutePath() + ":" + executable.length() + ":" + executable.lastModified())
                 + ":" + firstNonEmpty(System.getProperty("sagetv.webplayer.videoEncoder"), System.getenv("SAGETV_WEBPLAYER_VIDEO_ENCODER"))
-                + ":" + firstNonEmpty(System.getProperty("sagetv.webplayer.fullHardware"), System.getenv("SAGETV_WEBPLAYER_FULL_HW"));
+                + ":" + firstNonEmpty(System.getProperty("sagetv.webplayer.fullHardware"), System.getenv("SAGETV_WEBPLAYER_FULL_HW"))
+                + ":ownedDecode="+decodeEnabled;
         long now = System.currentTimeMillis();
         if (cachedProbe != null && cachedProbe.available && key.equals(cachedProbeKey) && now - cachedProbeAt < 300000L) return cachedProbe;
-        Probe result = probeUncached();
+        Probe result = probeUncached(decodeEnabled);
         cachedProbe = result; cachedProbeKey = key; cachedProbeAt = System.currentTimeMillis();
         return result;
     }
@@ -88,15 +106,20 @@ final class TranscoderManager {
             fileIdentity(new File(runtime,"ffmpeg.real.ini"))+":"+fileIdentity(new File(runtime,"ffmpeg.real"))+":"+
             fileIdentity(new File(runtime,"ffmpeg_MIM"));
     }
+    private static String encoderKey(File exe,String requested,boolean decodeEnabled){
+        String key=encoderKey(exe,requested);
+        return decodeEnabled?key:key+":ownedDecode=false";
+    }
     static synchronized void invalidateStreamProbe(StreamOptions options,EncoderProbeLease lease){
         if(lease!=null)lease.invalidate();
-        File exe=findExecutable();if(exe!=null&&options!=null){String key=encoderKey(exe,options.encoderName());perEncoder.remove(key);perEncoderAt.remove(key);}
+        File exe=findExecutable();if(exe!=null&&options!=null){String key=encoderKey(exe,options.encoderName(),HardwareDeviceBridge.ownedDecodeEnabled());perEncoder.remove(key);perEncoderAt.remove(key);}
     }
     static synchronized Probe forStream(StreamPlan plan,EncoderProbeLease lease) throws IOException {
         File exe=findExecutable();if(exe==null)throw new IOException("OpenSageTV Vibe FFmpeg Plugin transcoder is unavailable");
         if(plan.copyVideo)return new Probe(true,exe.getAbsolutePath(),"stream copy","copy",false,false,"none","Video copied without re-encoding");
         String requested=plan.options.encoderName();
-        String key=encoderKey(exe,requested);
+        boolean decodeEnabled=HardwareDeviceBridge.ownedDecodeEnabled();
+        String key=encoderKey(exe,requested,decodeEnabled);
         Probe pinned=lease==null?null:lease.get(key,probeRevision);
         Probe p=pinned==null?perEncoder.get(key):pinned;Long at=perEncoderAt.get(key);
         // A successful device test is a capability receipt, not five minutes
@@ -105,14 +128,20 @@ final class TranscoderManager {
         // Software/negative results remain short-lived so recovery is retried.
         boolean reused=reusableProbe(p,pinned!=null,at,System.currentTimeMillis());
         if(!reused){
-            p=probeRequested(requested);if(perEncoder.size()>16){perEncoder.clear();perEncoderAt.clear();}perEncoder.put(key,p);perEncoderAt.put(key,System.currentTimeMillis());
+            p=probeRequested(requested,decodeEnabled);if(perEncoder.size()>16){perEncoder.clear();perEncoderAt.clear();}perEncoder.put(key,p);perEncoderAt.put(key,System.currentTimeMillis());
         }
         if(!p.available)throw new IOException(p.detail);
         if(!plan.options.allowFallback&&!"auto".equals(requested)&&!requested.equals(p.videoEncoder))throw new IOException(p.detail);
         if(!plan.options.allowFallback&&"auto".equals(requested)&&!p.hardware)throw new IOException("Hardware required but no hardware encoder initialized; select Software or allow fallback");
         if(lease!=null)lease.remember(key,probeRevision,p);
         Probe result=new Probe(p.available,p.executable,p.source,p.videoEncoder,p.hardware,p.hardwareDecode,p.hardwareFilters,
-            p.decodeAccelerator,p.accelerator,p.detail);result.cacheReused=reused;return result;
+            p.decodeAccelerator,p.accelerator,p.detail);
+        result=ownedDecodePolicy(result,decodeEnabled);
+        result.cacheReused=reused;return result;
+    }
+
+    static Probe ownedDecodePolicy(Probe probe,boolean enabled) {
+        return enabled||!probe.hardwareDecode?probe:encodeOnlyFallback(probe,"Owned Stream GPU Decode is disabled");
     }
 
     /** Resolve the browser-selected encoder for DVD-Video. DVD is always an
@@ -144,12 +173,15 @@ final class TranscoderManager {
         return p!=null&&(pinned||p.available&&p.hardware||at!=null&&now-at<=300000L);
     }
 
-    private static Probe probeUncached() {
+    private static Probe probeUncached(boolean decodeEnabled) {
         String requested=firstNonEmpty(System.getProperty("sagetv.webplayer.videoEncoder"),System.getenv("SAGETV_WEBPLAYER_VIDEO_ENCODER"));
-        return probeRequested(requested==null?"auto":requested);
+        return probeRequested(requested==null?"auto":requested,decodeEnabled);
     }
 
     private static Probe probeRequested(String requested) {
+        return probeRequested(requested,true);
+    }
+    private static Probe probeRequested(String requested,boolean decodeEnabled) {
         File executable = findExecutable();
         if (executable == null) {
             return new Probe(false, "", "not configured", "", false, false, "",
@@ -164,11 +196,11 @@ final class TranscoderManager {
         }
 
         String encoders = runText(executable, "-hide_banner", "-encoders");
-        String filters = runText(executable, "-hide_banner", "-filters");
-        String hwaccels = runText(executable, "-hide_banner", "-hwaccels");
+        String filters = decodeEnabled?runText(executable, "-hide_banner", "-filters"):"";
+        String hwaccels = decodeEnabled?runText(executable, "-hide_banner", "-hwaccels"):"";
         if (!"auto".equals(requested)) {
             if (containsToken(encoders, requested)) {
-                Probe selected=qualifyEncoder(executable,requested,filters,hwaccels,true);
+                Probe selected=qualifyEncoder(executable,requested,filters,hwaccels,true,decodeEnabled);
                 if(selected!=null)return selected;
             }
             return new Probe(true, executable.getAbsolutePath(), "configured/discovered", "libx264",
@@ -183,9 +215,9 @@ final class TranscoderManager {
         for (String encoder : preferred) {
             if (!containsToken(encoders, encoder)) continue;
             if ("h264_vaapi".equals(encoder) && !vaapiDevice().exists()) continue;
-            Probe p = qualifyEncoder(executable, encoder, filters, hwaccels, false);
+            Probe p = qualifyEncoder(executable, encoder, filters, hwaccels, false,decodeEnabled);
             if(p==null)continue;
-            if (p.hardwareDecode) return p;
+            if (!decodeEnabled || p.hardwareDecode) return p;
             if (encodeOnly == null) encodeOnly = p;
         }
         if (encodeOnly != null) return encodeOnly;
@@ -204,6 +236,13 @@ final class TranscoderManager {
     }
 
     private static Probe qualifyEncoder(File executable,String encoder,String filters,String hwaccels,boolean requested){
+        return qualifyEncoder(executable,encoder,filters,hwaccels,requested,true);
+    }
+    private static Probe qualifyEncoder(File executable,String encoder,String filters,String hwaccels,boolean requested,boolean decodeEnabled){
+        if(!decodeEnabled){
+            if(!encoderWorks(executable,encoder))return null;
+            return probeForEncoder(executable,encoder,new HardwarePath(false,false,"","Owned Stream GPU Decode is disabled"),requested);
+        }
         HardwarePath path=null;
         // QSV's successful real MPEG-2 decode/VPP/H.264 encode already proves
         // encoder initialization. Do not initialize a redundant lavfi encoder
@@ -228,6 +267,8 @@ final class TranscoderManager {
         if (path.decode) {
             detail += " + hardware decode via " + path.decodeAccelerator;
             detail += path.filters ? " + hardware video processing" : " + software video processing when filters are required";
+        } else if ("Owned Stream GPU Decode is disabled".equals(path.note)) {
+            detail += " + software decode/video processing";
         } else {
             detail += "; hardware decode could not initialize, so encode-only fallback is available";
         }
@@ -724,29 +765,61 @@ final class TranscoderManager {
         return cmd;
     }
 
-    static File findExecutable() {
+    private static final java.util.Map<String,Boolean> modernExecutableChecks = new java.util.HashMap<String,Boolean>();
+
+    static synchronized File findExecutable() {
         String configured = firstNonEmpty(
                 firstNonEmpty(System.getProperty("sagetv.webplayer.transcoder"), System.getenv("SAGETV_WEBPLAYER_TRANSCODER")),
                 firstNonEmpty(System.getProperty("sagetv.webplayer.ffmpeg"), System.getenv("SAGETV_WEBPLAYER_FFMPEG")));
         if (configured != null) {
             File f = new File(configured);
-            if (f.isFile() && f.canExecute()) return f;
+            if (modernExecutable(f, f.getParentFile())) return f;
         }
-        List<File> candidates = new ArrayList<File>();
         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
         String launcher = windows ? "SageTVTranscoder.exe" : "SageTVTranscoder";
+        String real = windows ? "ffmpeg.real.exe" : "ffmpeg.real";
+        List<File> homes = new ArrayList<File>();
         String userDir = System.getProperty("user.dir");
-        if (userDir != null) {
-            candidates.add(new File(userDir, launcher));
-            candidates.add(new File(userDir, "plugins/SageTVFFmpegPlugin/launcher/" + launcher));
-        }
+        if (userDir != null) homes.add(new File(userDir));
         String sageHome = System.getenv("SAGETV_HOME");
-        if (sageHome != null) {
-            candidates.add(new File(sageHome, launcher));
-            candidates.add(new File(sageHome, "plugins/SageTVFFmpegPlugin/launcher/" + launcher));
+        if (sageHome != null) homes.add(new File(sageHome));
+        for (File home : homes) {
+            File runtime = new File(home, "plugins/SageTVFFmpegPlugin/runtime");
+            // The stock server launcher intentionally falls back to SageTV's
+            // bundled FFmpeg. That is correct for SageTV but not for the Web
+            // Client's HLS/MPEG-TS commands. Test the actual delegated binary,
+            // then use the plugin's modern FFmpeg directly if MIM is disabled
+            // or incomplete. Never trust the bundled server ffmpeg merely
+            // because the bridge itself exists.
+            File[] candidates = new File[] {
+                    new File(home, launcher),
+                    new File(home, "plugins/SageTVFFmpegPlugin/launcher/" + launcher),
+                    new File(runtime, real)
+            };
+            for (File f : candidates) if (modernExecutable(f, runtime)) return f;
         }
-        for (File f : candidates) if (f.isFile() && f.canExecute()) return f;
         return null;
+    }
+
+    private static boolean modernExecutable(File candidate, File runtime) {
+        if (candidate == null || !candidate.isFile() || !candidate.canExecute()) return false;
+        File mim = runtime == null ? null : new File(runtime,
+                System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? "ffmpeg_MIM.exe" : "ffmpeg_MIM");
+        File ini = runtime == null ? null : new File(runtime, "ffmpeg.real.ini");
+        String key = fileIdentity(candidate) + ":" + (mim == null ? "" : fileIdentity(mim))
+                + ":" + (ini == null ? "" : fileIdentity(ini))
+                + ":" + (runtime == null ? "" : fileIdentity(new File(runtime,
+                    System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? "ffmpeg.real.exe" : "ffmpeg.real")));
+        Boolean known = modernExecutableChecks.get(key);
+        if (known != null) return known.booleanValue();
+        ProcessCapture.Result result;
+        try { result = ProcessCapture.run(Arrays.asList(candidate.getAbsolutePath(), "-hide_banner", "-version"), 8, 64*1024); }
+        catch (IOException unavailable) { result = null; }
+        boolean supported = result != null && result.exit == 0 && result.text != null
+                && result.text.toLowerCase(Locale.ROOT).contains("ffmpeg version");
+        if (modernExecutableChecks.size() > 32) modernExecutableChecks.clear();
+        modernExecutableChecks.put(key, Boolean.valueOf(supported));
+        return supported;
     }
 
 

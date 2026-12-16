@@ -765,6 +765,14 @@ final class HlsSessionManager {
         List<String> command = session.streamPlan==null ? TranscoderManager.buildHlsCommand(probe, plan.inputFile, plan.concatInput,
                 plan.pipeInput, plan.pipeInput ? 0.0 : session.startSeconds, session.audioIndex, session.directory) :
                 StreamCommand.build(probe,plan.inputFile,plan.concatInput,plan.pipeInput,plan.pipeInput?0:session.startSeconds,session.directory,session.streamPlan,gate!=null);
+        // The exact Intel WSL Mesa EOF profile needs an explicit completed-file
+        // assertion from SageTV. MIM independently checks its host, option and
+        // source bounds; growing recordings, Copy/TS and stock FFmpeg never see it.
+        if(session.streamPlan!=null&&!session.streamPlan.copyVideo&&!session.options.ts()&&
+                !session.activeRecording&&!sage.isFileCurrentlyRecording(mediaFile)&&
+                !plan.pipeInput&&!plan.concatInput&&"h264_vaapi".equals(probe.videoEncoder)&&
+                TranscoderManager.completedEofLoopAvailable(probe))
+            command.add(1,"-sagetvcompletedloop");
         if(plan.pipeInput && plan.postInputSeekMs>0) addPostInputSeek(command,plan.postInputSeekMs/1000.0);
         if(session.streamPlan!=null && session.streamPlan.subtitle!=null && session.playbackToken!=null){
             try {

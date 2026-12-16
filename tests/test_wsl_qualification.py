@@ -33,7 +33,7 @@ class WslContracts(unittest.TestCase):
 
     def test_native_browser_comparison_never_retargets_the_linux_server(self):
         source=(root/'tests/installed-websocket.py').read_text()
-        guard="assert not a.native_windows_browser or os.name=='nt' and (a.run_wsl226 and a.task==('WEB-164' if a.amd_wsl176 else 'WEB-162') or a.run_windows185 and a.task=='WEB-163' or a.run_windows176 and a.task=='WEB-164')"
+        guard="assert not a.native_windows_browser or os.name=='nt' and (a.run_stock232 and a.task=='WEB-175' or a.run_wsl226 and a.task==('WEB-164' if a.amd_wsl176 else 'WEB-162') or a.run_windows185 and a.task=='WEB-163' or a.run_windows176 and a.task=='WEB-164')"
         self.assertIn(guard,source)
         self.assertLess(source.index(guard),source.index('C.configuration('))
         self.assertIn("'browserHost':'native Windows' if a.native_windows_browser else 'unified Linux'",source)
