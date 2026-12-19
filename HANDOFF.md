@@ -1,5 +1,35 @@
 # Handoff — OpenSageTV Vibe Web Client 3.4.3 beta
 
+## Unreleased WEB-178 scoped qualification, 2026-12-18
+
+On stock `.232`, development package `3.4.3.20261218.011620` was installed
+through SageTV's plugin manager; WAR SHA-256
+`0d1b7bd05c6921c82eb7d20e67dec5d84e19934b244c2a39a17c17f9702a5a56`
+matched and all 20 protected stock files stayed unchanged. The eligible
+completed single-file HLS and default continuous HTTP MPEG-TS routes now use
+one owned MIM Direct producer. Chromium and WebKit each passed actual QSV
+playback, selected second audio, a presented seek, and near-EOF TS completion;
+WebSocket TS also passed shared-producer playback and presented seek in both;
+caption selection and 480p retained the existing Web producer. All browser
+sessions retired to zero independent server activity. The first near-EOF API
+probe was a test-control error: `/api/hls` normalizes delivery to HLS, whereas
+the MiniClient path actually requests MPEG-TS. The corrected browser gate
+passed both engines. The installed no-provider check now also passes:
+temporarily disabling the optional MIM plugin through stock lifecycle APIs
+left Chromium HLS and WebKit MPEG-TS playing and seeking with Web's original
+producer; MIM was restored. Separate installed Chromium/WebKit checks confirm
+that growing recordings, an existing three-file recording, authored DVD and
+adaptive HLS retain their existing Web/native producers with playback and
+seeks where applicable. The exact test recordings were stopped, and final
+independent server activity was idle. This closes WEB-178 to its scoped
+producer/fallback contract; it does not qualify physical iPhone, all GPUs,
+or sharing the MIM producer for the excluded source types.
+Full evidence: `workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-178/RESULT.md`.
+
+The standing failed-gate rule is now explicit in root/project AGENTS.md and
+WORKFLOW.md: diagnose and attempt safe fixes before recording a specific
+limitation; do not mark a gate simply "not working" after one failed run.
+
 Publication: source `6b57ef0` passed GitHub repository checks run
 `49780527403`. The five-asset [3.4.3 beta release](https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin/releases/tag/v3.4.3)
 was downloaded and its hashes matched `SHA256SUMS`. SageTV catalog PR136

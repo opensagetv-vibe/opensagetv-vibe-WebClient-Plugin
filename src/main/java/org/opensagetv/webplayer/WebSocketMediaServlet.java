@@ -97,7 +97,7 @@ public final class WebSocketMediaServlet extends WebSocketServlet {
                     }
                 };
                 ContinuousFilePump.copy(source.continuous,offset,output,
-                    ()->!source.stopRequested&&source.process!=null&&source.process.isAlive(),
+                    ()->!source.stopRequested&&(source.sharedMim!=null?source.running:source.process!=null&&source.process.isAlive()),
                     ()->stopped||source.stopRequested,
                     n->{source.deliveredBytes+=n;source.lastAccessAt=System.currentTimeMillis();source.lastBrowserMediaReadNs=System.nanoTime();});
                 close(1000,"Media complete");

@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT=Path(__file__).resolve().parents[1]
+WORKSPACE=ROOT.parents[1]/'workspace'
 spec=importlib.util.spec_from_file_location('commission',ROOT/'scripts/commission-mobile.py')
 C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C)
 
@@ -54,11 +55,12 @@ def component(name):
     elif name=='core-mcp':
         owner=projects/'opensagetv-vibe-core-MCP-Plugin'
         if not owner.is_dir():owner=projects/'core-mcp-plugin'
+        output=WORKSPACE/owner.name/'output'
         version=dict(line.split('=',1) for line in (owner/'release.properties').read_text().splitlines() if '=' in line)['VERSION']
-        descriptor=owner/'output/packages/OpenSageTVVibeCoreMCPPlugin-dev.xml'
+        descriptor=output/'packages/OpenSageTVVibeCoreMCPPlugin-dev.xml'
         identifier='OpenSageTVVibeCoreMCPPlugin'
         filename=f'OpenSageTVVibeCoreMCPPlugin-jar-{version}.zip'
-        files={filename:owner/'output/packages'/filename}
+        files={filename:output/'packages'/filename}
     elif name=='sagemc':
         owner=projects/'opensagetv-vibe-sagemc-Plugin'
         version=(owner/'VERSION').read_text().strip()
@@ -76,7 +78,7 @@ def component(name):
         filename=posixpath.basename(urlparse(package.findtext('Location','')).path)
         if filename not in files or filename in used:raise ValueError('Unreviewed/duplicate package')
         used.add(filename);source=files[filename]
-        allowed=(owner.resolve(),runtime_project.resolve()) if name=='ffmpeg' else (owner.resolve(),)
+        allowed=(owner.resolve(),runtime_project.resolve()) if name=='ffmpeg' else (owner.resolve(),WORKSPACE/owner.name)
         if not any(source.resolve().is_relative_to(root) for root in allowed):raise ValueError('Package outside owning project')
         data=source.read_bytes()
         if hashlib.md5(data).hexdigest()!=package.findtext('MD5'):raise ValueError('Package MD5 mismatch: '+filename)
@@ -149,7 +151,7 @@ def stage(name,owned_ui=None,snapshot=None):
         if contexts!=[owned_ui]:raise RuntimeError('Manager UI ownership changed')
     with C.ssh(cfg) as client:
         container=shlex.quote(cfg['unraid_container_name'])
-        stock=C.remote(client,'docker exec -w /opt/sagetv/server '+container+' sha256sum -c /usr/local/share/sagetv-stock/protected.sha256')
+        stock=C.remote(client,'docker exec -w /opt/sagetv/server '+container+' sha256sum -c .sagetv-gpu-stock/protected.sha256')
         details=json.loads(C.remote(client,'docker inspect '+container))[0]
         mounts=[m['Source'] for m in details['Mounts'] if m['Destination']=='/opt/sagetv']
         if len(mounts)!=1 or not mounts[0].startswith('/mnt/user/appdata/') or posixpath.normpath(mounts[0])!=mounts[0]:

@@ -35,6 +35,20 @@ p.setEnabled(false);check(out==='','Off clears immediately');
 p.setEnabled(true);check(out==='NEW','On restores in-time caption');
 pts+=16000;text('BACK');check(out==='BACK','608 expired rows do not reappear when captions resume');
 
+let repeated='',repaints=0,repeatPts=0;
+const repeatedDecoder=new SageAtscCaptions({onCaption:t=>{repeated=t;repaints++;}});
+function repeatPair(a,b){repeatPts+=50;repeatedDecoder.pushCcData(Uint8Array.of(0xfc,a,b),repeatPts);repeatedDecoder.updateTime(repeatPts);}
+function repeatPop(){repeatPair(0x14,0x20);repeatPair(0x14,0x2e);repeatPair(0x14,0x60);repeatPair(0x48,0x49);repeatPair(0x14,0x2f);}
+repeatPop();check(repeated==='HI','first pop-on caption is visible');
+const originalPts=repeatPts,firstPaints=repaints;
+repeatPts+=10000;repeatPop();
+check(repeatedDecoder.getStats().queuedCues>=2,'unchanged broadcast text renews cue source time');
+check(repaints===firstPaints,'unchanged broadcast text does not repaint');
+repeatedDecoder.updateTime(originalPts+16000);
+check(repeated==='HI','renewed caption remains visible past its original 16 s lease');
+repeatedDecoder.updateTime(repeatPts+16000);
+check(repeated==='','renewed caption still clears after source silence');
+
 let dOut='',dMeta;const d=new SageAtscCaptions({service:'708-1',onCaption:(t,s,m)=>{dOut=t;dMeta=m;}});
 function send708(bytes,time){const block=[0x20|bytes.length,...bytes];if(block.length%2===0)block.push(0);d.pushDtvcc(3,(block.length+1)/2,block[0],time);for(let i=1;i<block.length;i+=2)d.pushDtvcc(2,block[i],block[i+1],time);d.updateTime(time);}
 // Visible bottom-center window:2rows x8columns. Encoded sizes are minus one.

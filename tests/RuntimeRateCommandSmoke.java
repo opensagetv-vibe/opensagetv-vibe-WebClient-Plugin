@@ -17,6 +17,14 @@ public final class RuntimeRateCommandSmoke {
         check(c.contains("-sagetvruntimebitrate")&&c.indexOf("-readrate")<c.indexOf("-i"),"eligible input must be paced");
         check(c.get(c.indexOf("-readrate_initial_burst")+1).equals("6"),"bounded startup burst");
         check(command(values,"h264_nvenc",false).contains("-sagetvruntimebitrate"),"qualified NVIDIA opt-in");
+        MediaProbe.Info loopInfo=new MediaProbe.Info();MediaProbe.Track loopVideo=new MediaProbe.Track();
+        loopVideo.index=0;loopVideo.type="video";loopVideo.codec="mpeg2video";loopVideo.width=1920;loopVideo.height=1080;loopVideo.rate="30000/1001";loopInfo.tracks.add(loopVideo);
+        TranscoderManager.Probe loopProbe=new TranscoderManager.Probe(true,"/test/plugin-owned-mim","test","h264_qsv",true,true,true,"QSV","test","test");
+        String local="http://127.0.0.1:12345/0123456789abcdef0123456789abcdef";
+        List<String> loop=StreamCommand.build(loopProbe,null,false,true,0,new File("/test/output"),
+            new StreamPlan(StreamOptions.fromMap(values),loopInfo),false,local);
+        check(loop.contains("-sagetvruntimebitrate")&&loop.contains("-sagetvlocalmedia")&&loop.get(loop.indexOf("-i")+1).equals(local),
+            "growing media uses independent loopback input and rate-control stdin");
         System.setProperty("vibe.test.nvencDisabled","true");
         check(!command(values,"h264_nvenc",false).contains("-sagetvruntimebitrate"),"old/unqualified NVIDIA runtime");
         System.clearProperty("vibe.test.nvencDisabled");

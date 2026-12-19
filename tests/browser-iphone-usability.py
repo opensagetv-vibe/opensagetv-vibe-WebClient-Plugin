@@ -54,7 +54,9 @@ try:
                     assert forced >= 44, forced
                     assert page.locator('#settingsCategories [role=tab]').count()==6
                     assert page.locator('.mc-setting-choice').count()==0
-                    assert 'native HLS' in page.locator('#stream_player').get_attribute('title')
+                    player = page.locator('#stream_player')
+                    assert player.get_attribute('title') == player.locator('option:checked').inner_text()
+                    assert 'Continuous HTTP MPEG-TS' in player.get_attribute('title')
                     assert page.locator('#stream_player').evaluate('(e)=>e.labels[0].getBoundingClientRect().height') <=46 if w<521 else True
                 # Category navigation must bring the requested end tab into view,
                 # retain Back, and not apply/restart a stream merely by opening UI.

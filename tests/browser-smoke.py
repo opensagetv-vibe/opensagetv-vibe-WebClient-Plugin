@@ -66,7 +66,7 @@ try:
         assert calls('text')[-1]['text']=='SageTV café';passed('keyboard text delivered literally as UTF-8 POST')
         page.locator('#hideRemote').click();emit({'type':'menuHint','value':'menuName:Guide, popupName:'});page.wait_for_timeout(150)
         before=len(calls('command'));page.mouse.click(x,y);page.wait_for_timeout(350);assert any(d['command']=='20' for d in calls('command')[before:]);passed('Guide click adds SELECT assist after native click')
-        page.locator('#settingsToggle').click();page.locator('#osdTrigger').select_option('right_long');page.locator('#guideAssist').uncheck();page.locator('#closeSettings').click()
+        page.locator('#settingsToggle').click();page.locator('#settings-tab-input').click();page.locator('#osdTrigger').select_option('right_long');page.locator('#guideAssist').uncheck();page.locator('#closeSettings').click()
         page.mouse.move(x,y);before=len(calls('click'));page.mouse.down(button='right');page.wait_for_timeout(650);page.mouse.up(button='right');assert page.locator('#remotePanel').is_visible();assert len(calls('click'))==before;passed('right-hold setting opens remote without native context menu')
         page.locator('#hideRemote').click();page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+40,y+30,steps=4);page.mouse.up();page.wait_for_timeout(200);assert len(calls('click'))==before;passed('drag sends release but never activation click')
         page.locator('#remoteToggle').click();page.locator('#remoteHelp').click();page.locator('#renderOnlyBtn').click();page.wait_for_timeout(180)

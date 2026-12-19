@@ -22,6 +22,29 @@ public class HlsFileServlet extends HttpServlet {
         int httpStatus=500;
         HlsSessionManager.Session delivery=HlsSessionManager.beginDelivery(sessionId);
         try {
+            if(delivery!=null&&delivery.sharedMim!=null){
+                if(!("stream.m3u8".equals(filename)||filename.matches("seg_[0-9]{6}\\.ts"))){httpStatus=404;response.sendError(404);return;}
+                long deadline=System.currentTimeMillis()+("stream.m3u8".equals(filename)?16000L:5000L);
+                SharedMimHlsSession.Reply upstream;
+                do {
+                    upstream=HlsSessionManager.sharedMedia(delivery,filename);
+                    if(upstream.status!=404||System.currentTimeMillis()>=deadline||delivery.stopRequested)break;
+                    try{Thread.sleep(100L);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
+                }while(true);
+                if(upstream.status!=200||upstream.body.length==0){
+                    httpStatus=upstream.status==404?404:502;response.sendError(httpStatus,"Shared media is not ready");return;
+                }
+                byte[] data=filename.endsWith(".m3u8")?browserPlaylist(upstream.body):upstream.body;
+                response.setContentType(filename.endsWith(".m3u8")?"application/vnd.apple.mpegurl":"video/mp2t");
+                response.setHeader("Cache-Control","no-store, no-cache, must-revalidate, max-age=0");
+                response.setHeader("X-Content-Type-Options","nosniff");
+                response.setHeader("Accept-Ranges","none");
+                response.setContentLength(data.length);
+                response.getOutputStream().write(data);
+                httpStatus=200;delivered=data.length;
+                HlsSessionManager.browserMediaRead(sessionId);
+                return;
+            }
             // The initial manifest request is allowed to wait for FFmpeg startup. Segment requests
             // wait briefly for temp_file atomic rename to become visible.
             File file = HlsSessionManager.waitForFile(sessionId, filename,

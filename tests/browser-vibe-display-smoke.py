@@ -154,7 +154,7 @@ def test_current(browser,origin):
     p.locator('#statsToggle').click();passed('info, scoped playback check, stats and nested Escape are functional')
     open_remote(p)
     before_reports=len(requests(p,['report']));p.locator('#diagnosticsBtn').click();p.locator('#downloadReport').click();p.wait_for_function('(n)=>TEST.requests.filter(r=>r[0]==="report").length>n',arg=before_reports)
-    payload=requests(p,['report'])[-1][1];report=json.loads(payload['browserJson']);assert report['version']=='3.4.0' and report['videoLayout']['presentation']['kind']=='fullscreen'
+    payload=requests(p,['report'])[-1][1];report=json.loads(payload['browserJson']);assert report['version']==(ROOT/'VERSION').read_text().strip() and report['videoLayout']['presentation']['kind']=='fullscreen'
     assert 'clientId' not in report and payload['saveToServer']=='false'
     passed('diagnostic ZIP request contains redacted browser snapshot, placement and P14 version')
     p.locator('#closeSettings').click()
@@ -172,7 +172,7 @@ def test_current(browser,origin):
     emit(p,{'type':'videoBounds','dst':[0,0,w,h]});assert same(bounds(p,'videoBounds'),bounds(p,'stage'))
     p.locator('#settingsToggle').click();p.locator('#settings-tab-playback').click();p.locator('#videoViewport').select_option('native');p.locator('#closeSettings').click()
     emit(p,{'type':'videoBounds','dst':[80,40,w-160,h-80]});assert bounds(p,'videoBounds')['width']<bounds(p,'stage')['width']-100
-    p.locator('#settingsToggle').click();p.locator('#videoViewport').select_option('browser');p.locator('#closeSettings').click();assert same(bounds(p,'videoBounds'),bounds(p,'stage'))
+    p.locator('#settingsToggle').click();p.locator('#settings-tab-playback').click();p.locator('#videoViewport').select_option('browser');p.locator('#closeSettings').click();assert same(bounds(p,'videoBounds'),bounds(p,'stage'))
     passed('native placement override is available and browser placement restores edge-to-edge')
     # Test actual pointer mapping after independent X/Y canvas sizing.
     stage=bounds(p,'stage');n=len(requests(p,['click']));p.mouse.click(stage['x']+stage['width']*.5,stage['y']+stage['height']*.5);p.wait_for_timeout(100)
@@ -225,7 +225,7 @@ def test_current(browser,origin):
         photo(p,'video-fill-3.2.12.png');open_remote(p);photo(p,'vibe-overlay-video-3.2.12.png');p.locator('#hideRemote').click()
         bb=bounds(p,'videoBounds');p.evaluate('TEST.paint(true)');p.wait_for_timeout(100);assert same(bb,bounds(p,'videoBounds'));p.evaluate('TEST.paint(false)')
         p.locator('#settingsToggle').click();p.locator('#settings-tab-playback').click();p.locator('#videoFit').select_option('source');p.locator('#closeSettings').click();p.wait_for_timeout(120);photo(p,'video-fit-3.2.12.png')
-        p.locator('#settingsToggle').click();p.locator('#videoFit').select_option('fill');p.locator('#closeSettings').click();p.wait_for_timeout(120);photo(p,'video-stretch-3.2.12.png')
+        p.locator('#settingsToggle').click();p.locator('#settings-tab-playback').click();p.locator('#videoFit').select_option('fill');p.locator('#closeSettings').click();p.wait_for_timeout(120);photo(p,'video-stretch-3.2.12.png')
         assert not errs,errs;c.close();passed('real H.264 fixture decodes with Fill/Fit/Stretch and stable OSD geometry')
     else:print('SKIP real-media layout fixture: FFmpeg not available',flush=True)
 

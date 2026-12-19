@@ -39,7 +39,7 @@ public final class ContinuousStreamServlet extends HttpServlet {
             workers.execute(()->{
                 try {
                     ContinuousFilePump.copy(s.continuous,start,resp.getOutputStream(),
-                        ()->!s.stopRequested&&s.process!=null&&s.process.isAlive(),
+                        ()->!s.stopRequested&&(s.sharedMim!=null?s.running:s.process!=null&&s.process.isAlive()),
                         ()->cancelled.get()||s.stopRequested,
                         n->{s.deliveredBytes+=n;s.lastAccessAt=System.currentTimeMillis();s.lastBrowserMediaReadNs=System.nanoTime();});
                 }catch(InterruptedException e){Thread.currentThread().interrupt();}

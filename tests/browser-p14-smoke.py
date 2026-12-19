@@ -31,7 +31,8 @@ with sync_playwright() as p:
   page.evaluate((WEB/'js'/fn).read_text())
  page.evaluate("(function(location,localStorage,sessionStorage){\n"+(WEB/'js/miniclient.js').read_text()+"\n})({href:'https://fixture.test/miniclient.html',origin:'https://fixture.test',search:''},{getItem:k=>TEST.storage[k]||null,setItem:(k,v)=>TEST.storage[k]=String(v)},TEST.sessionStorage)")
  page.wait_for_function("TEST.stream && document.querySelector('#connectionStatus').textContent.startsWith('Connected')")
- page.locator('#settingsToggle').click();page.locator('#supportPreferences').evaluate('d=>d.open=true');page.locator('#supportPreferences summary').focus();page.keyboard.press('ArrowDown')
+ page.locator('#settingsToggle').click();page.locator('#settings-tab-diagnostics').click();page.locator('#supportPreferences').evaluate('d=>d.open=true')
+ page.evaluate("""() => {const p=document.querySelector('#settingsPanel'),f=[...p.querySelectorAll('button,input,select,summary,a[href]')].filter(e=>!e.disabled&&e.getClientRects().length),i=f.indexOf(document.querySelector('#autoDiagnosticCapture'));if(i<1)throw Error('diagnostic focus target missing');f[i-1].focus()}""");page.keyboard.press('ArrowDown')
  assert page.evaluate("document.activeElement.id==='autoDiagnosticCapture'")
  passed('settings D-pad ArrowDown advances focus through the nested support controls')
  page.locator('#testDiagnosticDestination').scroll_into_view_if_needed();page.locator('#testDiagnosticDestination').click();page.wait_for_function("TEST.requests.some(r=>r.action==='testDestination')")
@@ -134,7 +135,7 @@ with sync_playwright() as p:
  passed('source replacement cancels the old video test without seeking/playing or restoring audio onto the new recording')
  page.locator('#closeVideoInfo').click();before=page.evaluate('TEST.reports.length');page.locator('#diagnosticsBtn').click();page.locator('#downloadReport').click();page.wait_for_function('(n)=>TEST.reports.length>n',arg=before)
  report_req=page.evaluate('TEST.reports.slice(-1)[0]');snap=json.loads(report_req['browserJson'])
- assert snap['version']=='3.4.0' and 'clientId' not in snap and snap['diagnostics']['effectiveTranscode']['encoder']=='h264_qsv'
+ assert snap['version']==(ROOT/'VERSION').read_text().strip() and 'clientId' not in snap and snap['diagnostics']['effectiveTranscode']['encoder']=='h264_qsv'
  assert snap['diagnostics']['timestampEpoch']['sourceGeneration']==2 and report_req['saveToServer']=='false'
  assert 'smb://' not in json.dumps(report_req).lower() and 'password' not in json.dumps(report_req).lower()
  passed('manual ZIP report carries effective transcode/timestamp counters without client identity, SMB URL or credentials')
@@ -149,7 +150,7 @@ with sync_playwright() as p:
  page.evaluate("TEST.emit({type:'videoStart',mediaId:77,hlsSession:'p14-different-media',playlistUrl:'fixture.m3u8',transport:'hls',startSeconds:0,durationMs:9000,paused:true,streamSettings:null})");page.wait_for_function("!TEST.sessionStorage.getItem('sagetvWebVideoTestRecovery.v1')",timeout=3000);assert page.evaluate("TEST.requests.filter(r=>r.action==='seek').length")==before_seek
  passed('stale interrupted-test restoration clears safely without seeking a different recording')
  # Optional terminal-failure capture defaults off; after opt-in it uses the configured server destination.
- page.locator('#settingsToggle').click();page.locator('#supportPreferences').evaluate('d=>d.open=true');assert not page.locator('#autoDiagnosticCapture').is_checked();page.locator('#autoDiagnosticCapture').check();page.locator('#closeSettings').click()
+ page.locator('#settingsToggle').click();page.locator('#settings-tab-diagnostics').click();page.locator('#supportPreferences').evaluate('d=>d.open=true');assert not page.locator('#autoDiagnosticCapture').is_checked();page.locator('#autoDiagnosticCapture').check();page.locator('#closeSettings').click()
  page.evaluate('TEST.callbackEvents=17');states=page.evaluate("TEST.requests.filter(r=>r.action==='state').length");page.wait_for_function("n=>TEST.requests.filter(r=>r.action==='state').length>n",arg=states);page.wait_for_timeout(100)
  before=page.evaluate('TEST.reports.length');page.evaluate("TEST.closed=true;TEST.emit({type:'error',fatal:true,message:'fixture terminal failure'})");page.wait_for_function('(n)=>TEST.reports.length>n',arg=before)
  auto=page.evaluate('TEST.reports.slice(-1)[0]');assert auto['saveToServer']=='true' and json.loads(auto['browserJson'])['failureSnapshot']['reason']=='fixture terminal failure'

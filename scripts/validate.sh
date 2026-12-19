@@ -164,6 +164,8 @@ java -cp "../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/clas
 bash scripts/prepare-process-control-tests.sh
 javac --release 8 -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes tests/OriginalCaptionInventory.java
 java -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes org.opensagetv.webplayer.OriginalCaptionInventory --self-test
+javac --release 8 -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes tests/SharedMimHlsSessionSmoke.java
+java -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes org.opensagetv.webplayer.SharedMimHlsSessionSmoke
 javac --release 8 -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes tests/HlsDiskPressureSmoke.java
 # Actual private-tmpfs execution is explicit: scripts/verify-hls-disk-pressure.py.
 # Ordinary CI must never pressure its shared filesystem or contact a server.
@@ -307,6 +309,13 @@ javac --release 8 -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build
 mkdir -p ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/runtime-rate-stubs
 javac --release 8 -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/runtime-rate-stubs tests/stubs/runtime-rate/org/opensagetv/vibe/ffmpeg/RuntimeBitrateControl.java
 java -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/runtime-rate-stubs:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes org.opensagetv.webplayer.RuntimeRateCommandSmoke
+javac --release 8 -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes tests/LocalMediaSocketFeedSmoke.java tests/LocalMediaFfmpegSmoke.java
+java -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes org.opensagetv.webplayer.LocalMediaSocketFeedSmoke
+if [[ -x "${TEST_FFMPEG:-/usr/bin/ffmpeg}" ]]; then
+  media_fixture=../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/local-media-fixture.ts
+  "${TEST_FFMPEG:-/usr/bin/ffmpeg}" -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=320x180:rate=25 -t 2 -c:v mpeg2video -f mpegts "$media_fixture"
+  java -cp ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes org.opensagetv.webplayer.LocalMediaFfmpegSmoke "${TEST_FFMPEG:-/usr/bin/ffmpeg}" "$media_fixture"
+fi
 java -cp "../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes:$SERVLET_JAR" org.opensagetv.webplayer.StreamingServletSmoke
 if [[ -x "${TEST_FFMPEG:-/usr/bin/ffmpeg}" ]]; then
   javac --release 8 -cp "../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/classes:$SERVLET_JAR" -d ../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual/test-classes tests/StreamingRuntimeSmoke.java

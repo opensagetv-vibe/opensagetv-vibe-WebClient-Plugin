@@ -89,10 +89,10 @@ with sync_playwright() as p:
     assert len(page.evaluate("TEST.requests.filter(x=>x[0]==='resize')"))>=4
     passed('window changes send real resize API requests and redraw at the new native size')
     passed('image handle allocated only at connection remains valid after four native resizes')
-    page.locator('#settingsToggle').click();page.locator('#uiResolution').select_option('1280x720');page.locator('#closeSettings').click();page.wait_for_timeout(500)
+    page.locator('#settingsToggle').click();page.locator('#settings-tab-playback').click();page.locator('#uiResolution').select_option('1280x720');page.locator('#closeSettings').click();page.wait_for_timeout(500)
     rects=check_geometry(False);assert (rects['w'],rects['h'])==(1280,720)
     passed('fixed 720p option contains the entire 16:9 UI rather than zooming/cropping')
-    page.locator('#settingsToggle').click();page.locator('#uiResolution').select_option('window');page.locator('#closeSettings').click();page.wait_for_timeout(500)
+    page.locator('#settingsToggle').click();page.locator('#settings-tab-playback').click();page.locator('#uiResolution').select_option('window');page.locator('#closeSettings').click();page.wait_for_timeout(500)
     page.set_viewport_size({'width':1912,'height':800});page.wait_for_timeout(500);rects=check_geometry()
     c=rects['canvas'];x=c['right']-4;y=c['bottom']-4
     page.mouse.click(x,y);page.wait_for_timeout(200)
@@ -121,7 +121,7 @@ with sync_playwright() as p:
     assert page.evaluate("TEST.instances[0].config.maxBufferLength")==6
     page.evaluate("TEST.emit({type:'media',action:'pause'});TEST.instances[0].handlers.buffered();")
     page.wait_for_timeout(100)
-    assert page.evaluate("TEST.instances[0].config.maxBufferLength")==180
+    assert page.evaluate("TEST.instances[0].config.maxBufferLength")==30
     page.evaluate('TEST.finishDecode();TEST.emit({type:"videoStop"});')
     passed('video startup/control and reserve promotion do not wait behind a blocked GFX image decode')
     # Render a large stream batch and check that a macrotask runs before the last

@@ -20,7 +20,7 @@ with C.ssh(cfg) as ssh:
  if before is None:
   owner=ROOT.parent.parent / 'projects/opensagetv-vibe-core-MCP-Plugin'
   if not owner.is_dir():owner=ROOT.parent/'core-mcp-plugin'
-  expected=hashlib.sha256((owner/'dist/OpenSageTVVibeCoreMCPPlugin.jar').read_bytes()).hexdigest()
+  expected=hashlib.sha256((ROOT.parent.parent/'workspace/opensagetv-vibe-core-MCP-Plugin/output/dist/OpenSageTVVibeCoreMCPPlugin.jar').read_bytes()).hexdigest()
   pending=C.remote(ssh,'docker exec '+name+" find /opt/sagetv/server/JARs -maxdepth 1 -type f -name 'OpenSageTVVibeCoreMCPPlugin.jar*' -exec sha256sum {} +")
   if not any(line.split()[0]==expected for line in pending.splitlines()):raise SystemExit('Exact pending MCP self-update not verified; bootstrap refused')
  verify='docker exec -w /opt/sagetv/server '+name+' sha256sum -c .sagetv-gpu-stock/protected.sha256'

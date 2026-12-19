@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Generate an explicit non-first-main DVD; never install/import or overwrite.
 
-Use the existing dev image/toolchain with root artifacts/temp bind-mounted at
-/vibe-task-temp. Work is retained there until reviewed and moved to deleteme;
-canonical test-media and source XML retain their established project paths.
+Use the existing dev image/toolchain with this project's
+workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/<task-ID> bind-mounted at
+/vibe-task-temp. Work is retained there until reviewed and moved to
+workspace/_deleteme; canonical test-media and source XML remain in output.
 """
 import argparse,hashlib,json,subprocess
 from pathlib import Path

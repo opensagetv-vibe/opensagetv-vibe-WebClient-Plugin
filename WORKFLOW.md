@@ -1,5 +1,15 @@
 # Common project workflow
 
+## Failed-gate repair rule
+
+A failing browser, producer or physical gate starts a diagnosis, not a
+"not working" classification. Capture requested and actual transport,
+source position, provider output, browser state and the test's own assumptions;
+repair the responsible in-scope layer and rerun the affected gate. Record an
+exact limitation only after viable client/plugin/container fixes have been
+exhausted. Keep independent executable tasks moving while one row is blocked.
+This rule also applies to the shared MIM producer and its Web fallback.
+
 ## Current local storage
 
 Run this project's `python workspace.py` from any directory to recreate
@@ -16,22 +26,27 @@ historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
 for the hash-verified relocation map. Shared scripts now live in
 `projects/shared/scripts/`, but this project's initializer is self-contained.
 
-## Central artifact storage (workspace override, 2026-12-09)
+## Generated evidence placement (current workspace layout)
 
-Raw recordings, screenshots and session logs are not project content. In the
-managed workspace use `../../artifacts/opensagetv-vibe-WebClient-Plugin/active/<task-ID>/` for ongoing
-evidence, `../../artifacts/temp/` for disposable staging, and workspace-root
-`deleteme/` for retired data. Preserve compact outcomes in this project's
-`artifacts/results/<task-ID>/`. Do not recreate old project-local capture roots
-or junctions. Existing historical raw paths map through the workspace
-STOCK-CLEANUP-001 relocation/retirement receipts. For older tools, supply or
-update the explicit central output path before reuse. Source, canonical
-fixtures, credentials, pairing identities, caches and current delivery/build
-interfaces remain maintained inputs, not blanket cleanup targets.
+Run `python workspace.py` to recreate the owned `tmp/`, `output/` and
+`persistent/` folders under
+`../../workspace/opensagetv-vibe-WebClient-Plugin/`. Keep captures and active
+staging in `tmp/`, compact task results in `output/results/<stable-task-ID>/`,
+and local secrets/settings only in `persistent/`. Raw recordings, screenshots
+and logs are not repository source. After preserving the needed result and
+open-failure evidence, retire obsolete owned data to
+`../../workspace/_deleteme/opensagetv-vibe-WebClient-Plugin/` with its original
+relative path and a collision-safe receipt; never empty `_deleteme`
+automatically. Historical `artifacts/` references below are superseded by
+this section and the root `AGENTS.md` storage policy.
 
-Use workspace `scripts/workspace-artifacts.py path|audit|retire` and
-`artifacts/README.md`; retire completed task data in the same session after
-recording results. This supersedes older project-local raw-capture paths below.
+At each completed task, preview and execute the owned-folder retirement with
+`python -B ../shared/scripts/workspace-artifacts.py retire --project
+opensagetv-vibe-WebClient-Plugin --task TASK-001 --reason "completed and
+reviewed"` (add `--execute` only after checking the exact folder). Run the
+read-only `audit` subcommand after each test session; review result-backed raw
+folders, but retain canonical fixtures and open-failure evidence. Never use
+root `../../artifacts/` for a new fixture or capture.
 
 ## Stock client-wizard boundary (WEB-176)
 

@@ -20,6 +20,16 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
+The 3.4.4 beta candidate can share the server-owned FFmpeg/MIM
+Direct producer for eligible completed single-file HLS, continuous HTTP
+MPEG-TS and WebSocket TS playback. Web still serves same-origin media URLs. Missing or older
+MIM, selected captions, and processing choices the Direct contract cannot
+represent keep the existing Web producer. Stock SageTV Core and FFmpeg remain
+unchanged. The installed `.232` Chromium/WebKit results and remaining source
+qualifications are tracked as WEB-178. See the
+[3.4.4 release notes](docs/RELEASE-v3.4.4.md); physical iPhone/Safari is
+unverified for this release.
+
 Web Client 3.4.3 beta fixes the server-hosted MiniClient being classified as a
 server UI and improves FFmpeg runtime selection for playback on stock SageTV.
 See [3.4.3 release notes](docs/RELEASE-v3.4.3.md). The 3.4.2 raw-space media

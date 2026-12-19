@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -136,6 +137,8 @@ final class HlsSessionManager {
 
         volatile Process process;
         volatile RuntimeRateControlBridge runtimeRate;
+        volatile LocalMediaSocketFeed mediaFeed;
+        volatile SharedMimHlsSession sharedMim;
         String runtimeRateJson(){return runtimeRate==null?"{\"revision\":0,\"available\":false}":runtimeRate.snapshot(healthEncoderTimeMs);}
         volatile Thread feederThread;
         volatile ProducerBufferGate producerBuffer;
@@ -560,6 +563,12 @@ final class HlsSessionManager {
 
     static void browserMediaRead(String id){Session s=SESSIONS.get(id);if(s!=null)s.lastBrowserMediaReadNs=System.nanoTime();}
 
+    static SharedMimHlsSession.Reply sharedMedia(Session s,String filename)throws IOException {
+        SharedMimHlsSession owner=s==null?null:s.sharedMim;
+        if(owner==null||s.stopRequested)throw new IOException("Shared producer is unavailable");
+        return owner.media(filename);
+    }
+
     static Session beginDelivery(String id){Session s=SESSIONS.get(id);if(s!=null){synchronized(s.healthRequestsActive){s.healthRequests++;s.healthRequestsActive.incrementAndGet();}}return s;}
     static void endDelivery(Session s,long started,int status,long bytes){if(s==null)return;synchronized(s.healthRequestsActive){s.healthRequestsActive.decrementAndGet();s.healthLastRequestMs=Math.max(0,System.nanoTime()-started)/1000000;s.healthLastHttpStatus=status;if(status>=400)s.healthRequestFailures++;s.deliveredBytes+=Math.max(0,bytes);}}
 
@@ -718,6 +727,23 @@ final class HlsSessionManager {
             session.sourceProbeCacheHit=session.sourceInfo.probeCacheHit;
             session.streamPlan = new StreamPlan(session.options,session.sourceInfo);
         }
+        // Shared default for eligible directly readable, completed, single
+        // segment with options whose semantics MIM Direct already matches.
+        // A missing/older provider retains the existing Web producer. Once a
+        // start request is sent, an uncertain result must not start a second.
+        if(SharedMimHlsSession.eligible(session,plan.inputFile,sage.getNumberOfSegments(mediaFile))){
+            SharedMimHlsSession shared=SharedMimHlsSession.start(SharedMimHlsSession::loopback,session,plan.inputFile);
+            if(shared!=null){
+                session.sharedMim=shared;session.inputMode="shared-mim-direct";
+                session.inputDetail="MIM Direct owned "+(shared.continuous?"continuous TS":"HLS")+" session; Web same-origin media proxy";
+                session.seekStrategy="mim-direct-timestamp";
+                session.launchedAt=System.currentTimeMillis();session.running=true;
+                session.encoder="provider-pending";session.producerPreparing=false;
+                if(shared.continuous)startSharedMimContinuousPump(session,shared);
+                startSharedMimMonitor(session);
+                return;
+            }
+        }
         if(session.options!=null && "teletext".equals(session.options.captions) && session.playbackContext!=null && session.playbackToken!=null){
             session.teletext=new TeletextSubtitleSession(session.playbackContext,session.playbackToken,Math.round(session.startSeconds*1000.0));
             session.teletext.seed(session.sourceInfo);
@@ -759,12 +785,24 @@ final class HlsSessionManager {
 
         session.inputMode = plan.mode;
         session.inputDetail = plan.detail;
+        LocalMediaSocketFeed mediaFeed=null;
+        if(plan.pipeInput&&session.streamPlan!=null&&session.options.runtimeBitrateControl&&
+                !session.options.ts()&&!session.streamPlan.copyVideo&&session.options.bFrames==0&&
+                RuntimeRateControlBridge.supportsEncoder(probe.videoEncoder)&&RuntimeRateControlBridge.enabled()) {
+            try {mediaFeed=new LocalMediaSocketFeed();}
+            catch(IOException unavailable) {session.inputDetail += "; loopback media feed unavailable";}
+        }
+        session.mediaFeed=mediaFeed;
+        if(mediaFeed!=null) {
+            session.inputMode="sage-mediaserver-loopback";
+            session.inputDetail += "; one-use localhost media socket; FFmpeg stdin reserved for bitrate commands";
+        }
         final ProducerBufferGate gate=session.streamPlan!=null&&!session.streamPlan.copyVideo&&!plan.pipeInput&&!plan.concatInput?
             new ProducerBufferGate():null;
         session.producerBuffer=gate;
         List<String> command = session.streamPlan==null ? TranscoderManager.buildHlsCommand(probe, plan.inputFile, plan.concatInput,
                 plan.pipeInput, plan.pipeInput ? 0.0 : session.startSeconds, session.audioIndex, session.directory) :
-                StreamCommand.build(probe,plan.inputFile,plan.concatInput,plan.pipeInput,plan.pipeInput?0:session.startSeconds,session.directory,session.streamPlan,gate!=null);
+                StreamCommand.build(probe,plan.inputFile,plan.concatInput,plan.pipeInput,plan.pipeInput?0:session.startSeconds,session.directory,session.streamPlan,gate!=null,mediaFeed==null?null:mediaFeed.url());
         // The exact Intel WSL Mesa EOF profile needs an explicit completed-file
         // assertion from SageTV. MIM independently checks its host, option and
         // source bounds; growing recordings, Copy/TS and stock FFmpeg never see it.
@@ -786,7 +824,8 @@ final class HlsSessionManager {
             pb.redirectOutput(ProcessBuilder.Redirect.to(new File(System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? "NUL" : "/dev/null")));
         if (session.stopRequested) throw new IOException("HLS session was stopped");
         phaseStarted=System.nanoTime();
-        session.process = OwnedProcessControlBridge.start(pb);
+        try {session.process = OwnedProcessControlBridge.start(pb);}
+        catch(IOException failed) {if(mediaFeed!=null)mediaFeed.close();session.mediaFeed=null;throw failed;}
         session.processStartMs=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-phaseStarted);
         session.preparationMs=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-preparationStarted);
         session.runtimeRate=command.contains("-sagetvruntimebitrate")?
@@ -811,7 +850,7 @@ final class HlsSessionManager {
                 },"webplayer-producer-drain");drain.setDaemon(true);session.producerDrain=drain;drain.start();
             }
         }
-        if (plan.pipeInput) startFeeder(session, sage, mediaFile, plan.startAbsoluteByte);
+        if (plan.pipeInput) startFeeder(session, sage, mediaFile, plan.startAbsoluteByte,mediaFeed);
         else if(session.runtimeRate==null) {
             try { if (session.process.getOutputStream() != null) session.process.getOutputStream().close(); } catch (Exception ignored) {}
         }
@@ -980,12 +1019,12 @@ final class HlsSessionManager {
         int at=i+2;command.add(at,"-ss");command.add(at+1,String.format(Locale.US,"%.3f",seconds));
     }
 
-    private static void startFeeder(final Session session, final SageApiBridge sage, final Object mediaFile, final long absoluteStart) {
+    private static void startFeeder(final Session session, final SageApiBridge sage, final Object mediaFile, final long absoluteStart,final LocalMediaSocketFeed mediaFeed) {
         final Process process = session.process;
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
                 if (process == null) return;
-                try (OutputStream out = process.getOutputStream()) {
+                try (OutputStream out = mediaFeed==null?process.getOutputStream():mediaFeed.accept()) {
                     RecordingFollower.copy(new RecordingFollower.Sources() {
                         public int segmentCount() { return NativeRecordingSegment.sourceCount(session.nativeSegment,session.firstSegment,sage.getNumberOfSegments(mediaFile)); }
                         public boolean isRecording() { return NativeRecordingSegment.growing(session.nativeSegment,session.firstSegment,sage.getNumberOfSegments(mediaFile),sage.isFileCurrentlyRecording(mediaFile)); }
@@ -1015,6 +1054,7 @@ final class HlsSessionManager {
                         session.error = "SageTV input feeder failed: " + compact(e.getMessage());
                     }
                 } finally {
+                    if(mediaFeed!=null)mediaFeed.close();
                     if(session.process==process)StreamHealthDiagnostics.sample(session,true);
                 }
             }
@@ -1132,6 +1172,102 @@ final class HlsSessionManager {
 
     static void refreshMetrics(Session s) { refreshMetrics(s, false); }
 
+    private static void startSharedMimMonitor(Session s){
+        final SharedMimHlsSession owner=s.sharedMim;
+        Thread monitor=new Thread(()->{
+            while(!s.stopRequested&&s.sharedMim==owner){
+                try{
+                    if(owner.continuous)refreshSharedMimContinuousMetrics(s);
+                    else refreshSharedMimMetrics(s,true);
+                    SharedMimHlsSession.Status provider=owner.status();
+                    String state=provider.state;
+                    if(!provider.encoder.isEmpty()){
+                        s.encoder=provider.encoder;s.accelerator=provider.backend;
+                        s.hardware=provider.hardwareEncode;s.hardwareDecode=provider.hardwareDecode;
+                        s.decodeAccelerator=provider.hardwareDecode?provider.backend:"";
+                        s.encoderDetail="MIM Direct "+provider.path;
+                    }
+                    if("failed".equals(state)){s.error="Shared MIM producer failed";s.running=false;break;}
+                    if("complete".equals(state)||"released".equals(state)){
+                        if(!owner.continuous){s.running=false;break;}
+                        if(s.feederThread==null||!s.feederThread.isAlive()){s.running=false;break;}
+                    }
+                    Thread.sleep(s.playlistReady?500L:150L);
+                }catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
+                catch(IOException unavailable){
+                    if(!s.stopRequested){s.healthInputError="shared_mim_provider_unavailable";s.healthInputErrorAt=System.currentTimeMillis();}
+                    try{Thread.sleep(500L);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
+                }
+            }
+        },"webplayer-mim-monitor-"+shortId(s.id));
+        monitor.setDaemon(true);s.monitorThread=monitor;monitor.start();
+    }
+
+    private static void startSharedMimContinuousPump(Session s,SharedMimHlsSession owner){
+        Thread pump=new Thread(()->{
+            HttpURLConnection connection=null;
+            try{
+                connection=owner.openContinuous();
+                try(InputStream input=connection.getInputStream();OutputStream output=new FileOutputStream(s.continuous)){
+                    byte[] chunk=new byte[32768];int n;
+                    while(!s.stopRequested&&s.sharedMim==owner&&(n=input.read(chunk))!=-1){
+                        if(s.continuous.length()+n>s.maxBytes)throw new IOException("Shared continuous output limit reached");
+                        if(s.directory.getUsableSpace()<128L*1024L*1024L)throw new IOException("Shared continuous output disk reserve reached");
+                        output.write(chunk,0,n);s.bytesProduced+=n;
+                        if(!s.playlistReady&&s.bytesProduced>=188*8){s.playlistReady=true;s.firstSegmentAt=System.currentTimeMillis();}
+                        s.lastSegmentAt=System.currentTimeMillis();s.lastUpdatedAt=s.lastSegmentAt;
+                    }
+                }
+                if(!s.stopRequested&&s.sharedMim==owner){
+                    SharedMimHlsSession.Status status=owner.status();
+                    if(!"complete".equals(status.state))throw new IOException("Shared continuous producer ended in "+status.state);
+                    s.exitCode=0;s.endList=true;
+                }
+            }catch(IOException failure){
+                if(!s.stopRequested&&s.sharedMim==owner){s.error="Shared continuous media failed: "+compact(failure.getMessage());
+                    s.healthInputError="shared_mim_continuous_failed";s.healthInputErrorAt=System.currentTimeMillis();}
+            }finally{
+                if(connection!=null)connection.disconnect();
+                if(s.sharedMim==owner&&!s.stopRequested)s.running=false;
+                s.lastUpdatedAt=System.currentTimeMillis();
+            }
+        },"webplayer-mim-ts-"+shortId(s.id));
+        pump.setDaemon(true);s.feederThread=pump;pump.start();
+    }
+
+    private static void refreshSharedMimContinuousMetrics(Session s){
+        long now=System.currentTimeMillis();long bytes=s.continuous.length();
+        if(bytes>s.bytesProduced)s.bytesProduced=bytes;
+        if(bytes>=188*8){s.playlistReady=true;if(s.firstSegmentAt==0)s.firstSegmentAt=now;}
+        if(now-s.metricsAt<1000L)return;
+        try{long span=MpegTsSeekIndex.observedVideoSpanMs(s.continuous);
+            if(span>=0)s.hlsSeconds=Math.max(s.hlsSeconds,span/1000.0);
+        }catch(IOException ignored){}
+        s.hlsFillRate=s.launchedAt>0?s.hlsSeconds*1000/Math.max(1,now-s.launchedAt):0;
+        s.metricsAt=now;s.lastUpdatedAt=now;
+    }
+
+    private static void refreshSharedMimMetrics(Session s,boolean force){
+        long now=System.currentTimeMillis();
+        if(!force&&now-s.metricsAt<(s.playlistReady?200L:100L))return;
+        s.metricsAt=now;
+        try{
+            SharedMimHlsSession.Reply reply=sharedMedia(s,"stream.m3u8");
+            if(reply.status!=200)return;
+            String playlist=new String(reply.body,StandardCharsets.UTF_8);
+            int count=0;for(String line:playlist.split("\\r?\\n"))if(line.matches("seg_[0-9]{6}\\.ts"))count++;
+            double seconds=parsePlaylistSeconds(playlist);
+            if(count>0&&seconds>0){
+                if(!s.playlistReady)s.firstSegmentAt=now;
+                if(seconds>s.hlsSeconds+0.01)s.lastSegmentAt=now;
+                s.playlistReady=true;s.segments=count;s.hlsSeconds=seconds;
+                s.endList=playlist.contains("#EXT-X-ENDLIST");
+                s.hlsFillRate=s.launchedAt>0?seconds*1000/Math.max(1,now-s.launchedAt):0;
+                s.lastUpdatedAt=now;
+            }
+        }catch(IOException unavailable){/* status monitor owns provider failure diagnosis */}
+    }
+
     static boolean retryCachedProbe(Session s){
         if(s.stopRequested||s.isTs()||s.playlistReady||s.probeRetryTried||s.fallbackStage!=0||
             s.detectedProbe==null||!s.detectedProbe.hardware||!s.detectedProbe.cacheReused||
@@ -1141,6 +1277,12 @@ final class HlsSessionManager {
 
     private static void refreshMetrics(Session s, boolean force) {
         if (s == null) return;
+        SharedMimHlsSession shared=s.sharedMim;
+        if(shared!=null){
+            if(shared.continuous)refreshSharedMimContinuousMetrics(s);
+            else refreshSharedMimMetrics(s,force);
+            return;
+        }
         // Synchronize on the dedicated playlist object, NOT the session lifecycle
         // lock (launch/stop can wait for a process). No thread holds both locks.
         synchronized(s.playlist) {
@@ -1284,6 +1426,15 @@ final class HlsSessionManager {
     }
 
     private static void stopProcessOnly(Session s) {
+        SharedMimHlsSession shared=s.sharedMim;
+        if(shared!=null){
+            try{shared.release();s.sharedMim=null;}
+            catch(IOException uncertain){
+                s.processStopIncomplete=true;s.error="Shared MIM producer stop unconfirmed";
+                throw new IllegalStateException(s.error,uncertain);
+            }
+        }
+        LocalMediaSocketFeed mediaFeed=s.mediaFeed;s.mediaFeed=null;if(mediaFeed!=null)mediaFeed.close();
         ProducerBufferGate gate=s.producerBuffer;s.producerBuffer=null;if(gate!=null)gate.close();
         Thread drain=s.producerDrain;s.producerDrain=null;if(drain!=null)drain.interrupt();
         Process p = s.process;

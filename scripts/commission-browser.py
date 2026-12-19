@@ -28,7 +28,7 @@ if not before.get('safeToRestart'):
         raise SystemExit('Commissioning requires idle server or only its exact owned test UI')
 OUT=Path(os.environ.get('SAGETV_ARTIFACT_DIR',(ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-019'))).resolve()
 if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):
-    raise SystemExit('Commissioning captures must remain in project artifacts/active/<task>')
+    raise SystemExit('Commissioning captures must remain in workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/<task>')
 OUT.mkdir(parents=True,exist_ok=True)
 owned=None;browser=None;counter=0
 def respond(value):print(json.dumps(value),flush=True)

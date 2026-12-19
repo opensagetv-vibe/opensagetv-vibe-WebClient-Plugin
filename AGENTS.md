@@ -29,6 +29,10 @@ Test only affected gates, preserve unrelated completed matrices, and do not
 stop independent authorized work for a status question or a dependency-only
 permission request. Unrelated work, publication, destructive actions and
 interruption of recordings/other users still require their own authority.
+When a gate fails, inspect its actual producer/client diagnostics and test
+assumptions, repair the responsible code or fixture, and rerun that gate.
+Do not close it as "not working" after one failure; only record a specific
+evidenced limitation after viable in-scope fixes have been exhausted.
 
 Standing continuation rule: finish the full authorized executable task list.
 After a fix, provider pass or user question, give commentary and proceed to

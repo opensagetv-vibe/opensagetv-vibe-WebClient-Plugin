@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.4.4 beta candidate — 2026-12-19
+
+- Eligible completed single-file HLS, continuous HTTP MPEG-TS and WebSocket TS
+  sessions can share an owned FFmpeg/MIM Direct producer. Missing/older MIM and
+  excluded source or processing choices retain the existing Web producer.
+- Add a one-use local media feed for optional same-encoder bitrate commands
+  on a growing source; stock `.232` QSV Chrome measured high/low/recovery
+  video packets and presented seek. The opt-in remains off by default.
+- Renew identical CEA-608 cues after a seek without repainting each update;
+  silence still clears captions. Installed RX5500 Chromium/WebKit checks pass.
+- Physical iPhone/Safari validation is explicitly skipped for this release at
+  the user's direction; desktop WebKit is not native Safari or VPN proof.
+
 ## 3.4.2 beta - 2026-12-14
 
 - Fix MiniClient media command16 rejecting raw spaces in stock SageTV recording paths.

@@ -46,6 +46,7 @@
       this.lastControl = '';
       this.lastControlPts = -1;
       this.lastEmitted = null;
+      this.lastEmittedPts = -1;
       this.lastInputPts = null;
     }
 
@@ -56,6 +57,7 @@
       this.lastControl = '';
       this.lastControlPts = -1;
       this.lastEmitted = null;
+      this.lastEmittedPts = -1;
       this.lastInputPts = null;
     }
 
@@ -83,8 +85,12 @@
       }
       const meta = {type:'608', mode:this.mode, columns:32, rows:lines.length, lines};
       const key = JSON.stringify([text, meta]);
-      if (key === this.lastEmitted) return;
+      // A broadcaster may reassert an unchanged pop-on caption for minutes.
+      // Refresh its source-time lease without repainting every video frame;
+      // otherwise the 16 s stale-caption guard erases a still-transmitted CC.
+      if (key === this.lastEmitted && (text === '' || ptsMs - this.lastEmittedPts < 1000)) return;
       this.lastEmitted = key;
+      this.lastEmittedPts = ptsMs;
       this.onCue(ptsMs, text, meta);
     }
 
@@ -512,9 +518,15 @@
     }
 
     getStats() {
+      const lastCue = this.cues.length ? this.cues[this.cues.length - 1] : null;
       return Object.assign({}, this.stats, {
         queuedCues: this.cues.length,
-        selectedService: this.service
+        selectedService: this.service,
+        lastCuePtsMs: lastCue ? lastCue.ptsMs : null,
+        lastCueService: lastCue ? lastCue.service : null,
+        lastCueTextLength: lastCue ? lastCue.text.length : null,
+        presentationTimeMs: this.lastTimeMs,
+        renderedTextLength: this.currentRendered.length
       });
     }
 

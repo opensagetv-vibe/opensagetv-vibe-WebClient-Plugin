@@ -9,11 +9,15 @@ final class StreamCommand {
         return build(p,input,concat,pipe,start,dir,plan,false);
     }
     static List<String> build(TranscoderManager.Probe p,File input,boolean concat,boolean pipe,double start,File dir,StreamPlan plan,boolean bufferGate) {
+        return build(p,input,concat,pipe,start,dir,plan,bufferGate,null);
+    }
+    static List<String> build(TranscoderManager.Probe p,File input,boolean concat,boolean pipe,double start,File dir,StreamPlan plan,boolean bufferGate,String localMediaUrl) {
         StreamOptions o=plan.options;List<String> c=new ArrayList<String>();
         add(c,p.executable,"-hide_banner","-loglevel","warning","-y","-nostats","-progress",new File(dir,"progress.log").getAbsolutePath());
-        boolean runtimeRate=o.runtimeBitrateControl&&!pipe&&!o.ts()&&!plan.copyVideo&&o.bFrames==0&&RuntimeRateControlBridge.supportsEncoder(p.videoEncoder)&&RuntimeRateControlBridge.enabled();
+        boolean runtimeRate=o.runtimeBitrateControl&&(!pipe||localMediaUrl!=null)&&!o.ts()&&!plan.copyVideo&&o.bFrames==0&&RuntimeRateControlBridge.supportsEncoder(p.videoEncoder)&&RuntimeRateControlBridge.enabled();
         if(runtimeRate){
             add(c,"-sagetvruntimebitrate");
+            if(localMediaUrl!=null)add(c,"-sagetvlocalmedia");
             // Otherwise a fast GPU can encode minutes ahead before the first
             // bandwidth decision. Reconfiguring it then cannot change those
             // already-produced segments. Keep only this explicit optional path
@@ -41,7 +45,7 @@ final class StreamCommand {
             add(c,"-vaapi_device",HardwareDeviceBridge.renderDevice());
 
         if(concat)add(c,"-f","concat","-safe","0");
-        add(c,"-i",pipe?"pipe:0":input.getAbsolutePath(),"-map","0:v:0","-map",plan.audioMap,"-sn","-dn");
+        add(c,"-i",localMediaUrl!=null?localMediaUrl:pipe?"pipe:0":input.getAbsolutePath(),"-map","0:v:0","-map",plan.audioMap,"-sn","-dn");
 
         if(plan.copyVideo)add(c,"-c:v","copy");
         else {

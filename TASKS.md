@@ -5,7 +5,15 @@
 > `## Checklist change ledger`. Preserve IDs, evidence, and context; never
 > discard completion history. Active sections contain unchecked work only.
 
-Last updated: 2026-12-16 UTC
+Last updated: 2026-12-19 UTC
+
+- [ ] **WEB-RELEASE-344 — publish the scoped 3.4.4 beta.** The candidate's
+  Java/source checks, affected Chromium/WebKit browser checks, Java 8 WAR and
+  package integrity pass. Publish only after exact-head CI; independently
+  verify the public assets and submit the matching SageTV catalog update.
+  Physical iPhone/Safari and VPN qualification are skipped for this release at
+  the user's direction, not counted as PASS. Keep WEB-177's remaining physical
+  A/V and Safari rows open; do not infer all-GPU runtime-rate support.
 
 ## Community discussion 368 — all-source black playback and setup wizard
 
@@ -280,6 +288,19 @@ Available Linux/browser qualification is complete; WEB-124 is checked in the
 ledger. See artifacts/results/WEB-124/RESULT.md and QUALIFICATION.json.
 Publication, new physical iPhone/VPN and unrelated receiver/platform tasks
 remain separately scoped; do not replay completed matrices.
+
+- [ ] **WEB-177 — optional growing-source same-encoder bitrate control.**
+  Implemented the one-use localhost media socket so FFmpeg stdin remains
+  free for bounded rate commands; raw `pipe:0` and providers lacking the
+  capability still fall back. Installed stock `.232` QSV Chrome growing-source
+  playback/seek and same-PID high/low/recovery packet rates pass at
+  2545/1935/2501 kb/s for 2500/2000/2500 requests. Full Web validation
+  passes. The exact test recordings were stopped, opt-in restored false and
+  stock hashes verified 20/20. Keep open only for physical caption/A/V and
+  Safari qualification of this new path: the Windows desktop WebKit runner
+  lacks an HLS player; `.185` AMD/Mesa cannot qualify runtime VAAPI revision0.
+  Neither is a successful rate test or grounds to disable the QSV path.
+  [Result](../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-177/RESULT.md).
 
 WEB-120 live replay correction and Watch live are implemented and installed;
 affected unit/browser/actual stock232 gates pass. Physical iPhone/VPN confirmation
@@ -968,6 +989,32 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-178 — shared MIM producer and existing-producer fallback
+  qualification (2026-12-18).** On stock `.232`, installed Chromium/WebKit
+  start, seek, selected audio and near-EOF pass for eligible completed-file
+  HLS, continuous HTTP MPEG-TS and WebSocket TS. Missing-provider playback
+  was tested by temporarily disabling the optional MIM plugin through stock
+  lifecycle APIs and restoring it. Growing, completed multi-file, authored
+  DVD, adaptive HLS, caption-selection and 480p cases retain and pass their
+  existing producers. Final test recordings and sessions retired to zero
+  activity. Physical Safari, all GPUs and shared routing of excluded sources
+  are not inferred. Evidence:
+  `workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-178/RESULT.md`.
+
+- [x] **WEB-AMD185-CC-001 — RX5500 installed Web CEA-608 renewal after seek
+  (2026-12-17).** The repeated identical pop-on caption was being suppressed
+  before its 16-second source-time lease could renew. Web now renews unchanged
+  nonempty cues at most once per second without repainting; silence still
+  clears. Focused 28-caption tests, 76-asset/240-class package verification,
+  stock-manager development install `3.4.3.20261217.1` and served-byte hash
+  pass. Installed Chromium and isolated WebKit each pass actual RX5500 VA-API
+  in-place rate, decoded A/V, CC1 after rate/seek and EOF clear. One
+  back-to-back WebKit control timeout remains recorded; a later guarded
+  Chromium-then-WebKit repeat passed. No sustained concurrent-client stress
+  pass is inferred. Parent STOCK-020 genuine live/growing remains open with
+  no lab capture input. Evidence: stock owner
+  `output/results/STOCK-020/AMD185_WEB_CAPTION_20261217.md`.
 
 - [x] **WEB-INTEL185-FULLGPU-001 — scoped installed follow-up PASS
   2026-12-15.** Chromium and WebKit on `.185` pinned Mesa26.2.4/manager `.21`
