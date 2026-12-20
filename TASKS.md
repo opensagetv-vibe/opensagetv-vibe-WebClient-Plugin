@@ -988,7 +988,7 @@ below; do not retain a duplicate active checkbox or rerun it as a new matrix.
   [v3.4.4](https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin/releases/tag/v3.4.4).
   All five public assets were independently downloaded and SHA-verified;
   package SHA-256 is `8565d0a2dcc701cc3f05bd581918b235e98eab5c715c95bf2815e65b9dca5b7f`.
-  Matching catalog PR145 is submitted, not yet merged/aggregated. The affected
+  Matching catalog PR145 merged; the generated catalog includes it. The affected
   Java, package and Chromium/WebKit suite passed; installed stock `.232`
   development evidence remains in WEB-177/178. Physical iPhone/Safari/VPN
   testing was waived for this release, not counted as PASS. WEB-177's physical
