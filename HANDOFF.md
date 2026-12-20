@@ -1,4 +1,16 @@
-# Handoff — OpenSageTV Vibe Web Client 3.4.3 beta
+# Handoff — OpenSageTV Vibe Web Client 3.4.4 beta
+
+## 2026-12-19 Web 3.4.4 beta publication
+
+Source `34778d8` passed exact-head CI `50555860096`. The public v3.4.4 WAR,
+ZIP, Linux/Windows XML and SHA256SUMS were independently downloaded and
+verified; package SHA-256 is
+`8565d0a2dcc701cc3f05bd581918b235e98eab5c715c95bf2815e65b9dca5b7f`.
+SageTV catalog PR145 is submitted and awaits maintainer merge/aggregation.
+Installed stock `.232` WEB-177/178 evidence is development-build scoped;
+physical iPhone/Safari/VPN was skipped for this release at user direction and
+must not be presented as passed. Other-GPU in-place bitrate control also
+remains platform-specific, with the feature off by default.
 
 ## Unreleased WEB-178 scoped qualification, 2026-12-18
 

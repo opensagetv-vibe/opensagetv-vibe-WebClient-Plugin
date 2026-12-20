@@ -20,7 +20,7 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
-The 3.4.4 beta candidate can share the server-owned FFmpeg/MIM
+The published 3.4.4 beta can share the server-owned FFmpeg/MIM
 Direct producer for eligible completed single-file HLS, continuous HTTP
 MPEG-TS and WebSocket TS playback. Web still serves same-origin media URLs. Missing or older
 MIM, selected captions, and processing choices the Direct contract cannot

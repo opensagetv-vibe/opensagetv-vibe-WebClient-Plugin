@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.4.4 beta candidate — 2026-12-19
+## 3.4.4 beta — 2026-12-19
 
 - Eligible completed single-file HLS, continuous HTTP MPEG-TS and WebSocket TS
   sessions can share an owned FFmpeg/MIM Direct producer. Missing/older MIM and

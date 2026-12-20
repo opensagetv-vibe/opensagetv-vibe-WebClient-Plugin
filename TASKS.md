@@ -7,14 +7,6 @@
 
 Last updated: 2026-12-19 UTC
 
-- [ ] **WEB-RELEASE-344 — publish the scoped 3.4.4 beta.** The candidate's
-  Java/source checks, affected Chromium/WebKit browser checks, Java 8 WAR and
-  package integrity pass. Publish only after exact-head CI; independently
-  verify the public assets and submit the matching SageTV catalog update.
-  Physical iPhone/Safari and VPN qualification are skipped for this release at
-  the user's direction, not counted as PASS. Keep WEB-177's remaining physical
-  A/V and Safari rows open; do not infer all-GPU runtime-rate support.
-
 ## Community discussion 368 — all-source black playback and setup wizard
 
 - [ ] **WEB-175 — verify modern FFmpeg runtime and reporter playback.**
@@ -989,6 +981,18 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-RELEASE-344 — scoped 3.4.4 beta publication (2026-12-19).**
+  Source `34778d8` passed exact-head CI `50555860096`; the Java 8 WAR,
+  installable ZIP, two descriptors and checksum file were published in
+  [v3.4.4](https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin/releases/tag/v3.4.4).
+  All five public assets were independently downloaded and SHA-verified;
+  package SHA-256 is `8565d0a2dcc701cc3f05bd581918b235e98eab5c715c95bf2815e65b9dca5b7f`.
+  Matching catalog PR145 is submitted, not yet merged/aggregated. The affected
+  Java, package and Chromium/WebKit suite passed; installed stock `.232`
+  development evidence remains in WEB-177/178. Physical iPhone/Safari/VPN
+  testing was waived for this release, not counted as PASS. WEB-177's physical
+  A/V/Safari rows and the reporter's field acceptance remain open.
 
 - [x] **WEB-178 — shared MIM producer and existing-producer fallback
   qualification (2026-12-18).** On stock `.232`, installed Chromium/WebKit
