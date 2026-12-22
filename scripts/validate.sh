@@ -129,8 +129,11 @@ with zipfile.ZipFile(root/'../../workspace/opensagetv-vibe-WebClient-Plugin/outp
     assert version in z.read('miniclient.html').decode()
     assert '<Plugin>SageTVFFmpegPluginLinux</Plugin>' in manifest
     assert '<OS>Linux</OS>' in manifest
+    assert '<Identifier>sagetvwebplayer</Identifier>' in manifest
     assert '<Plugin>SageTVFFmpegPluginWinx64</Plugin>' in windows_manifest
     assert '<OS>Windows</OS>' in windows_manifest
+    assert '<Identifier>sagetvwebplayerwindows</Identifier>' in windows_manifest
+    assert '<Plugin>SageTVFFmpegPluginLinux</Plugin>' not in windows_manifest
 print('XML/package/WAR/MD5/new streaming classes OK')
 with zipfile.ZipFile(root/'../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war') as z:
     for name in ['StockCaptionState','SubtitlePumpPosition','AvSyncManager','AvSyncServlet','DiagnosticJson']:

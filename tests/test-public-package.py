@@ -25,5 +25,20 @@ class PublicPackageTests(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 P.public_descriptor(text, self.version, self.digest)
 
+    def test_platform_entries_have_distinct_ids_and_matching_dependencies(self):
+        def descriptor(identifier, os_name, dependency):
+            return ('<SageTVPlugin><Identifier>' + identifier + '</Identifier>'
+                    '<OS>' + os_name + '</OS><Version>3.4.1</Version>'
+                    '<Dependency><Plugin>' + dependency + '</Plugin></Dependency>'
+                    '<Package><MD5>' + self.digest + '</MD5><Location>' + self.url +
+                    '</Location></Package></SageTVPlugin>')
+        linux = descriptor('sagetvwebplayer', 'Linux', 'SageTVFFmpegPluginLinux')
+        windows = descriptor('sagetvwebplayerwindows', 'Windows', 'SageTVFFmpegPluginWinx64')
+        P.validate_platform_descriptors(linux, windows)
+        with self.assertRaises(AssertionError):
+            P.validate_platform_descriptors(linux, windows.replace('sagetvwebplayerwindows', 'sagetvwebplayer'))
+        with self.assertRaises(AssertionError):
+            P.validate_platform_descriptors(linux, windows.replace('SageTVFFmpegPluginWinx64', 'SageTVFFmpegPluginLinux'))
+
 if __name__ == '__main__':
     unittest.main()

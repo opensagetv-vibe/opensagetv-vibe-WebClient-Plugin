@@ -29,7 +29,7 @@ data=payload.getvalue();t=c.connect()
 try:
  s=paramiko.SFTPClient.from_transport(t);home='C:/Program Files/SageTV/SageTV';catalogpath=home+'/SageTVPluginsDev.xml'
  with s.open(catalogpath,'rb') as f:original=f.read()
- catalog=ET.fromstring(original);entry=next(e for e in catalog if e.findtext('Identifier')=='sagetvwebplayer');entry.find('Version').text=version
+ catalog=ET.fromstring(original);entry=next(e for e in catalog if e.findtext('Identifier')=='sagetvwebplayerwindows');entry.find('Version').text=version
  path='C:/ProgramData/OpenSageTVVibe/commissioning/STOCK-010/sagetv-webplayer-'+version+'.zip'
  with s.open(path,'wb') as f:f.write(data)
  p=entry.find('Package');p.find('Location').text='file:/'+path;p.find('MD5').text=hashlib.md5(data).hexdigest()
@@ -38,8 +38,8 @@ try:
 finally:t.close()
 r={'task':'WEB-161','host':'192.168.10.226','version':version,'warSha256':hashlib.sha256(war).hexdigest()};out=c.ROOT/'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-161'/('web-update-'+stamp+'.json');out.parent.mkdir(parents=True,exist_ok=True)
 def save():out.write_text(json.dumps(r,indent=2)+'\n')
-r['inspect']=api.call('plugin.inspect',plugin_id='sagetvwebplayer',refresh=True);assert r['inspect']['version']==version;assert api.call('server.activity')['safeToRestart']
-r['job']=api.call('plugin.install',plugin_id='sagetvwebplayer',expected_version=version,catalog_checkpoint=r['inspect']['catalogCheckpoint'],confirm=True);save()
+r['inspect']=api.call('plugin.inspect',plugin_id='sagetvwebplayerwindows',refresh=True);assert r['inspect']['version']==version;assert api.call('server.activity')['safeToRestart']
+r['job']=api.call('plugin.install',plugin_id='sagetvwebplayerwindows',expected_version=version,catalog_checkpoint=r['inspect']['catalogCheckpoint'],confirm=True);save()
 deadline=time.monotonic()+180
 while not r['job']['terminal']:
  time.sleep(2);r['job']=api.call('plugin.install_status',job_id=r['job']['jobId']);save();assert time.monotonic()<deadline
