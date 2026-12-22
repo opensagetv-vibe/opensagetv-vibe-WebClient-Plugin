@@ -413,6 +413,10 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
 '''
 MANIFEST.write_text(manifest, encoding='utf-8')
 windows_manifest = (manifest
+    # Stock SageTV selects one latest entry per Identifier before checking OS.
+    # Equal-version Linux/Windows entries with the same ID hide Windows.
+    .replace('<Identifier>sagetvwebplayer</Identifier>',
+             '<Identifier>sagetvwebplayerwindows</Identifier>')
     .replace('<OS>Linux</OS>', '<OS>Windows</OS>')
     .replace('<Plugin>SageTVFFmpegPluginLinux</Plugin><MinVersion>'+ffmpeg_plugin_linux_min+'</MinVersion>',
              '<Plugin>SageTVFFmpegPluginWinx64</Plugin><MinVersion>'+ffmpeg_plugin_windows_min+'</MinVersion>'))

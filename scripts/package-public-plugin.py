@@ -6,6 +6,23 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def validate_platform_descriptors(linux_text, windows_text):
+    linux = ET.fromstring(linux_text)
+    windows = ET.fromstring(windows_text)
+    assert linux.findtext('Identifier') == 'sagetvwebplayer'
+    assert windows.findtext('Identifier') == 'sagetvwebplayerwindows'
+    assert linux.findtext('OS') == 'Linux'
+    assert windows.findtext('OS') == 'Windows'
+    assert linux.findtext('Version') == windows.findtext('Version')
+    assert linux.findtext('Package/MD5') == windows.findtext('Package/MD5')
+    assert linux.findtext('Package/Location') == windows.findtext('Package/Location')
+    linux_deps = [item.text for item in linux.findall('Dependency/Plugin')]
+    windows_deps = [item.text for item in windows.findall('Dependency/Plugin')]
+    assert 'SageTVFFmpegPluginLinux' in linux_deps
+    assert 'SageTVFFmpegPluginWinx64' in windows_deps
+    assert 'SageTVFFmpegPluginLinux' not in windows_deps
+    assert 'SageTVFFmpegPluginWinx64' not in linux_deps
+
 def public_descriptor(text, version, digest):
     root = ET.fromstring(text)
     assert root.findtext('Version') == version
@@ -29,9 +46,14 @@ def main():
     digest = hashlib.md5(package.read_bytes()).hexdigest()
     public = ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/public-release'
     public.mkdir(parents=True, exist_ok=True)
+    descriptors = {}
     for name in ('sagetv-webplayer.xml', 'sagetv-webplayer-windows.xml'):
         text = (source / name).read_text(encoding='utf-8')
         text = public_descriptor(text, version, digest)
+        descriptors[name] = text
+    validate_platform_descriptors(descriptors['sagetv-webplayer.xml'],
+                                  descriptors['sagetv-webplayer-windows.xml'])
+    for name, text in descriptors.items():
         (public / name).write_text(text, encoding='utf-8', newline='\n')
     assets = [ROOT / '../../workspace/opensagetv-vibe-WebClient-Plugin/output/dist/SageTVWebPlayer.war', package,
               public / 'sagetv-webplayer.xml', public / 'sagetv-webplayer-windows.xml']

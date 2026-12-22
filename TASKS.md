@@ -7,6 +7,18 @@
 
 Last updated: 2026-12-19 UTC
 
+## Windows plugin catalog identity
+
+- [ ] **WEB-180 — publish and verify the Windows-selectable Web Client entry.**
+  The published 3.4.4 Linux/Windows entries share `sagetvwebplayer`, so stock
+  SageTV selects Linux first and marks it incompatible on Windows. Preserve
+  Linux's existing ID, use `sagetvwebplayerwindows` for Windows and retain its
+  `SageTVFFmpegPluginWinx64` dependency. The corrected public 3.4.4 metadata
+  was staged on stock native `.185`; MCP installed it and Web health reported
+  3.4.4. Update the official catalog and verify its generated index. Existing
+  old-ID Windows installations need explicit package-ownership migration; do
+  not silently remove or overwrite their settings.
+
 ## Community discussion 368 — all-source black playback and setup wizard
 
 - [ ] **WEB-175 — verify modern FFmpeg runtime and reporter playback.**

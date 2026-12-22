@@ -1,5 +1,19 @@
 # Handoff — OpenSageTV Vibe Web Client 3.4.4 beta
 
+## 2026-12-22 WEB-180 Windows catalog identity
+
+The public 3.4.4 Linux and Windows entries had the same identifier, so stock
+SageTV's first-on-version-tie selection exposed only Linux on Windows.
+Packaging now keeps Linux `sagetvwebplayer` and gives Windows
+`sagetvwebplayerwindows`, with matching OS/FFmpeg dependency validation.
+Stock native `.185` staged the corrected public Windows metadata: before,
+MCP showed old ID 3.4.4 incompatible and no new ID; after, it installed the
+new ID at 3.4.4 and authenticated Web health returned 3.4.4. Docker SageTV
+was stopped; native activity was zero. The old development ID remains
+installed and must not be silently uninstalled because both IDs own the WAR.
+See workspace result `WEB-180`. Official catalog publication is the remaining
+step; no WAR rebuild or Core change is required for the already published 3.4.4.
+
 ## 2026-12-19 Web 3.4.4 beta publication
 
 Source `34778d8` passed exact-head CI `50555860096`. The public v3.4.4 WAR,
