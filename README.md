@@ -678,9 +678,16 @@ manager-required restart with recordings/viewers. Open the existing
 version in the toolbar and `/SageTVWebPlayer/api/health`. No changed port,
 replacement Sage.jar, stock FFmpeg or Python service is required.
 
+On Windows, refresh the plugin catalog and select the Windows Web Client entry
+(`sagetvwebplayerwindows`). The Linux entry keeps its original ID. If an older
+Windows Web Client is installed under the former shared `sagetvwebplayer` ID,
+back up its settings and uninstall that old ID **before** installing the new
+Windows ID through the plugin manager. Both IDs package the same WAR path;
+uninstalling the old ID afterward could remove the newly installed WAR.
+
 The full ZIP includes the development descriptor/package under
-`dist/local-install/SageTVPluginsDev.d`. Keep installed IDs and package ownership
-unchanged. Preserve recordings, properties, stock files and the vendor cache.
+`dist/local-install/SageTVPluginsDev.d`. Preserve recordings, properties, stock
+files and the vendor cache.
 
 For iPhone, open the MiniClient in Safari and choose Share → Add to Home Screen.
 The app launches the real MiniClient in standalone mode, not a separate demo.

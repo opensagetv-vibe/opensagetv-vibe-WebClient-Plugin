@@ -11,8 +11,13 @@ MCP showed old ID 3.4.4 incompatible and no new ID; after, it installed the
 new ID at 3.4.4 and authenticated Web health returned 3.4.4. Docker SageTV
 was stopped; native activity was zero. The old development ID remains
 installed and must not be silently uninstalled because both IDs own the WAR.
-See workspace result `WEB-180`. Official catalog publication is the remaining
-step; no WAR rebuild or Core change is required for the already published 3.4.4.
+Official catalog PR #148 and source PR #1 merged; the generated V9 catalog
+contains both IDs and matching OS dependencies. The temporary `.185`
+development entry was removed byte-for-byte, then the installed Windows ID
+and Web health were verified again from the official catalog. Native SageTV
+was returned to its prior stopped/disabled startup state; Docker remained
+stopped. See workspace result `WEB-180`. No WAR rebuild or Core change was
+needed for the already published 3.4.4.
 
 ## 2026-12-19 Web 3.4.4 beta publication
 

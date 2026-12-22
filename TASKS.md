@@ -5,19 +5,7 @@
 > `## Checklist change ledger`. Preserve IDs, evidence, and context; never
 > discard completion history. Active sections contain unchecked work only.
 
-Last updated: 2026-12-19 UTC
-
-## Windows plugin catalog identity
-
-- [ ] **WEB-180 — publish and verify the Windows-selectable Web Client entry.**
-  The published 3.4.4 Linux/Windows entries share `sagetvwebplayer`, so stock
-  SageTV selects Linux first and marks it incompatible on Windows. Preserve
-  Linux's existing ID, use `sagetvwebplayerwindows` for Windows and retain its
-  `SageTVFFmpegPluginWinx64` dependency. The corrected public 3.4.4 metadata
-  was staged on stock native `.185`; MCP installed it and Web health reported
-  3.4.4. Update the official catalog and verify its generated index. Existing
-  old-ID Windows installations need explicit package-ownership migration; do
-  not silently remove or overwrite their settings.
+Last updated: 2026-12-22 UTC
 
 ## Community discussion 368 — all-source black playback and setup wizard
 
@@ -993,6 +981,17 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-180 — Windows Web Client catalog identity (2026-12-22).**
+  The published Linux/Windows 3.4.4 pair used one ID, so stock SageTV retained
+  Linux before checking compatibility. Linux remains `sagetvwebplayer`;
+  Windows is now `sagetvwebplayerwindows`, retaining the Windows x64 FFmpeg
+  dependency and unchanged 3.4.4 package/MD5. Native stock `.185` MCP showed
+  the failure, installed the corrected Windows ID via the plugin manager, and
+  served Web health 3.4.4. Source PR #1 and official catalog PR #148 merged;
+  the generated V9 catalog contains both distinct entries. Existing old-ID
+  Windows installs require explicit migration care because both IDs name the
+  same WAR; no automatic uninstall was performed.
 
 - [x] **WEB-RELEASE-344 — scoped 3.4.4 beta publication (2026-12-19).**
   Source `34778d8` passed exact-head CI `50555860096`; the Java 8 WAR,
