@@ -101,7 +101,7 @@ with sync_playwright() as p:
     passed('bottom-right pointer clicks map to the new native coordinates')
     page.locator('#remoteToggle').click();page.locator('#remoteHelp').click();page.locator('#renderOnlyBtn').click();page.wait_for_timeout(500);rects=check_geometry()
     assert rects['canvas']['height']>=799
-    page.keyboard.press('Escape');page.wait_for_timeout(500);check_geometry()
+    page.keyboard.press('Shift+Escape');page.wait_for_timeout(500);check_geometry()
     passed('render-only view and toolbar restoration renegotiate usable height')
     # Real fullscreen can be entered from the production button in Chromium.
     page.locator('#fullscreenBtn').click();page.wait_for_timeout(500);rects=check_geometry()

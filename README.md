@@ -583,6 +583,11 @@ background is #A0000000; the overlay does not dim the entire video.
 The arrangement above remains the desktop layout. On phones, a single gear
 first in the bottom row toggles the settings/diagnostic icons, collapsed by
 default. Tap again or press Escape to hide the icons without closing the menu.
+When the controls are closed, a physical Escape key opens SageTV Options
+(including from the Guide); Backspace remains SageTV Back. Gamepad B remains
+Back and gamepad Select remains Options. In render-only mode, use Shift+Escape
+to restore the browser toolbar; plain Escape still reaches SageTV. An explicit
+keyboard mapping can override the default Escape action.
 Returning from a tool's settings restores that tool and focus. Expanded tools
 use two four-icon columns: video info/diagnostics/playback test/stats above the
 gear, Aspect/Video/Audio/Subtitles-CC immediately left, matching Android's two

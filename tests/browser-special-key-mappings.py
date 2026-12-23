@@ -11,8 +11,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path(os.environ.get('SAGETV_ARTIFACT_DIR', (ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active/WEB-112'))).resolve()
-if not OUT.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-WebClient-Plugin/tmp/active')).resolve()):
+DATA_ROOT = Path(os.environ.get('SAGETV_DATA_ROOT', ROOT.parent.parent / 'workspace')).resolve()
+ACTIVE = (DATA_ROOT / 'opensagetv-vibe-WebClient-Plugin/tmp/active').resolve()
+OUT = Path(os.environ.get('SAGETV_ARTIFACT_DIR', ACTIVE / 'WEB-112')).resolve()
+if not OUT.is_relative_to(ACTIVE):
     raise RuntimeError('Owning active task output required')
 OUT.mkdir(parents=True, exist_ok=True)
 spec = importlib.util.spec_from_file_location('fixture', ROOT / 'tests/browser-vibe-display-smoke.py')
@@ -45,9 +47,66 @@ try:
             page.wait_for_function("window.TEST&&TEST.stream&&connectionStatus.textContent.startsWith('Connected')")
             def commands(): return page.evaluate("TEST.requests.filter(r=>r[0]==='command').map(r=>Number(r[1].command))")
             def dispatch(key, **extra):
-                page.dispatch_event('#stage', 'keydown', dict(key=key, code=key, bubbles=True, cancelable=True, **extra))
-                page.dispatch_event('#stage', 'keyup', dict(key=key, code=key, bubbles=True, cancelable=True))
+                event=dict(key=key, code=key, bubbles=True, cancelable=True)
+                event.update(extra)
+                page.dispatch_event('#stage', 'keydown', event)
+                page.dispatch_event('#stage', 'keyup', event)
                 page.wait_for_timeout(80)
+            page.locator('#stage').focus()
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before + [29], 'Unobstructed Escape must open SageTV Options'
+            dispatch('Backspace')
+            assert commands() == before + [29, 75], 'Backspace must remain SageTV Back'
+            rows.append(dict(engine=engine, gate='escape-options-and-backspace-back', passed=True))
+            before = commands()
+            dispatch('Escape', code='GamepadB')
+            dispatch('Escape', code='GamepadSelect')
+            assert commands() == before + [75, 29], 'Gamepad B remains Back; Select remains Options'
+            rows.append(dict(engine=engine, gate='gamepad-back-and-options', passed=True))
+            page.locator('#remoteToggle').click()
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before, 'Escape must close the local controls before sending a command'
+            rows.append(dict(engine=engine, gate='escape-closes-local-controls', passed=True))
+            page.locator('#remoteToggle').click()
+            page.locator('#remoteHelp').click()
+            page.locator('#renderOnlyBtn').click()
+            assert page.evaluate("document.body.classList.contains('mc-render-only')")
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before + [29], 'Escape must work with toolbar hidden'
+            assert page.evaluate("document.body.classList.contains('mc-render-only')")
+            dispatch('Escape', shiftKey=True)
+            assert commands() == before + [29], 'Shift+Escape is local toolbar restore'
+            assert not page.evaluate("document.body.classList.contains('mc-render-only')")
+            rows.append(dict(engine=engine, gate='render-only-escape-and-toolbar-restore', passed=True))
+            page.locator('#settingsToggle').click()
+            page.locator('#settings-tab-input').click()
+            page.locator('#inputMode').select_option('text')
+            page.locator('#closeSettings').click()
+            page.locator('#stage').focus()
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before + [29], 'Text keyboard mode must retain SageTV Options'
+            rows.append(dict(engine=engine, gate='text-mode-escape-options', passed=True))
+            page.locator('#settingsToggle').click()
+            page.locator('#settings-tab-input').click()
+            page.locator('#inputMode').select_option('remote')
+            page.locator('#mappingKey').select_option('Escape')
+            page.locator('#mappingPress').select_option('75')
+            page.locator('#closeSettings').click()
+            page.locator('#stage').focus()
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before + [75], 'Explicit Escape mapping must override new default'
+            rows.append(dict(engine=engine, gate='explicit-escape-override', passed=True))
+            page.locator('#settingsToggle').click()
+            page.locator('#settings-tab-input').click()
+            page.locator('#mappingKey').select_option('Escape')
+            page.locator('#mappingPress').select_option('default')
+            page.locator('#closeSettings').click()
+            page.locator('#stage').focus()
             for key in mapping:
                 before = commands()
                 dispatch(key)
