@@ -9,6 +9,12 @@ Last updated: 2026-12-23 UTC
 
 ## Web Client Escape key — issue #5
 
+- [ ] **WEB-184 — publish the Escape-key correction as Web Client 3.4.6 beta.**
+  Build from merged main, pass affected browser-input and package checks,
+  publish matching Linux/Windows descriptors, refresh the SageTV catalog,
+  and update issue #5 with the exact verification scope. Keep WEB-183 open
+  for the reporter's physical Guide keyboard retest.
+
 - [ ] **WEB-183 — reporter Guide retest of Escape/Options (issue #5).**
   WEB-182 corrects browser command routing with Chromium/WebKit synthetic
   transport checks. After an approved plugin release, confirm that the

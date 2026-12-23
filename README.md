@@ -20,6 +20,12 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
+Web Client 3.4.6 routes a physical Escape key to SageTV Options, allowing
+Guide options to open without changing the STV. Shift+Escape restores the
+hidden browser toolbar; Backspace and gamepad B remain Back. See
+[3.4.6 release notes](docs/RELEASE-v3.4.6.md). A reporter Guide retest is
+still requested; browser command-routing tests are not that field result.
+
 Web Client 3.4.5 corrects GFX texture RGB modulation for light-mode STV text
 and other tinted textures, and supplies the Vibe iPhone Home Screen icon.
 Chromium and WebKit pixel regressions cover colour, alpha, copy geometry
