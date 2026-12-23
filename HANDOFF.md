@@ -1,6 +1,6 @@
 # Handoff — OpenSageTV Vibe Web Client 3.4.7 beta
 
-## 2026-12-23 WEB-185 VS Code Escape ownership
+## 2026-12-23 WEB-185 VS Code Escape release
 
 Issue #5's reporter confirms 3.4.6 works in Brave but not VS Code's integrated
 browser, whose preload reportedly prevents Escape's default action before Vibe
@@ -8,8 +8,14 @@ receives it. A simulated capture-phase preloader reproduces the missing Options
 command on the 3.4.6 baseline. The 3.4.7 client accepts only unmodified,
 already-prevented Escape events targeting the focused app; local controls,
 dialogs and explicit key mappings still decide ownership. Chromium and WebKit
-targeted tests pass. This does not prove the exact VS Code version's forwarding
-or a real Guide field result; WEB-183 remains for the reporter's retest.
+targeted tests pass. Source PR #9 merged as `9a07715` after CI run
+`51443703232` passed. Web Client 3.4.7 beta is published; all four downloaded
+payloads match `SHA256SUMS`. Official catalog PR #152 merged and generated
+Linux/Windows V9 entries both carry package MD5
+`fb1c9b467c3b880cd6ed1b7d339584ba`. Issue #5 was replied to at
+`8009967398`. This does not prove the exact VS Code version's forwarding or
+a real Guide field result; WEB-183 remains for the reporter's retest. See
+`workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-185/RESULT.md`.
 
 ## 2026-12-23 WEB-184 Escape release
 

@@ -9,14 +9,6 @@ Last updated: 2026-12-23 UTC
 
 ## Web Client Escape key — issue #5
 
-- [ ] **WEB-185 — publish the VS Code Escape compatibility follow-up.**
-  The reporter confirms 3.4.6 in Brave but not VS Code. A capture-phase
-  `preventDefault()` fixture reproduces the baseline failure and the scoped
-  client fix passes Chromium/WebKit input, local-dialog, PWA and package gates.
-  Publish 3.4.7 beta with platform-correct catalog entries, reply on issue #5,
-  and retain WEB-183 for the reporter's actual VS Code/Guide check. Do not
-  represent the simulated embedded browser as physical VS Code verification.
-
 - [ ] **WEB-183 — reporter Guide retest of Escape/Options (issue #5).**
   WEB-182 corrected ordinary browser command routing in 3.4.6; WEB-185 also
   addresses an embedded-browser preload that prevents Escape's default
@@ -1021,6 +1013,19 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-185 — VS Code Escape compatibility and 3.4.7 beta (2026-12-23).**
+  The reporter confirmed 3.4.6 in Brave but not VS Code. A capture-phase
+  `preventDefault()` fixture reproduced the baseline missing Options command;
+  the scoped fix passes Chromium/WebKit input, local-dialog, PWA and package
+  gates. Source PR #9 merged as `9a07715` after repository checks
+  `51443703232` passed. All four downloaded release payloads matched
+  `SHA256SUMS`; official catalog PR #152 merged and generated Linux/Windows
+  V9 entries both use 3.4.7 and package MD5 `fb1c9b467c3b880cd6ed1b7d339584ba`.
+  Issue #5 was updated with release and verification scope. WEB-183 remains
+  open for the reporter's real VS Code/Guide retest; synthetic keys are not
+  physical VS Code proof. Evidence:
+  `workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-185/RESULT.md`.
 
 - [x] **WEB-184 — publish Web Client 3.4.6 beta (2026-12-23).**
   Source PR #7 merged as `8e140b7` after repository checks run
