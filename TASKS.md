@@ -9,12 +9,21 @@ Last updated: 2026-12-23 UTC
 
 ## Web Client Escape key — issue #5
 
+- [ ] **WEB-185 — publish the VS Code Escape compatibility follow-up.**
+  The reporter confirms 3.4.6 in Brave but not VS Code. A capture-phase
+  `preventDefault()` fixture reproduces the baseline failure and the scoped
+  client fix passes Chromium/WebKit input, local-dialog, PWA and package gates.
+  Publish 3.4.7 beta with platform-correct catalog entries, reply on issue #5,
+  and retain WEB-183 for the reporter's actual VS Code/Guide check. Do not
+  represent the simulated embedded browser as physical VS Code verification.
+
 - [ ] **WEB-183 — reporter Guide retest of Escape/Options (issue #5).**
-  WEB-182 corrects browser command routing with Chromium/WebKit synthetic
-  transport checks. After the 3.4.6 beta release, confirm that the
-  reporter's physical keyboard Escape opens the actual SageTV Guide options
-  panel and that local controls/Backspace still behave as intended. Do not
-  count a synthetic command assertion as this field proof.
+  WEB-182 corrected ordinary browser command routing in 3.4.6; WEB-185 also
+  addresses an embedded-browser preload that prevents Escape's default
+  action. After the 3.4.7 beta release, confirm that physical Escape opens
+  the actual SageTV Guide options in VS Code as well as Brave, and that local
+  controls/Backspace still behave as intended. Synthetic command assertions
+  are not this field proof.
 
 ## Web Client RGB texture tint — issue #3
 

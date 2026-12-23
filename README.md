@@ -20,6 +20,12 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
+Web Client 3.4.7 allows the focused Vibe app to handle Escape even when an
+embedded browser such as VS Code has already prevented its default action.
+Other host-owned shortcuts and Vibe's local dialog controls remain unchanged.
+Chromium/WebKit preload simulations pass; the reporter's physical VS Code
+Guide retest is still needed. See [3.4.7 release notes](docs/RELEASE-v3.4.7.md).
+
 Web Client 3.4.6 routes a physical Escape key to SageTV Options, allowing
 Guide options to open without changing the STV. Shift+Escape restores the
 hidden browser toolbar; Backspace and gamepad B remain Back. See

@@ -18,7 +18,7 @@ def clear(page):page.evaluate('TEST.requests=[]')
 try:
     with sync_playwright() as pw:
         for engine in ('chromium','webkit'):
-            browser=getattr(pw,engine).launch(headless=True,**({'executable_path':'/usr/local/bin/vibe-chromium','args':['--no-sandbox']} if engine=='chromium' else {}))
+            browser=getattr(pw,engine).launch(headless=True,**({'executable_path':os.getenv('CHROMIUM_PATH','/usr/local/bin/vibe-chromium'),'args':['--no-sandbox']} if engine=='chromium' else {}))
             for baseline in (True,False):
                 context,page,errors=F.load(browser,ROOT/'src/main/webapp',size=(852,393),main_transform=(lambda source:source.replace(new,old)) if baseline else None)
                 assert page.locator('#stage').evaluate('e=>e.tagName')=='MAIN'

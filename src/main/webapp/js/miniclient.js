@@ -1800,7 +1800,7 @@ function diagnosticSnapshot(reason){
   const eff=stvResolved||CaptionAuthority.effective(captionAuthority,captionInventory);
   const captionReport=Support.captionSummary(captionAuthority,eff,captionInventory,cap,ord,spu);
   if(stvResolved){captionReport.renderOwner=eff.local==='off'?'off':'browser-local-stv-controlled';captionReport.stvStateSeen=sageTvCaptionStateSeen;captionReport.stvState=sageTvCaptionStateSeen?sageTvCaptionState:null;}
-  return Support.redact({schemaVersion:1,version:'3.4.6',generatedAt:new Date().toISOString(),reason:reason||'manual',userAgent:navigator.userAgent,nativeSession:session,hlsSession:playback.id||failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',ui:{width:uiW,height:uiH,display:displayRect,viewport:{width:innerWidth,height:innerHeight},requested:lastRequestedSize,frame,gfxCount,images:images.size,lastEventAt,menuHint:currentMenuHint,rendererThread:'main (time-sliced)',renderQueued,renderQueuedBytes,renderPerformance:Object.assign({},renderPerformance),unsupportedGfxCount,lastUnsupportedGfx,unifiedGraphicsRequested:!!settings.unifiedGraphics},videoLayout:layoutSnapshot(),failureSnapshot,serverConnection:lastServerConnectionStatus,nativeRecoveryCount,settings,streaming,browserCapabilities:Streaming.browserCapabilities(window),playback:ps,diagnostics:{captions:captionReport,broadcastQueue:cap.queue||null,fileQueue:ord.queue||null,dvdSpuQueue:spu.queue||null,effectiveTranscode:Support.effectiveTranscode(st),timestampEpoch:st.playbackEpoch||null,dvd:st.dvd||null,dvdMenuState,dvdMenuStateAt,dvdMenuFrame:{generation:dvdFrameGeneration,frozenGeneration:dvdFrozenGeneration,cacheValid:dvdFrameCacheValid,captures:dvdFrameCaptures,promotions:dvdStillPromotions,misses:dvdStillMisses,visible:!dvdStill.hidden}},lastVideoTest,logs:logs.slice(-200)});
+  return Support.redact({schemaVersion:1,version:'3.4.7',generatedAt:new Date().toISOString(),reason:reason||'manual',userAgent:navigator.userAgent,nativeSession:session,hlsSession:playback.id||failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',ui:{width:uiW,height:uiH,display:displayRect,viewport:{width:innerWidth,height:innerHeight},requested:lastRequestedSize,frame,gfxCount,images:images.size,lastEventAt,menuHint:currentMenuHint,rendererThread:'main (time-sliced)',renderQueued,renderQueuedBytes,renderPerformance:Object.assign({},renderPerformance),unsupportedGfxCount,lastUnsupportedGfx,unifiedGraphicsRequested:!!settings.unifiedGraphics},videoLayout:layoutSnapshot(),failureSnapshot,serverConnection:lastServerConnectionStatus,nativeRecoveryCount,settings,streaming,browserCapabilities:Streaming.browserCapabilities(window),playback:ps,diagnostics:{captions:captionReport,broadcastQueue:cap.queue||null,fileQueue:ord.queue||null,dvdSpuQueue:spu.queue||null,effectiveTranscode:Support.effectiveTranscode(st),timestampEpoch:st.playbackEpoch||null,dvd:st.dvd||null,dvdMenuState,dvdMenuStateAt,dvdMenuFrame:{generation:dvdFrameGeneration,frozenGeneration:dvdFrozenGeneration,cacheValid:dvdFrameCacheValid,captures:dvdFrameCaptures,promotions:dvdStillPromotions,misses:dvdStillMisses,visible:!dvdStill.hidden}},lastVideoTest,logs:logs.slice(-200)});
 }
 async function refreshServerConnectionDiagnostic(){if(!session)return;try{const st=Support.redact(await requestJson('api/miniclient','status',{session},'GET',3000));if(st&&typeof st==='object'){delete st.clientId;delete st.session;lastServerConnectionStatus=st;}}catch(e){log('Diagnostic native status: '+(e.message||e));}}
 async function fetchDiagnosticZip(reason,saveToServer){await refreshServerConnectionDiagnostic();const report=diagnosticSnapshot(reason),failureHls=failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',body=new URLSearchParams({browserJson:JSON.stringify(report),videoTestJson:JSON.stringify(Support.redact(lastVideoTest)),session:session||'',hlsSession:playback.id||failureHls,saveToServer:String(!!saveToServer)}),u=new URL('api/support',location.href);u.searchParams.set('action','report');const r=await fetch(u.href,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body,cache:'no-store'});if(!r.ok)throw new Error((await r.text()).slice(0,500)||('HTTP '+r.status));const state=r.headers.get('X-SageTV-Report-Save')||'not-requested',detail=r.headers.get('X-SageTV-Report-Detail')||'';return{blob:await r.blob(),state,detail};}
@@ -1859,7 +1859,16 @@ $('reconnectBtn').addEventListener('click',connect);
 $('retryConnectionBtn').addEventListener('click',connect);
 $('recoveryDiagnosticsBtn').addEventListener('click',()=>downloadDiagnosticReport('connection-failure').catch(setError));
 window.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.isComposing||e.keyCode===229)return;
+  // VS Code's integrated browser may call preventDefault on Escape in its
+  // preload before this page sees the event, without stopping propagation.
+  // Escape still belongs to Vibe when the event targets our app: the local
+  // dialog/remote/editor guards below decide whether it reaches SageTV.
+  // Other prevented keys and modified browser shortcuts remain host-owned.
+  const app=$('app');
+  const appOwnsEvent=e.target instanceof Node&&(app.contains(e.target)||
+    e.target===document.body&&app.contains(document.activeElement));
+  const embeddedEscape=e.defaultPrevented&&e.key==='Escape'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&appOwnsEvent;
+  if((e.defaultPrevented&&!embeddedEscape)||e.isComposing||e.keyCode===229)return;
   if(exitDialog.open){
     keyRepeat.cancel();clearRepeats();
     if(e.key==='Escape'){e.preventDefault();cancelClientExit();}
@@ -2113,7 +2122,7 @@ function updateStats(){
   const targetText=snap.hlsVersion||snap.workerEnabled?snap.bufferTargetSeconds+'s target':'browser-managed target';
   const threads=st.threading||{},threadText=key=>threads[key]?'active':'idle';
   const ranges=[];try{for(let i=0;i<Math.min(video.buffered.length,6);i++)ranges.push(video.buffered.start(i).toFixed(1)+'–'+video.buffered.end(i).toFixed(1));}catch(_){}
-  statsEl.textContent=`MiniClient 3.4.6 · ${uiW}×${uiH} native → ${Math.round(displayRect.width)}×${Math.round(displayRect.height)} displayed · ${phase}\n`+
+  statsEl.textContent=`MiniClient 3.4.7 · ${uiW}×${uiH} native → ${Math.round(displayRect.width)}×${Math.round(displayRect.height)} displayed · ${phase}\n`+
     `Network: ${Core.networkRateText(snap.network.recent)} (k=kbps, M=Mbps)\n`+
     `Buffer Rate: ${Core.compactNumber(netRate===null?NaN:netRate)}× · net reserve change (negative = draining)\n`+
     `Delivery selected ${streaming.player} · actual ${snap.delivery||snap.transport||'unavailable'} · ${snap.browserEngine||'browser-managed'}\n`+

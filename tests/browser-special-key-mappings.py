@@ -59,6 +59,30 @@ try:
             dispatch('Backspace')
             assert commands() == before + [29, 75], 'Backspace must remain SageTV Back'
             rows.append(dict(engine=engine, gate='escape-options-and-backspace-back', passed=True))
+            # VS Code's integrated browser can mark Escape default-prevented
+            # before Vibe's window listener, without stopping propagation.
+            page.evaluate("""() => { window.vibeHostEscape = e => {
+                if (e.key === 'Escape' || e.key === 'Backspace') e.preventDefault();
+              }; window.addEventListener('keydown', window.vibeHostEscape, true); }""")
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before + [29], 'Host-prevented Escape must still open SageTV Options once'
+            before = commands()
+            dispatch('Backspace')
+            dispatch('Escape', ctrlKey=True)
+            assert commands() == before, 'Other host-owned keys and modified Escape must remain blocked'
+            page.dispatch_event('body', 'keydown', dict(key='Escape', code='Escape', bubbles=True, cancelable=True))
+            assert commands() == before + [29], 'Focused app must handle host-prevented body-target Escape'
+            page.locator('#remoteToggle').click()
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before and page.locator('#remotePanel').is_hidden(), 'Host-prevented Escape must close local controls only'
+            page.locator('#settingsToggle').click()
+            before = commands()
+            dispatch('Escape')
+            assert commands() == before and page.locator('#settingsPanel').is_hidden(), 'Host-prevented Escape must close settings only'
+            page.evaluate("window.removeEventListener('keydown', window.vibeHostEscape, true)")
+            rows.append(dict(engine=engine, gate='host-prevented-escape-ownership', passed=True))
             before = commands()
             dispatch('Escape', code='GamepadB')
             dispatch('Escape', code='GamepadSelect')
