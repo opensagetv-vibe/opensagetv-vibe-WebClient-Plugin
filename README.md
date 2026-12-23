@@ -21,8 +21,9 @@ Repository: https://github.com/opensagetv-vibe/opensagetv-vibe-WebClient-Plugin
 Repository naming does not change the installed plugin IDs, WAR or settings.
 
 Web Client 3.4.5 corrects GFX texture RGB modulation for light-mode STV text
-and other tinted textures. Chromium and WebKit pixel regressions cover colour,
-alpha, copy geometry and texture replacement. The reporter's prototype STV
+and other tinted textures, and supplies the Vibe iPhone Home Screen icon.
+Chromium and WebKit pixel regressions cover colour, alpha, copy geometry
+and texture replacement. See [iPhone setup](docs/INSTALL_IOS.md). The reporter's prototype STV
 Light/Dark field verification is requested separately; see
 [3.4.5 release notes](docs/RELEASE-v3.4.5.md).
 

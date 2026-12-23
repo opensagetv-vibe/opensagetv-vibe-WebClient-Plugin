@@ -8,6 +8,9 @@
   bound and invalidate cached tinted images when handles change.
 - Add Chromium/WebKit pixel tests. The reporter's prototype STV appearance
   retest remains separate field verification.
+- Include Vibe iPhone Home Screen artwork, public icon/manifest paths, and
+  entry-page metadata so Safari no longer falls back to a generic letter.
+  Physical iPhone preview remains an explicit field check.
 
 ## 3.4.4 beta — 2026-12-19
 

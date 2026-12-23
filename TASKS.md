@@ -9,6 +9,14 @@ Last updated: 2026-12-23 UTC
 
 ## Web Client RGB texture tint — issue #3
 
+- [ ] **WEB-179 — verify the Vibe Home Screen icon on a physical iPhone.**
+  The 3.4.5 package includes public artwork/manifest, page metadata, cache
+  renewal and Chromium/WebKit icon-decoding checks. The previously installed
+  development candidate on stock `.232` returned anonymous 200 for artwork
+  and manifest while protected page/API remained 401. A fresh physical Safari
+  Add to Home Screen preview after release is still needed; do not treat a
+  synthetic browser check as that field proof.
+
 - [ ] **WEB-181 — verify reported Light/Dark STV after the RGB blend fix.**
   Public 3.4.4's command 24 discarded blend RGB, leaving white glyph atlases
   white against the reporter's Light-mode panels. The 3.4.5 source correction
