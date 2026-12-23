@@ -44,6 +44,11 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <Desktop>false</Desktop>
   <ResourcePath>sagetvwebplayer</ResourcePath>
   <ReleaseNotes><![CDATA[
+3.4.7
+- Let plain Escape reach Vibe when VS Code's embedded browser has already prevented the default action but still propagates the key from the focused app.
+- Keep host-prevented non-Escape and modified shortcuts host-owned; local dialogs and controls retain first refusal.
+- Chromium and WebKit simulated-preload tests pass. The reporter's physical VS Code Guide retest remains pending.
+
 3.4.6
 - Route the physical Escape key to SageTV Options so it opens Guide options; Shift+Escape restores the hidden browser toolbar.
 - Keep Backspace and gamepad B mapped to Back and preserve explicit user key mappings.
