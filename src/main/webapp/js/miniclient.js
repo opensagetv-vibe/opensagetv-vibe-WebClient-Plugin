@@ -1891,7 +1891,9 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(!settingsPanel.hidden){e.preventDefault();closeSettings();return;}
     if(remoteOwnsKeys){e.preventDefault();if(['remoteTools','keyboardPanel','videoInfoPanel'].some(id=>!$(id).hidden)){hideRemoteDrawers();$('nav_options').focus({preventScroll:true});}else if($('phoneToolsToggle').getClientRects().length&&!$('phoneTools').hidden){setPhoneToolsExpanded(false);$('phoneToolsToggle').focus({preventScroll:true});}else closeRemote();return;}
-    if(document.body.classList.contains('mc-render-only')){e.preventDefault();setRenderOnly(false);return;}
+    // Plain Escape belongs to the SageTV picture even with the toolbar hidden.
+    // Shift+Escape retains a keyboard way to restore the browser toolbar.
+    if(e.shiftKey&&document.body.classList.contains('mc-render-only')){e.preventDefault();setRenderOnly(false);return;}
   }
   const drawer=!remotePanel.hidden?['remoteTools','keyboardPanel','videoInfoPanel'].map($).find(el=>!el.hidden):null;
   const modal=!settingsPanel.hidden?settingsPanel:drawer||(!remotePanel.hidden&&!(mobileDock&&mobileDock.active())?remotePanel:null);
@@ -1924,14 +1926,14 @@ window.addEventListener('keydown',e=>{
   }
   if(editable||e.target&&/^(?:BUTTON|A)$/.test(e.target.tagName)&&['Enter',' '].includes(e.key))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(settings.inputMode==='text'){
+  if(settings.inputMode==='text'&&e.key!=='Escape'){
     if(e.key==='Tab')return;
     if(e.key.length===1||['Enter','Backspace','Delete','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
       e.preventDefault();sendKey(e.keyCode||e.which||0,e.shiftKey?1:0,e.key.length===1?e.key.charCodeAt(0):e.key==='Enter'?13:e.key==='Backspace'?8:0);
     }return;
   }
   if(e.key==='ContextMenu'||e.key==='F10'&&e.shiftKey){e.preventDefault();openRemote();return;}
-  const key=gamepad?e.code:e.key,fallback=Core.remoteCommand(e.key),context=inputContext(),mapped=Input.keyAction(inputSettings,context,key),hold=Input.keyAction(inputSettings,context,key,true);
+  const key=gamepad?e.code:e.key,fallback=Core.remoteCommand(e.key,e.code),context=inputContext(),mapped=Input.keyAction(inputSettings,context,key),hold=Input.keyAction(inputSettings,context,key,true);
   const action=mapped==='default'?(fallback==null?'default':String(fallback)):mapped;
   if(action!=='default'||hold!=='default'){e.preventDefault();if(!e.repeat)keyRepeat.down(key,action,hold,['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'].includes(e.key));return;}
   if(e.key&&e.key.length===1){e.preventDefault();sendKey(e.keyCode||e.which||0,e.shiftKey?1:0,e.key.charCodeAt(0));}

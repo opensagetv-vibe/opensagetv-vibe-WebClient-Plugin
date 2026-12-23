@@ -696,6 +696,12 @@ No fake256x decoding, unsupported Core flags or optional-extension requirement.
 
 WEB112 special-key mapping is opt-in: new DOM key names have no new default
 command. Preserve Backspace=Back, local fields/IME/modifiers and explicit none.
+WEB182 restores the existing Escape key as SageTV Options when the browser's
+local controls are closed; local overlays keep Escape ownership. Gamepad B
+stays Back, gamepad Select stays Options, and render-only toolbar restoration
+uses Shift+Escape. Run browser-special-key-mappings.py in Chromium and WebKit,
+plus browser-smoke.py/browser-layout-smoke.py for toolbar/layout regressions.
+These browser tests use a synthetic SageTV transport, not physical Guide proof.
 Run test-vibe-input.js, browser-special-key-mappings.py and browser-mobile-vibe.py
 for editor/persistence/one-command/ownership guards, then exact package/clean
 WEB-112/normal manager/served-byte checks. Browser DOM transport is synthetic;

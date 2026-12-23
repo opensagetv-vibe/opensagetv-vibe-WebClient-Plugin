@@ -250,8 +250,11 @@
   }
   // DOM-independent keyboard/spatial policy. Local dialogs own navigation;
   // only an unobstructed stage/toolbar sends commands to the remote SageTV UI.
-  function remoteCommand(key) {
-    const keys={ArrowLeft:2,ArrowRight:3,ArrowUp:4,ArrowDown:5,Enter:20,Escape:75,
+  function remoteCommand(key,code) {
+    // A physical Escape key opens SageTV Options (as on the Android client).
+    // Gamepad B also reports "Escape" in the browser, but is SageTV Back.
+    if(key==='Escape'&&code==='GamepadB')return 75;
+    const keys={ArrowLeft:2,ArrowRight:3,ArrowUp:4,ArrowDown:5,Enter:20,Escape:29,
       Backspace:75,PageUp:55,PageDown:56,Home:28,' ':59,MediaPlayPause:59,
       MediaPlay:7,MediaPause:6,MediaStop:89,MediaTrackNext:61,MediaTrackPrevious:62,
       MediaFastForward:8,MediaRewind:9,AudioVolumeUp:13,AudioVolumeDown:14,AudioVolumeMute:26};

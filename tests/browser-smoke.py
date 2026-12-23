@@ -71,7 +71,7 @@ try:
         page.locator('#hideRemote').click();page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+40,y+30,steps=4);page.mouse.up();page.wait_for_timeout(200);assert len(calls('click'))==before;passed('drag sends release but never activation click')
         page.locator('#remoteToggle').click();page.locator('#remoteHelp').click();page.locator('#renderOnlyBtn').click();page.wait_for_timeout(180)
         canvas=page.locator('#gfxCanvas').bounding_box();assert abs(canvas['width']/canvas['height']-1280/720)<.01;assert canvas['height']<=1001;assert canvas['width']<=1441
-        page.keyboard.press('Escape');passed('render-only view fits logical 16:9 canvas and Escape restores toolbar')
+        page.keyboard.press('Shift+Escape');passed('render-only view fits logical 16:9 canvas and Shift+Escape restores toolbar')
         page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(200);page.locator('#remoteToggle').click();page.wait_for_timeout(100)
         assert page.evaluate('document.documentElement.scrollWidth')<=391
         card=page.locator('.mc-remote-card').bounding_box();assert card['x']>=-1 and card['x']+card['width']<=391;passed('mobile remote fits viewport without horizontal clipping')

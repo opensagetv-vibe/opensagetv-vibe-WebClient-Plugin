@@ -7,6 +7,15 @@
 
 Last updated: 2026-12-23 UTC
 
+## Web Client Escape key — issue #5
+
+- [ ] **WEB-183 — reporter Guide retest of Escape/Options (issue #5).**
+  WEB-182 corrects browser command routing with Chromium/WebKit synthetic
+  transport checks. After an approved plugin release, confirm that the
+  reporter's physical keyboard Escape opens the actual SageTV Guide options
+  panel and that local controls/Backspace still behave as intended. Do not
+  count a synthetic command assertion as this field proof.
+
 ## Web Client RGB texture tint — issue #3
 
 - [ ] **WEB-179 — verify the Vibe Home Screen icon on a physical iPhone.**
@@ -1003,6 +1012,17 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-182 — Web Client Escape opens SageTV Options (2026-12-23).**
+  Issue #5 reported that Escape did nothing on the Guide. The browser mapped
+  Escape to Back (75), and render-only mode consumed it locally. Unobstructed
+  Escape now sends Options (29), including literal-keyboard and render-only
+  modes; Shift+Escape restores the hidden toolbar. Backspace and Gamepad B
+  remain Back, Gamepad Select remains Options, local dialogs retain Escape,
+  and explicit user mappings still override the default. The affected Node
+  mapping test, Chromium/WebKit DOM/transport mapping test, and Chromium
+  render-only/layout smokes pass. No stock Sage.jar or STV change. Reporter
+  Guide field verification is tracked separately as WEB-183.
 
 - [x] **WEB-180 — Windows Web Client catalog identity (2026-12-22).**
   The published Linux/Windows 3.4.4 pair used one ID, so stock SageTV retained
