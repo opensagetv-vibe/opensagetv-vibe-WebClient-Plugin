@@ -82,6 +82,11 @@ let dvdCompanionState={state:'off',controls:false};
 let dvdCompanionBusy=false,dvdCompanionMessage='';
 let unsupportedGfxCount=0,lastUnsupportedGfx=-1;
 const repeatConsumed=new WeakMap(),surfaces=new Map([[0,mainSurface]]),images=new Map(),logs=[],uiSizeHistory=new Set();
+// Canvas globalAlpha handles only the A channel. SageTV's blend RGB also
+// modulates each source pixel (including rasterized white glyph atlases).
+// Cache only immutable/non-surface images; line uploads invalidate by handle.
+const tintCache=new Map(),TINT_CACHE_MAX_BYTES=16*1024*1024;
+let tintCacheBytes=0;
 const COLORKEY=[8,0,16];
 function loadSettings(){try{
   const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
@@ -260,6 +265,37 @@ function int32(b,o){return ((b[o]&255)<<24)|((b[o+1]&255)<<16)|((b[o+2]&255)<<8)
 function u32(b,o){return int32(b,o)>>>0;}
 function base64Bytes(s){const raw=atob(s||'');const b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);return b;}
 function argb(v){v=v>>>0;return {a:(v>>>24)&255,r:(v>>>16)&255,g:(v>>>8)&255,b:v&255};}
+function forgetTint(handle){
+  const prefix=handle+':';
+  for(const [key,item] of tintCache)if(key.startsWith(prefix)){tintCacheBytes-=item.bytes;tintCache.delete(key);}
+}
+function tintedTexture(handle,entry,source,blend){
+  if(blend.r===255&&blend.g===255&&blend.b===255)return source;
+  const bytes=source.width*source.height*4,cacheable=entry&&!entry.surface&&bytes<=TINT_CACHE_MAX_BYTES;
+  const key=handle+':'+((blend.r<<16)|(blend.g<<8)|blend.b);
+  if(cacheable){
+    const cached=tintCache.get(key);
+    if(cached&&cached.source===source){tintCache.delete(key);tintCache.set(key,cached);return cached.canvas;}
+    if(cached){tintCacheBytes-=cached.bytes;tintCache.delete(key);}
+  }
+  const canvas=makeCanvas(source.width,source.height),ctx=canvas.getContext('2d',{alpha:true});
+  ctx.drawImage(source,0,0);
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+  for(let i=0;i<data.length;i+=4){
+    data[i]=Math.round(data[i]*blend.r/255);
+    data[i+1]=Math.round(data[i+1]*blend.g/255);
+    data[i+2]=Math.round(data[i+2]*blend.b/255);
+  }
+  ctx.putImageData(pixels,0,0);
+  if(cacheable){
+    while(tintCacheBytes+bytes>TINT_CACHE_MAX_BYTES&&tintCache.size){
+      const oldest=tintCache.keys().next().value;
+      tintCacheBytes-=tintCache.get(oldest).bytes;tintCache.delete(oldest);
+    }
+    tintCache.set(key,{source,canvas,bytes});tintCacheBytes+=bytes;
+  }
+  return canvas;
+}
 function cssArgb(v){const c=argb(v);return `rgba(${c.r},${c.g},${c.b},${(c.a/255).toFixed(5)})`;}
 function isColorKey(v){const c=argb(v);return c.r===COLORKEY[0]&&c.g===COLORKEY[1]&&c.b===COLORKEY[2];}
 function targetCanvas(){return surfaces.get(currentTarget)||mainSurface;}
@@ -280,7 +316,7 @@ function resetRenderer(w,h){
   rendererGeneration++;
   uiW=Math.max(1,w|0);uiH=Math.max(1,h|0);
   visible.width=uiW;visible.height=uiH;document.documentElement.style.setProperty('--ui-aspect',String(uiW/uiH));
-  mainSurface=makeCanvas(uiW,uiH);surfaces.clear();surfaces.set(0,mainSurface);images.clear();currentTarget=0;
+  mainSurface=makeCanvas(uiW,uiH);surfaces.clear();surfaces.set(0,mainSurface);images.clear();tintCache.clear();tintCacheBytes=0;currentTarget=0;
   uiSizeHistory.clear();rememberUiSize(uiW,uiH);
   visibleCtx.clearRect(0,0,uiW,uiH);currentVideoBounds=[0,0,uiW,uiH];nativeVideoBounds=currentVideoBounds.slice();nativeVideoSource=null;videoBoundsOrigin='initial';videoBoundsTrusted=false;lastTrustedVideoBounds=null;videoPresentationSuspended=false;frame=0;gfxCount=0;imageCount=0;layoutStage();
 }
@@ -307,6 +343,7 @@ async function decodeCompressed(bytes){
 }
 function imageCanvas(handle){const x=images.get(handle)||surfaces.get(handle);if(!x)return null;return x.canvas||x;}
 function allocateImage(handle,w,h,format){
+  forgetTint(handle);
   const c=makeCanvas(w,h),entry={canvas:c,width:w,height:h,format:format||0};
   if(format===256){try{entry.unified=new Core.UnifiedYuvImage(w,h);}catch(e){log('Unified YUV allocation rejected: '+e);return null;}}
   images.set(handle,entry);imageCount++;return c;
@@ -353,22 +390,23 @@ async function gfx(ev){
           // 'copy' to the destination rectangle so pixels elsewhere are retained.
           c.beginPath();c.rect(x,y,dw,dh);c.clip();c.globalCompositeOperation='copy';
         }else c.globalCompositeOperation='source-over';
-        c.drawImage(src,sx,sy,wholeResizedSurface?src.width:sw,wholeResizedSurface?src.height:sh,x,y,dw,dh);
+        const painted=tintedTexture(handle,entry,src,bc);
+        c.drawImage(painted,sx,sy,wholeResizedSurface?painted.width:sw,wholeResizedSurface?painted.height:sh,x,y,dw,dh);
       }catch(_){}
       c.restore();break;}
     case 25:{const c=targetCtx(),x1=getI(b,0),y1=getI(b,4),x2=getI(b,8),y2=getI(b,12),a=getI(b,16),z=getI(b,20);c.save();if(a===z)c.strokeStyle=cssArgb(a);else{const g=c.createLinearGradient(x1,y1,x2,y2);g.addColorStop(0,cssArgb(a));g.addColorStop(1,cssArgb(z));c.strokeStyle=g;}c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore();break;}
     case 26:{const h=ev.assignedHandle|0,format=optionalI(b,8,0);if(h)allocateImage(h,getI(b,0),getI(b,4),format);else if(format===256)noteUnsupportedGfx(cmd);break;}
-    case 27:{const h=getI(b,0);images.delete(h);if(h!==0)surfaces.delete(h);break;}
+    case 27:{const h=getI(b,0);forgetTint(h);images.delete(h);if(h!==0)surfaces.delete(h);break;}
     case 28: case 29: case 36: break;
     case 30: flip();break;
     case 31: startFrame();break;
     case 32:{
-      const handle=getI(b,0),line=getI(b,4),len=getI(b,8),entry=images.get(handle);if(!entry||!entry.canvas)break;let p=argOffset(12);if(entry.unified){const count=Math.min(len,Math.max(0,b.length-p)),row=entry.unified.loadLine(line,b,p,count);if(row>=0&&entry.unified.ySeen[row]&&entry.unified.uvSeen[row])entry.canvas.getContext('2d').putImageData(new ImageData(entry.unified.rowRgba(row),entry.width,1),0,row);break;}if(line<0||line>=entry.canvas.height)break;const px=Math.min(entry.canvas.width,Math.floor(len/4));const data=new Uint8ClampedArray(px*4);for(let i=0;i<px&&p+3<b.length;i++,p+=4){data[i*4+0]=b[p+1];data[i*4+1]=b[p+2];data[i*4+2]=b[p+3];data[i*4+3]=b[p];}entry.canvas.getContext('2d').putImageData(new ImageData(data,px,1),0,line);break;}
+      const handle=getI(b,0),line=getI(b,4),len=getI(b,8),entry=images.get(handle);if(!entry||!entry.canvas)break;let p=argOffset(12);if(entry.unified){const count=Math.min(len,Math.max(0,b.length-p)),row=entry.unified.loadLine(line,b,p,count);if(row>=0&&entry.unified.ySeen[row]&&entry.unified.uvSeen[row]){forgetTint(handle);entry.canvas.getContext('2d').putImageData(new ImageData(entry.unified.rowRgba(row),entry.width,1),0,row);}break;}if(line<0||line>=entry.canvas.height)break;const px=Math.min(entry.canvas.width,Math.floor(len/4));const data=new Uint8ClampedArray(px*4);for(let i=0;i<px&&p+3<b.length;i++,p+=4){data[i*4+0]=b[p+1];data[i*4+1]=b[p+2];data[i*4+2]=b[p+3];data[i*4+3]=b[p];}forgetTint(handle);entry.canvas.getContext('2d').putImageData(new ImageData(data,px,1),0,line);break;}
     case 33: break;
     case 34:{
-      const original=getI(b,0),len=Math.min(getI(b,4),Math.max(0,b.length-argOffset(8))),handle=(ev.assignedHandle|0)||original;if(len<=0)break;const img=await decodeCompressed(b.slice(argOffset(8),argOffset(8)+len));if(myRenderer!==rendererGeneration){if(img.close)img.close();return;}const c=makeCanvas(img.width||1,img.height||1);c.getContext('2d').drawImage(img,0,0);if(img.close)try{img.close();}catch(_){}images.set(handle,{canvas:c,width:c.width,height:c.height});imageCount++;break;}
+      const original=getI(b,0),len=Math.min(getI(b,4),Math.max(0,b.length-argOffset(8))),handle=(ev.assignedHandle|0)||original;if(len<=0)break;const img=await decodeCompressed(b.slice(argOffset(8),argOffset(8)+len));if(myRenderer!==rendererGeneration){if(img.close)img.close();return;}const c=makeCanvas(img.width||1,img.height||1);c.getContext('2d').drawImage(img,0,0);if(img.close)try{img.close();}catch(_){}forgetTint(handle);images.set(handle,{canvas:c,width:c.width,height:c.height});imageCount++;break;}
     case 35:{
-      const srcHandle=getI(b,0),destArg=getI(b,4),dw=getI(b,8),dh=getI(b,12),src=imageCanvas(srcHandle),handle=(ev.assignedHandle|0)||destArg;if(!src||!handle)break;const c=makeCanvas(dw,dh);c.getContext('2d').drawImage(src,0,0,src.width,src.height,0,0,dw,dh);images.set(handle,{canvas:c,width:dw,height:dh});break;}
+      const srcHandle=getI(b,0),destArg=getI(b,4),dw=getI(b,8),dh=getI(b,12),src=imageCanvas(srcHandle),handle=(ev.assignedHandle|0)||destArg;if(!src||!handle)break;const c=makeCanvas(dw,dh);c.getContext('2d').drawImage(src,0,0,src.width,src.height,0,0,dw,dh);forgetTint(handle);images.set(handle,{canvas:c,width:dw,height:dh});break;}
     case 37:{
       const h=ev.assignedHandle|0,w=getI(b,0),hh=getI(b,4);
       if(h){
@@ -377,7 +415,7 @@ async function gfx(ev){
         // sized clipping box for a landscape popup. Only known screen sizes
         // qualify; ordinary textures and small preview targets stay exact.
         const screenSurface=uiSizeHistory.has(w+'x'+hh),cw=screenSurface?uiW:w,ch=screenSurface?uiH:hh;
-        const c=makeCanvas(cw,ch);surfaces.set(h,c);
+        const c=makeCanvas(cw,ch);forgetTint(h);surfaces.set(h,c);
         images.set(h,{canvas:c,width:cw,height:ch,surface:true,screenSurface,nativeWidth:w,nativeHeight:hh,resizedForUi:screenSurface&&(w!==cw||hh!==ch)});
       }break;}
     case 38:{const h=getI(b,0);currentTarget=surfaces.has(h)?h:0;break;}
@@ -1762,7 +1800,7 @@ function diagnosticSnapshot(reason){
   const eff=stvResolved||CaptionAuthority.effective(captionAuthority,captionInventory);
   const captionReport=Support.captionSummary(captionAuthority,eff,captionInventory,cap,ord,spu);
   if(stvResolved){captionReport.renderOwner=eff.local==='off'?'off':'browser-local-stv-controlled';captionReport.stvStateSeen=sageTvCaptionStateSeen;captionReport.stvState=sageTvCaptionStateSeen?sageTvCaptionState:null;}
-  return Support.redact({schemaVersion:1,version:'3.4.4',generatedAt:new Date().toISOString(),reason:reason||'manual',userAgent:navigator.userAgent,nativeSession:session,hlsSession:playback.id||failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',ui:{width:uiW,height:uiH,display:displayRect,viewport:{width:innerWidth,height:innerHeight},requested:lastRequestedSize,frame,gfxCount,images:images.size,lastEventAt,menuHint:currentMenuHint,rendererThread:'main (time-sliced)',renderQueued,renderQueuedBytes,renderPerformance:Object.assign({},renderPerformance),unsupportedGfxCount,lastUnsupportedGfx,unifiedGraphicsRequested:!!settings.unifiedGraphics},videoLayout:layoutSnapshot(),failureSnapshot,serverConnection:lastServerConnectionStatus,nativeRecoveryCount,settings,streaming,browserCapabilities:Streaming.browserCapabilities(window),playback:ps,diagnostics:{captions:captionReport,broadcastQueue:cap.queue||null,fileQueue:ord.queue||null,dvdSpuQueue:spu.queue||null,effectiveTranscode:Support.effectiveTranscode(st),timestampEpoch:st.playbackEpoch||null,dvd:st.dvd||null,dvdMenuState,dvdMenuStateAt,dvdMenuFrame:{generation:dvdFrameGeneration,frozenGeneration:dvdFrozenGeneration,cacheValid:dvdFrameCacheValid,captures:dvdFrameCaptures,promotions:dvdStillPromotions,misses:dvdStillMisses,visible:!dvdStill.hidden}},lastVideoTest,logs:logs.slice(-200)});
+  return Support.redact({schemaVersion:1,version:'3.4.5',generatedAt:new Date().toISOString(),reason:reason||'manual',userAgent:navigator.userAgent,nativeSession:session,hlsSession:playback.id||failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',ui:{width:uiW,height:uiH,display:displayRect,viewport:{width:innerWidth,height:innerHeight},requested:lastRequestedSize,frame,gfxCount,images:images.size,lastEventAt,menuHint:currentMenuHint,rendererThread:'main (time-sliced)',renderQueued,renderQueuedBytes,renderPerformance:Object.assign({},renderPerformance),unsupportedGfxCount,lastUnsupportedGfx,unifiedGraphicsRequested:!!settings.unifiedGraphics},videoLayout:layoutSnapshot(),failureSnapshot,serverConnection:lastServerConnectionStatus,nativeRecoveryCount,settings,streaming,browserCapabilities:Streaming.browserCapabilities(window),playback:ps,diagnostics:{captions:captionReport,broadcastQueue:cap.queue||null,fileQueue:ord.queue||null,dvdSpuQueue:spu.queue||null,effectiveTranscode:Support.effectiveTranscode(st),timestampEpoch:st.playbackEpoch||null,dvd:st.dvd||null,dvdMenuState,dvdMenuStateAt,dvdMenuFrame:{generation:dvdFrameGeneration,frozenGeneration:dvdFrozenGeneration,cacheValid:dvdFrameCacheValid,captures:dvdFrameCaptures,promotions:dvdStillPromotions,misses:dvdStillMisses,visible:!dvdStill.hidden}},lastVideoTest,logs:logs.slice(-200)});
 }
 async function refreshServerConnectionDiagnostic(){if(!session)return;try{const st=Support.redact(await requestJson('api/miniclient','status',{session},'GET',3000));if(st&&typeof st==='object'){delete st.clientId;delete st.session;lastServerConnectionStatus=st;}}catch(e){log('Diagnostic native status: '+(e.message||e));}}
 async function fetchDiagnosticZip(reason,saveToServer){await refreshServerConnectionDiagnostic();const report=diagnosticSnapshot(reason),failureHls=failureSnapshot&&failureSnapshot.playback&&failureSnapshot.playback.id||'',body=new URLSearchParams({browserJson:JSON.stringify(report),videoTestJson:JSON.stringify(Support.redact(lastVideoTest)),session:session||'',hlsSession:playback.id||failureHls,saveToServer:String(!!saveToServer)}),u=new URL('api/support',location.href);u.searchParams.set('action','report');const r=await fetch(u.href,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body,cache:'no-store'});if(!r.ok)throw new Error((await r.text()).slice(0,500)||('HTTP '+r.status));const state=r.headers.get('X-SageTV-Report-Save')||'not-requested',detail=r.headers.get('X-SageTV-Report-Detail')||'';return{blob:await r.blob(),state,detail};}
@@ -2073,7 +2111,7 @@ function updateStats(){
   const targetText=snap.hlsVersion||snap.workerEnabled?snap.bufferTargetSeconds+'s target':'browser-managed target';
   const threads=st.threading||{},threadText=key=>threads[key]?'active':'idle';
   const ranges=[];try{for(let i=0;i<Math.min(video.buffered.length,6);i++)ranges.push(video.buffered.start(i).toFixed(1)+'–'+video.buffered.end(i).toFixed(1));}catch(_){}
-  statsEl.textContent=`MiniClient 3.4.4 · ${uiW}×${uiH} native → ${Math.round(displayRect.width)}×${Math.round(displayRect.height)} displayed · ${phase}\n`+
+  statsEl.textContent=`MiniClient 3.4.5 · ${uiW}×${uiH} native → ${Math.round(displayRect.width)}×${Math.round(displayRect.height)} displayed · ${phase}\n`+
     `Network: ${Core.networkRateText(snap.network.recent)} (k=kbps, M=Mbps)\n`+
     `Buffer Rate: ${Core.compactNumber(netRate===null?NaN:netRate)}× · net reserve change (negative = draining)\n`+
     `Delivery selected ${streaming.player} · actual ${snap.delivery||snap.transport||'unavailable'} · ${snap.browserEngine||'browser-managed'}\n`+

@@ -22,7 +22,7 @@ public class SecurityHeadersFilter implements Filter {
     static boolean mutableShell(String path){
         return path!=null&&(path.isEmpty()||path.equals("/")||path.equals("/index.html")||
             path.equals("/client.html")||path.equals("/miniclient.html")||path.equals("/sw.js")||
-            path.equals("/manifest.webmanifest")||path.equals("/css/miniclient.css")||
+            path.equals("/manifest.webmanifest")||path.equals("/public/manifest.webmanifest")||path.equals("/css/miniclient.css")||
             path.matches("/js/miniclient(?:-[a-z0-9-]+)?\\.js")||path.equals("/js/atsc-captions.js"));
     }
     @Override public void init(FilterConfig filterConfig) {}

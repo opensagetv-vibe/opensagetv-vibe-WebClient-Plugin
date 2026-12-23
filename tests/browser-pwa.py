@@ -22,7 +22,7 @@ def passed(engine,gate):results.append({'engine':engine,'gate':gate,'passed':Tru
 try:
   with sync_playwright() as pw:
     for engine in ('chromium','webkit'):
-      browser=getattr(pw,engine).launch(headless=True,**({'executable_path':'/usr/local/bin/vibe-chromium','args':['--no-sandbox']} if engine=='chromium' else {}))
+      browser=getattr(pw,engine).launch(headless=True,**({'executable_path':os.getenv('CHROMIUM_PATH','/usr/local/bin/vibe-chromium'),'args':['--no-sandbox']} if engine=='chromium' else {}))
       context=browser.new_context(viewport={'width':390,'height':844},has_touch=True,service_workers='allow');page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
       page.add_init_script('window.networkFetch=window.fetch.bind(window);'+fixture.INIT)
       page.add_init_script("""window.LEASE={requested:0,released:0};Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{LEASE.requested++;return {release:async()=>{LEASE.released++;}};}}});""")
@@ -32,10 +32,40 @@ try:
       assert manifest['display']=='standalone' and manifest['start_url'].endswith('miniclient.html?app=1')
       assert page.locator('meta[name=apple-mobile-web-app-capable]').get_attribute('content')=='yes'
       passed(engine,'actual MiniClient manifest, standalone start and Apple metadata')
+      icons=page.evaluate("""async()=>{
+        const touch=document.querySelector('link[rel=apple-touch-icon]');
+        if(!touch||touch.getAttribute('sizes')!=='180x180')throw Error('Apple icon metadata missing');
+        const paths=[touch.href,...['192','512'].map(size=>new URL('public/icons/icon-'+size+'.png',location.href).href)];
+        if(!new URL(touch.href).pathname.includes('/public/'))throw Error('Apple icon must be public');
+        if(!new URL(document.querySelector('link[rel=manifest]').href).pathname.includes('/public/'))throw Error('Manifest must be public');
+        return await Promise.all(paths.map(async url=>{
+          const response=await networkFetch(url);if(!response.ok)throw Error('Missing icon '+url);
+          const image=new Image();image.src=URL.createObjectURL(await response.blob());await image.decode();
+          const dimensions=[image.naturalWidth,image.naturalHeight];URL.revokeObjectURL(image.src);return dimensions;
+        }));
+      }""")
+      assert icons==[[180,180],[192,192],[512,512]],icons
+      assert {item['src'] for item in manifest['icons']}=={'icons/icon-192.png','icons/icon-512.png'}
+      passed(engine,'Apple touch and PWA icons decode at declared dimensions')
+      entry_icons=page.evaluate("""async()=>{
+        const source=await(await networkFetch('/index.html')).text();
+        const entry=new DOMParser().parseFromString(source,'text/html');
+        const links=[entry.querySelector('link[rel=apple-touch-icon]'),entry.querySelector('link[rel=icon]')];
+        if(links.some(link=>!link)||!entry.querySelector('link[rel=manifest]'))throw Error('Root icon metadata missing');
+        return await Promise.all(links.map(async link=>{
+          const url=new URL(link.getAttribute('href'),location.origin+'/index.html');
+          const response=await networkFetch(url);if(!response.ok)throw Error('Root icon unavailable');
+          const image=new Image();image.src=URL.createObjectURL(await response.blob());await image.decode();
+          const width=image.naturalWidth;URL.revokeObjectURL(image.src);return width;
+        }));
+      }""")
+      assert entry_icons==[180,192],entry_icons
+      passed(engine,'root Add to Home Screen entry declares decodable Vibe icons')
       page.wait_for_function("navigator.serviceWorker.controller!==null",timeout=20000)
       entries=page.evaluate("async key=>{if(!(await caches.keys()).includes(key))throw Error('Current shell cache absent');return (await(await caches.open(key)).keys()).map(r=>r.url)}",expected_cache)
       assert any('miniclient-input.js' in x for x in entries) and any('last_channel.svg' in x for x in entries)
       assert any('miniclient-experience.js' in x for x in entries)
+      assert any('apple-touch-icon.png' in x for x in entries)
       assert not any('/api/' in x or '/hls/' in x or '/vendor/' in x for x in entries)
       passed(engine,'service worker installs complete current shell, no API/media/vendor cache')
       page.locator('#installApp').click();assert 'Add to Home Screen' in page.locator('#pwaInstallHelp').text_content()

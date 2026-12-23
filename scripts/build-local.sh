@@ -4,7 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3 "$ROOT/workspace.py" >/dev/null
 BUILD="$ROOT/../../workspace/opensagetv-vibe-WebClient-Plugin/tmp/build/manual"
 SERVLET_JAR="${SERVLET_API_JAR:-/usr/share/java/servlet-api.jar}"
-SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(sed -n 's/^SOURCE_DATE_EPOCH=//p' "$ROOT/release.properties" | head -n 1)}"
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(sed -n 's/^SOURCE_DATE_EPOCH=//p' "$ROOT/release.properties" | head -n 1 | tr -d '\r')}"
 if [[ ! -f "$SERVLET_JAR" ]]; then
   echo "Set SERVLET_API_JAR to a javax.servlet API 3.1+ jar." >&2
   exit 2

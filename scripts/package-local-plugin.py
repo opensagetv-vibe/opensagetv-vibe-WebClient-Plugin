@@ -38,12 +38,23 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <Description>Browser MiniClient and media player for stock SageTV servers. Uses the required OpenSageTV Vibe FFmpeg Plugin for transcoding while preserving the stock Sage.jar and stock ffmpeg.</Description>
   <Author>OpenSageTV Vibe</Author>
   <CreationDate>2026.09.22</CreationDate>
-  <ModificationDate>2026.12.16</ModificationDate>
+  <ModificationDate>2026.12.23</ModificationDate>
   <Version beta="true">{VERSION}</Version>
   <OS>Linux</OS>
   <Desktop>false</Desktop>
   <ResourcePath>sagetvwebplayer</ResourcePath>
   <ReleaseNotes><![CDATA[
+3.4.5
+- Apply SageTV's full RGB texture blend in the Web MiniClient, correcting dark text rasterized into white glyph images by Light-mode STVs.
+- Preserve texture alpha, transparent edges, signed geometry, clipped copy and mutable-image cache invalidation.
+- Provide the Vibe iPhone Home Screen icon and public artwork/manifest without exposing protected pages or APIs.
+- Chromium and WebKit pixel regressions pass; the reporter's prototype STV Light/Dark field retest remains pending.
+
+3.4.4
+- Share an optional owned FFmpeg/MIM producer for eligible HLS, HTTP MPEG-TS and WebSocket playback; retain existing Web production when ineligible or unavailable.
+- Add opt-in same-encoder growing-recording bitrate control on a qualified QSV path and improve CEA-608 cue renewal after seeks.
+- Physical iPhone/Safari and other-GPU runtime-rate qualification are not claimed.
+
 3.4.3
 - Keep the server-hosted Web MiniClient in stock SageTV client-UI mode, so its setup wizard does not ask server-only questions.
 - Detect an old stock FFmpeg delegation from SageTVTranscoder and select the compatible FFmpeg plugin runtime for browser playback.
