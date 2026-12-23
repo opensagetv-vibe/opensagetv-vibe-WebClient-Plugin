@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.4.5 beta — 2026-12-23
+
+- Apply GFX command 24 RGB texture modulation, correcting white rasterized
+  text shown against Light-mode STV panels when SageTV requests dark text.
+- Preserve alpha, transparent edges, signed/copy geometry and retained surfaces;
+  bound and invalidate cached tinted images when handles change.
+- Add Chromium/WebKit pixel tests. The reporter's prototype STV appearance
+  retest remains separate field verification.
+
 ## 3.4.4 beta — 2026-12-19
 
 - Eligible completed single-file HLS, continuous HTTP MPEG-TS and WebSocket TS

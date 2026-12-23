@@ -5,7 +5,21 @@
 > `## Checklist change ledger`. Preserve IDs, evidence, and context; never
 > discard completion history. Active sections contain unchecked work only.
 
-Last updated: 2026-12-22 UTC
+Last updated: 2026-12-23 UTC
+
+## Web Client RGB texture tint — issue #3
+
+- [ ] **WEB-181 — verify reported Light/Dark STV after the RGB blend fix.**
+  Public 3.4.4's command 24 discarded blend RGB, leaving white glyph atlases
+  white against the reporter's Light-mode panels. The 3.4.5 source correction
+  multiplies source RGB while preserving source alpha, destination blend alpha,
+  signed/copy geometry and bounded handle-aware tint-cache invalidation.
+  Baseline failed its pixel oracle; Chromium and WebKit production-renderer
+  fixtures pass dark/white/coloured/transparent/partial-alpha pixels,
+  replacement/free/line-update and retained-surface resize. After release,
+  obtain the reporter's actual prototype STV Light, Dark and SageTV screenshots
+  for unfocused/focused labels, icons and guide cells; synthetic tests are not
+  that field proof. No Core or STV asset change.
 
 ## Community discussion 368 — all-source black playback and setup wizard
 

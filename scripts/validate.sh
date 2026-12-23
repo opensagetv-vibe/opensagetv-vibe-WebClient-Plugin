@@ -384,6 +384,7 @@ if [[ "${RUN_BROWSER_TESTS:-0}" == 1 ]]; then
   python tests/browser-playback-experience.py
   python tests/browser-runtime-rate-settings.py
   python tests/browser-vibe-display-smoke.py
+  SAGETV_ARTIFACT_DIR="$ROOT/../../workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-181/browser" python tests/browser-texture-tint.py
   python tests/browser-p13-smoke.py
   python tests/browser-p14-smoke.py
 else
