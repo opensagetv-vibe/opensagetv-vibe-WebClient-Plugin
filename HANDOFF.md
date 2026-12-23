@@ -1,4 +1,15 @@
-# Handoff — OpenSageTV Vibe Web Client 3.4.4 beta
+# Handoff — OpenSageTV Vibe Web Client 3.4.6 beta
+
+## 2026-12-23 WEB-184 Escape release
+
+Web Client 3.4.6 beta is published from merged source `8e140b7` after
+repository checks run `51376613470` passed. The four downloaded payloads
+matched `SHA256SUMS`. Official SageTV catalog PR #151 merged and its
+generated V9 catalog contains the Linux and Windows 3.4.6 entries with
+matching package MD5. The prior issue #5 reply was corrected and a release
+notice posted. WEB-183 remains open for the reporter's physical Guide
+keyboard retest; Chromium/WebKit command-routing checks used a simulated
+SageTV transport, not real Guide field verification. See result `WEB-184`.
 
 ## 2026-12-22 WEB-180 Windows catalog identity
 

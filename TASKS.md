@@ -9,15 +9,9 @@ Last updated: 2026-12-23 UTC
 
 ## Web Client Escape key — issue #5
 
-- [ ] **WEB-184 — publish the Escape-key correction as Web Client 3.4.6 beta.**
-  Build from merged main, pass affected browser-input and package checks,
-  publish matching Linux/Windows descriptors, refresh the SageTV catalog,
-  and update issue #5 with the exact verification scope. Keep WEB-183 open
-  for the reporter's physical Guide keyboard retest.
-
 - [ ] **WEB-183 — reporter Guide retest of Escape/Options (issue #5).**
   WEB-182 corrects browser command routing with Chromium/WebKit synthetic
-  transport checks. After an approved plugin release, confirm that the
+  transport checks. After the 3.4.6 beta release, confirm that the
   reporter's physical keyboard Escape opens the actual SageTV Guide options
   panel and that local controls/Backspace still behave as intended. Do not
   count a synthetic command assertion as this field proof.
@@ -1018,6 +1012,18 @@ The original Copy fallback OFF/ON and report comparison is complete in WEB-103
 below; do not retain a duplicate active checkbox or rerun it as a new matrix.
 
 ## Checklist change ledger
+
+- [x] **WEB-184 — publish Web Client 3.4.6 beta (2026-12-23).**
+  Source PR #7 merged as `8e140b7` after repository checks run
+  `51376613470` passed. The clean local build/package and affected
+  Chromium/WebKit Escape plus PWA checks passed; four downloaded release
+  payloads matched `SHA256SUMS`. The 3.4.6 beta release is published.
+  Catalog PR #151 merged; the generated V9 catalog advertises both Linux
+  `sagetvwebplayer` and Windows `sagetvwebplayerwindows` at 3.4.6 with
+  package MD5 `444cc695e084ffdeb8683fda4d57dbcc`. Issue #5's prior
+  reply was corrected and a release/retest reply posted. WEB-183 remains
+  open for actual Guide keyboard confirmation; no physical field PASS.
+  Evidence: `workspace/opensagetv-vibe-WebClient-Plugin/output/results/WEB-184/RESULT.md`.
 
 - [x] **WEB-182 — Web Client Escape opens SageTV Options (2026-12-23).**
   Issue #5 reported that Escape did nothing on the Guide. The browser mapped
