@@ -44,6 +44,11 @@ manifest = f'''<?xml version="1.0" encoding="UTF-8"?>
   <Desktop>false</Desktop>
   <ResourcePath>sagetvwebplayer</ResourcePath>
   <ReleaseNotes><![CDATA[
+3.4.6
+- Route the physical Escape key to SageTV Options so it opens Guide options; Shift+Escape restores the hidden browser toolbar.
+- Keep Backspace and gamepad B mapped to Back and preserve explicit user key mappings.
+- Chromium and WebKit command-routing checks pass; the reporter's physical Guide retest remains pending.
+
 3.4.5
 - Apply SageTV's full RGB texture blend in the Web MiniClient, correcting dark text rasterized into white glyph images by Light-mode STVs.
 - Preserve texture alpha, transparent edges, signed geometry, clipped copy and mutable-image cache invalidation.

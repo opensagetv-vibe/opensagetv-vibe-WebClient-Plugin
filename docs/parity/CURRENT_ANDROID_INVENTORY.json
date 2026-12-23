@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "task": "WEB-020",
   "reference": "current sibling Android source/dev (including local changes)",
-  "androidVersion": "0.5.117",
+  "androidVersion": "0.5.118",
   "physicalParityClaimed": false,
   "preferenceCount": 288,
   "sources": [
@@ -72,7 +72,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "6d0af936e7bdee4bf168c3e95bbca057256b067730714ee8c000ead82f5cb32e"
+      "sha256": "ac10423227c1eb326709bb70273d031b33f73059c36b4c047cceefcc3bad6d49"
     },
     {
       "path": "source/dev/android-shared/src/main/res/layout/navigation.xml",
